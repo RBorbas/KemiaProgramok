@@ -1,0 +1,1474 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Kémcsőlabor</title>
+<meta name="claude:search" content="Magyar nyelvű minőségi kémiai analízis gyakorló, Irinyi és OKTV versenyszinten. A diák oldatokat önt össze egy kémcsőben kevés vagy feleslegben vett reagenssel, látja a csapadékot, oldatszínt, gázt, tesztet tölt ki, és ismeretlen iont azonosít kísérlettel vagy leírásból. Fahatású barna fejléc, rajzolt kémcső. Virtual test tube qualitative analysis lab.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap">
+
+<!-- ============================================================
+     A PROGRAM HÁROM RÉSZBŐL ÁLL
+       1. <style>  : hogyan néz ki (színek, méretek)
+       2. <body>   : mi van az oldalon (címek, gombok)
+       3. <script> : mit csinál (adatok, kémiai szabályok, három mód)
+     Az ADATOK a <script> elején vannak, a legfontosabb a REAKCIOK.
+     ============================================================ -->
+
+<style>
+/* SZÍNEK: az első érték a világos, a második a sötét téma színe */
+:root{color-scheme:light dark;
+  --mezo:light-dark(#7c4c2a,#54331c);
+  --lap:light-dark(#ffffff,#17110c);
+  --doboz:light-dark(#f6eee6,#2b2019);
+  --kartya:light-dark(#ffffff,#3c2e24);
+  --tinta:light-dark(#2a1a10,#fbf1e8);
+  --halvany:light-dark(#6d5747,#d0bba9);
+  --kiemel:light-dark(#7a431c,#f2bb8b);
+  --kiemelszoveg:light-dark(#ffffff,#2e1807);
+  --rossz:light-dark(#b3172c,#ff929d);
+  --jo:light-dark(#0c6b43,#7fdcae);
+  --asztal:light-dark(#a9bcc0,#8ba0a5);
+  --sarga:#ffd400}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--lap);color:var(--tinta);font:16px/1.5 Lexend,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+sub,sup{line-height:0;font-size:.72em}
+p,h1,h2,h3{margin:0}
+header,main{padding:18px max(16px,4vw)}
+header>*,main>*{max-width:1360px;margin-inline:auto}
+/* fahatás: deszkák és erezet egy beépített rajzból */
+header{background:var(--mezo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='260'%3E%3Cfilter id='f' color-interpolation-filters='sRGB' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.004 .11' numOctaves='4' seed='7' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .13  0 0 0 0 .06  0 0 0 0 .02  2.6 0 0 0 -1.05'/%3E%3C/filter%3E%3Crect width='900' height='260' filter='url%28%23f%29'/%3E%3Cpath d='M0 87h900M0 173h900' stroke='%231f0f05' stroke-opacity='.45' stroke-width='2'/%3E%3C/svg%3E");color:#fff}
+header h1{text-shadow:0 1px 3px #1f0f05}
+header .valto [aria-pressed=false]{background:#2e1808b3}
+h1{font-size:clamp(30px,4.2vw,44px);line-height:1.05}
+h2{font-size:21px;line-height:1.25}
+h3{font-size:15px;color:var(--halvany);font-weight:600}
+.fejsor{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:10px}
+button,select{cursor:pointer}
+:focus-visible{outline:3px solid var(--sarga);outline-offset:2px}
+main :focus-visible{outline-color:var(--kiemel)}
+.valto{display:flex;flex-wrap:wrap;gap:8px}
+.valto button{border:2px solid currentColor;background:none;font-weight:600;padding:0 16px}
+header .valto [aria-pressed=true]{background:#fff;color:#5a3216;border-color:#fff}
+main .valto [aria-pressed=true]{background:var(--kiemel);color:var(--kiemelszoveg);border-color:var(--kiemel)}
+#modok{margin-top:14px}
+.fo{border:0;background:var(--kiemel);color:var(--kiemelszoveg);font-weight:600;padding:0 20px}
+.mellek{border:2px solid currentColor;background:none;font-weight:600;padding:0 16px}
+button:disabled{opacity:.45;cursor:default}
+.sor{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.halvany{color:var(--halvany)}
+
+/* A labor: bal oldalt a kémcső, jobb oldalt a választás */
+#labor{display:grid;grid-template-columns:minmax(270px,390px) minmax(0,1fr);gap:22px;align-items:start}
+#bal{position:sticky;top:12px;display:grid;gap:12px}
+#kemcso{background:var(--asztal);border-radius:18px;overflow:hidden;position:relative}
+#kemcso svg{display:block;overflow:visible;width:100%;height:min(400px,52vh)}
+#kemcso p{position:absolute;inset:10px 12px auto;color:#14202a;font-weight:600;line-height:1.3}
+#jobb{display:grid;gap:16px}
+#jobb>section,#eredmeny,#tipp{background:var(--doboz);border-radius:16px;padding:14px}
+#eredmeny{display:grid;gap:8px}
+.latvany{font-size:19px;font-weight:600;line-height:1.35}
+.latvany::first-letter{text-transform:uppercase}
+.egyenlet{overflow-wrap:anywhere}
+#jobb>section{display:grid;gap:10px}
+.polc{display:grid;gap:8px;max-height:310px;overflow:auto;padding:3px}
+.polc>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:7px}
+.polc>div.szeles{grid-template-columns:repeat(auto-fill,minmax(168px,1fr))}
+.uveg{display:flex;align-items:center;gap:7px;border:2px solid transparent;background:var(--kartya);padding:4px 8px;text-align:left;line-height:1.25;font-size:15px}
+.uveg i{flex:none;width:14px;height:22px;border-radius:3px 3px 7px 7px;border:1px solid #7b8a8f}
+.uveg span{overflow-wrap:anywhere}
+.uveg[aria-pressed=true]{border-color:var(--kiemel);background:var(--kiemel);color:var(--kiemelszoveg);font-weight:600}
+input[type=search]{border:2px solid var(--halvany);background:var(--kartya);padding:0 12px;width:100%;font-size:16px}
+select{border:2px solid var(--halvany);background:var(--kartya);padding:0 10px;font-size:16px;max-width:100%}
+label{display:grid;gap:4px;font-size:14px;max-width:100%}
+
+/* Kísérletezés: a két polc egymás mellett, a mennyiség gombjai a cím mellett */
+#labor.kiserlet{grid-template-columns:minmax(230px,290px) minmax(0,1fr);gap:16px}
+.ket{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ket>section{background:var(--doboz);border-radius:16px;padding:14px;display:grid;gap:10px;align-content:start}
+.ket h2{font-size:18px}
+.ket .polc{max-height:max(230px,calc(100vh - 370px))}
+.cimsor{display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:46px}
+.mennyi{display:flex;gap:8px;flex:none}
+.mennyi .fo{padding:0 12px;font-size:15px}
+.kiserlet .mellek{padding:0 12px;font-size:15px}
+
+/* Ismeretlen: a tippelés a kémcső alatt */
+#tipp{display:grid;gap:8px}
+/* a kérdés és a három gomb mindig egy sorban: a méretük a doboz szélességéhez igazodik */
+#tipp{container-type:inline-size}
+#tipp .cimsor{flex-wrap:nowrap;justify-content:flex-start;gap:clamp(6px,3cqw,14px)}
+#tipp h2{font-size:clamp(14px,6.2cqw,19px);white-space:nowrap}
+#tipp .mennyi{flex-wrap:nowrap;gap:clamp(4px,2cqw,8px)}
+#tipp .mennyi button{padding:0;width:clamp(30px,13cqw,46px);font-size:16px}
+#tipp .halvany{font-size:14px;line-height:1.35}
+#tipp .jeloltek{grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px}
+#labor.ismeretlen{grid-template-columns:minmax(0,3fr) minmax(0,5fr)}
+.ismeretlen #bal{position:static}
+.ismeretlen #kemcso svg{height:clamp(190px,34vh,300px)}
+.ismeretlen #eredmeny{min-height:56px;align-content:center}
+#tipp .jeloltek button{min-height:40px}
+
+/* Válaszgombok */
+.valaszok{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}
+.valaszok button{border:2px solid var(--halvany);background:var(--kartya);padding:8px 12px;text-align:left;line-height:1.3}
+.valaszok [aria-pressed=true]{border-color:var(--kiemel);box-shadow:inset 0 0 0 2px var(--kiemel)}
+.valaszok button:disabled{opacity:1}
+.valaszok .jo{border-color:var(--jo);box-shadow:inset 0 0 0 2px var(--jo)}
+.valaszok .rossz{border-color:var(--rossz);border-style:dashed}
+.valaszok em{font-style:normal;font-weight:600;font-size:14px}
+.jo em,.jol{color:var(--jo)}.rossz em,.rosszul{color:var(--rossz)}
+.jol,.rosszul{font-weight:600}
+.jeloltek{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px}
+.jeloltek button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;border:2px solid var(--halvany);background:var(--kartya);padding:2px 6px;line-height:1.2}
+.jeloltek [aria-pressed=true]{background:var(--kiemel);color:var(--kiemelszoveg);border-color:var(--kiemel);font-weight:600}
+.jeloltek .kizart{color:var(--halvany);background:linear-gradient(to top right,transparent calc(50% - 1.5px),var(--rossz) calc(50% - 1.5px) calc(50% + 1.5px),transparent calc(50% + 1.5px)),var(--doboz)}
+ol{margin:0;padding-left:24px;display:grid;gap:7px}
+.tabla{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:7px 8px;border-bottom:1px solid var(--halvany)}
+details{background:var(--doboz);border-radius:16px;padding:6px 14px;margin-top:22px}
+summary{font-weight:600;min-height:44px;display:flex;align-items:center;cursor:pointer}
+summary::before{content:"+";font-size:24px;width:26px}
+details[open] summary::before{content:"–"}
+
+/* Mozgások a kémcsőben */
+@keyframes bejon{from{opacity:0}}
+@keyframes csepp{0%{transform:translateY(0);opacity:1}90%{opacity:1}100%{transform:translateY(190px);opacity:0}}
+@keyframes sugar{0%,85%{opacity:1}100%{opacity:0}}
+@keyframes elmegy{to{opacity:0}}
+@keyframes buborek{0%{transform:translateY(0);opacity:0}20%{opacity:.95}100%{transform:translateY(-130px);opacity:0}}
+@keyframes szall{0%{transform:translateY(14px);opacity:0}40%{opacity:.85}100%{transform:translateY(-26px);opacity:0}}
+@keyframes ulep{from{transform:translateY(-70px);opacity:0}}
+.uj{animation:bejon .7s .75s both}
+.regi{animation:elmegy .5s .8s both}
+.cs{animation:csepp .55s ease-in both}
+.sg{animation:sugar .95s both}
+.bu{animation:buborek 1.9s linear infinite both}
+.go{animation:szall 3s ease-out infinite both}
+.ul{animation:ulep 1.3s .85s ease-out both}
+@media(prefers-reduced-motion:reduce){.uj,.ul{animation:none}.regi,.cs,.sg{display:none}.bu,.go{animation:none;opacity:.8}}
+@media(max-width:1080px){
+  #labor.kiserlet{grid-template-columns:minmax(0,1fr)}
+  .kiserlet #bal{position:static;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+  .kiserlet #kemcso svg{height:240px}
+  .kiserlet #eredmeny{align-content:start}
+  .ket .cimsor{flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:88px}
+  .ket .mennyi{flex-wrap:wrap}
+}
+@media(max-width:760px){
+  #labor{grid-template-columns:minmax(0,1fr)}
+  #bal{position:static}
+  header .valto{gap:6px}header .valto button{padding:0 10px;font-size:15px}
+  #kemcso svg{height:270px}
+  .polc{max-height:250px}
+  .valaszok{grid-template-columns:minmax(0,1fr)}
+  .ket{gap:8px}.ket>section{padding:10px 8px}.ket .cimsor{min-height:150px}.ket .mennyi .fo{flex:1 1 100%}.kiserlet .latvany{font-size:17px}
+  .cimsor{flex-wrap:wrap}
+  table{font-size:13px}th,td{padding:6px 5px}
+}
+@media(max-width:1000px){.uveg{font-size:14px;gap:5px;padding:4px 6px}.uveg i{width:12px}#labor.ismeretlen{grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:14px}}
+@media(max-width:600px){
+  /* telefonon a reagensek maradnak a kémcső közelében, a tippelés a végén van */
+  #labor.ismeretlen{grid-template-columns:minmax(0,1fr);gap:12px}
+  .ismeretlen #bal{display:contents}
+  .ismeretlen #tipp{order:3}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="fejsor">
+    <h1>Kémcsőlabor</h1>
+    <div class="valto" id="szintek" role="group" aria-label="Szint">
+      <button data-szint="i">Irinyi</button><button data-szint="o">OKTV</button>
+    </div>
+  </div>
+  <div class="valto" id="modok" role="group" aria-label="Mód">
+    <button data-mod="kiserlet">Kísérletezés</button><button data-mod="teszt">Tudáspróba</button><button data-mod="ismeretlen">Ismeretlen</button>
+  </div>
+</header>
+<main>
+  <div id="labor">
+    <div id="bal">
+      <div id="kemcso"></div>
+      <div id="eredmeny" aria-live="polite"></div>
+      <section id="tipp" hidden></section>
+    </div>
+    <div id="jobb"></div>
+  </div>
+  <details id="adattar"><summary>Az összes reakció ezen a szinten</summary>
+    <label for="kereso">Keresés képletre, színre vagy szóra <input type="search" id="kereso" autocomplete="off"></label>
+    <div class="tabla" id="osszes"></div>
+  </details>
+</main>
+<script>
+{
+/* =============================================================
+   1. ADATOK: EZT ÍRHATOD ÁT A LEGKÖNNYEBBEN
+   =============================================================
+   Olyan ez, mint QuickBasicben a DATA sorok. Egy sor egy adat,
+   az oszlopokat | választja el.
+
+   Képletek:   a töltés a ^ jel után áll: Cu^2+  SO4^2-  Ag^+
+   Tapasztalat: a kémcső rajza ebből a szövegből készül.
+     - minden rész csapadék, oldat, gáz, láng, gyűrű vagy fázis szóra végződik,
+     - előtte a szín áll (a SZINEK táblázatból),
+     - több részt pontosvessző választ el.
+   forrás: j = a feltöltött jegyzetben szerepel, k = kiegészítés,
+             t = a tanár javítása.     */
+
+const SZINEK = `
+színtelen        | #e9f4f8 | -
+majdnem színtelen | #f0efd2 | -
+fehér            | #ffffff | fehér
+sárgásfehér      | #f6efcb | fehér
+zöldesfehér      | #dcebd3 | fehér
+halványsárga     | #f3e79a | sárga
+sárga            | #f2cf2c | sárga
+citromsárga      | #f5e02a | sárga
+élénksárga       | #ffd400 | sárga
+okkersárga       | #d9a02b | sárga
+sárgászöld       | #b9c23a | zöld
+narancssárga     | #f28a1c | narancs
+téglavörös       | #cf4520 | vörös
+vörös            | #c01a20 | vörös
+élénkvörös       | #e0162f | vörös
+vérvörös         | #9e0f17 | vörös
+kárminpiros      | #d3123f | vörös
+bíborvörös       | #c4125f | vörös
+barnásvörös      | #8f3b23 | barna
+vörösbarna       | #9a4a22 | barna
+sárgásbarna      | #a9812e | barna
+barna            | #7a4a21 | barna
+barnának látszó  | #a8703a | barna
+megbarnuló       | #a8552b | barna
+sötétbarna       | #4c2c18 | barna
+barnásfekete     | #2b201a | fekete
+fekete           | #1d1b1c | fekete
+szürkülő         | #a9a9a6 | szürke
+sötétszürke      | #5f6062 | szürke
+hússzínű         | #f0b8a0 | rózsaszín
+rózsaszín        | #ec8fa9 | rózsaszín
+lila             | #8b3fae | lila
+ibolya           | #7a1f8f | lila
+fakóibolya       | #a98ac8 | lila
+vörösesibolya    | #96306f | lila
+világoskék       | #7cc4e8 | kék
+kék              | #3f8fd6 | kék
+sötétkék         | #143f9b | kék
+kékeszöld        | #4fa594 | zöld
+világoszöld      | #86d2b4 | zöld
+halványzöld      | #cfe6c0 | zöld
+almazöld         | #7cc36a | zöld
+zöld             | #3f9a55 | zöld
+fakózöld         | #a5cf8d | zöld
+piszkoszöld      | #6e8463 | zöld
+sötétzöld        | #1f6b43 | zöld
+mélyzöld         | #1c5a35 | zöld`;
+
+/* csoport: k = kation, a = anion (vagy semleges reagens).
+   Az "i" szintű ionok az Irinyi és az OKTV szinten is szerepelnek, az "o" szintűek csak az OKTV-n.
+   kémhatás: a kation nitrátjának, illetve az anion nátriumsójának oldata (1 erősen savas ... 7 semleges ... 13 lúgos) */
+const IONOK = `
+jel   | képlet          | név                    | csoport | szint | oldat színe  | kémhatás | lángfestés   | osztály
+H     | H^+             | hidrogénion            | k | i | színtelen    | 1  | -            | V.
+Ag    | Ag^+            | ezüstion               | k | i | színtelen    | 6  | -            | I.
+Al    | Al^3+           | alumíniumion           | k | i | színtelen    | 3  | -            | III.
+Ca    | Ca^2+           | kalciumion             | k | i | színtelen    | 7  | téglavörös   | IV.
+Co    | Co^2+           | kobalt(II)ion          | k | i | rózsaszín    | 6  | -            | III.
+Cu    | Cu^2+           | réz(II)ion             | k | i | világoskék   | 5  | zöld         | I.
+Fe3   | Fe^3+           | vas(III)ion            | k | i | sárga        | 2  | -            | III.
+Na    | Na^+            | nátriumion             | k | i | színtelen    | 7  | sárga        | V.
+Ni    | Ni^2+           | nikkel(II)ion          | k | i | almazöld     | 6  | -            | III.
+Pb    | Pb^2+           | ólom(II)ion            | k | i | színtelen    | 5  | -            | I.
+Zn    | Zn^2+           | cinkion                | k | i | színtelen    | 5  | -            | III.
+NH4   | NH4^+           | ammóniumion            | k | i | színtelen    | 6  | -            | V.
+Hg2   | Hg2^2+          | higany(I)ion           | k | o | színtelen    | 3  | -            | I.
+Hg    | Hg^2+           | higany(II)ion          | k | o | színtelen    | 3  | -            | I.
+Bi    | Bi^3+           | bizmut(III)ion         | k | o | színtelen    | 1  | -            | I.
+Cd    | Cd^2+           | kadmiumion             | k | o | színtelen    | 6  | -            | I.
+Sn2   | Sn^2+           | ón(II)ion              | k | o | színtelen    | 2  | -            | II.
+Sn4   | Sn^4+           | ón(IV)ion              | k | o | színtelen    | 1  | -            | II.
+Mn    | Mn^2+           | mangán(II)ion          | k | o | színtelen    | 6  | -            | III.
+Fe2   | Fe^2+           | vas(II)ion             | k | o | halványzöld  | 5  | -            | III.
+Cr    | Cr^3+           | króm(III)ion           | k | o | zöld         | 3  | -            | III.
+Sr    | Sr^2+           | stronciumion           | k | o | színtelen    | 7  | kárminpiros  | IV.
+Ba    | Ba^2+           | báriumion              | k | o | színtelen    | 7  | fakózöld     | IV.
+Mg    | Mg^2+           | magnéziumion           | k | o | színtelen    | 7  | -            | V.
+K     | K^+             | káliumion              | k | o | színtelen    | 7  | fakóibolya   | V.
+Li    | Li^+            | lítiumion              | k | o | színtelen    | 7  | bíborvörös   | V.
+OH    | OH^-            | hidroxidion            | a | i | színtelen    | 13 | - | -
+Cl    | Cl^-            | kloridion              | a | i | színtelen    | 7  | - | III.
+CO3   | CO3^2-          | karbonátion            | a | i | színtelen    | 11 | - | I.
+I     | I^-             | jodidion               | a | i | színtelen    | 7  | - | III.
+NO3   | NO3^-           | nitrátion              | a | i | színtelen    | 7  | - | IV.
+PO4   | PO4^3-          | foszfátion             | a | i | színtelen    | 12 | - | II.
+S     | S^2-            | szulfidion             | a | i | színtelen    | 12 | - | I.
+SO4   | SO4^2-          | szulfátion             | a | i | színtelen    | 7  | - | II.
+NH3   | NH3             | ammónia                | a | i | színtelen    | 11 | - | -
+HCO3  | HCO3^-          | hidrogén-karbonát-ion  | a | o | színtelen    | 9  | - | I.
+SO3   | SO3^2-          | szulfition             | a | o | színtelen    | 8  | - | I.
+S2O3  | S2O3^2-         | tioszulfátion          | a | o | színtelen    | 7  | - | I.
+Sx    | S2^2-           | diszulfidion (poliszulfid) | a | o | sárga    | 12 | - | I.
+SiO3  | SiO3^2-         | szilikátion            | a | o | színtelen    | 12 | - | I.
+HPO4  | HPO4^2-         | hidrogén-foszfát-ion   | a | o | színtelen    | 9  | - | II.
+H2PO4 | H2PO4^-         | dihidrogén-foszfát-ion | a | o | színtelen    | 5  | - | II.
+BO    | [B(OH)4]^-      | borátion               | a | o | színtelen    | 9  | - | II.
+F     | F^-             | fluoridion             | a | o | színtelen    | 7  | - | II.
+IO3   | IO3^-           | jodátion               | a | o | színtelen    | 7  | - | II.
+Br    | Br^-            | bromidion              | a | o | színtelen    | 7  | - | III.
+SCN   | SCN^-           | tiocianátion           | a | o | színtelen    | 7  | - | III.
+NO2   | NO2^-           | nitrition              | a | o | színtelen    | 7  | - | IV.
+CrO4  | CrO4^2-         | kromátion              | a | o | sárga        | 9  | - | II.
+C2O4  | C2O4^2-         | oxalátion              | a | o | színtelen    | 7  | - | -
+ClO4  | ClO4^-          | perklorátion           | a | o | színtelen    | 7  | - | IV.
+FeCN4 | [Fe(CN)6]^4-    | hexaciano-ferrát(II)-ion  | a | o | halványsárga | 7 | - | -
+FeCN3 | [Fe(CN)6]^3-    | hexaciano-ferrát(III)-ion | a | o | sárga        | 7 | - | -`;
+
+/* A polcon álló üvegek. r = az ismeretlenek vizsgálatához is kitesszük.
+   szín: - = az ion színe az IONOK táblázatból, különben az itt megadott szín érvényes. */
+const OLDATOK = `
+képlet        | név                          | szint | ionok      | kémhatás | r | szín
+HCl           | sósav                        | i | H Cl       | 1  | r | -
+HNO3          | salétromsav                  | i | H NO3      | 1  | r | -
+H2SO4         | kénsav                       | i | H SO4      | 1  | r | -
+NaOH          | nátrium-hidroxid             | i | Na OH      | 13 | r | -
+Ca(OH)2       | meszes víz                   | i | Ca OH      | 12 | - | -
+NH3           | ammónia                      | i | NH3        | 11 | r | -
+AgNO3         | ezüst-nitrát                 | i | Ag NO3     | 6  | r | -
+AlCl3         | alumínium-klorid             | i | Al Cl      | 3  | - | -
+Al2(SO4)3     | alumínium-szulfát            | i | Al SO4     | 3  | - | -
+Al(NO3)3      | alumínium-nitrát             | i | Al NO3     | 3  | - | -
+CaCl2         | kalcium-klorid               | i | Ca Cl      | 7  | r | -
+Ca(NO3)2      | kalcium-nitrát               | i | Ca NO3     | 7  | - | -
+CoCl2         | kobalt(II)-klorid            | i | Co Cl      | 6  | - | -
+Co(NO3)2      | kobalt(II)-nitrát            | i | Co NO3     | 6  | r | -
+CuCl2         | réz(II)-klorid               | i | Cu Cl      | 5  | - | világoszöld
+CuSO4         | réz(II)-szulfát              | i | Cu SO4     | 5  | r | -
+Cu(NO3)2      | réz(II)-nitrát               | i | Cu NO3     | 5  | - | -
+FeCl3         | vas(III)-klorid              | i | Fe3 Cl     | 2  | r | -
+Fe(NO3)3      | vas(III)-nitrát              | i | Fe3 NO3    | 2  | - | majdnem színtelen
+NiSO4         | nikkel(II)-szulfát           | i | Ni SO4     | 6  | - | -
+NiCl2         | nikkel(II)-klorid            | i | Ni Cl      | 6  | - | -
+Pb(NO3)2      | ólom(II)-nitrát              | i | Pb NO3     | 5  | r | -
+ZnCl2         | cink-klorid                  | i | Zn Cl      | 5  | - | -
+ZnSO4         | cink-szulfát                 | i | Zn SO4     | 5  | - | -
+Zn(NO3)2      | cink-nitrát                  | i | Zn NO3     | 5  | - | -
+NH4Cl         | ammónium-klorid              | i | NH4 Cl     | 6  | - | -
+NH4NO3        | ammónium-nitrát              | i | NH4 NO3    | 6  | - | -
+(NH4)2SO4     | ammónium-szulfát             | i | NH4 SO4    | 6  | - | -
+NaCl          | nátrium-klorid               | i | Na Cl      | 7  | r | -
+NaI           | nátrium-jodid                | i | Na I       | 7  | r | -
+NaNO3         | nátrium-nitrát               | i | Na NO3     | 7  | - | -
+Na2CO3        | nátrium-karbonát             | i | Na CO3     | 11 | r | -
+Na2S          | nátrium-szulfid              | i | Na S       | 12 | r | -
+Na2SO4        | nátrium-szulfát              | i | Na SO4     | 7  | r | -
+Na3PO4        | nátrium-foszfát              | i | Na PO4     | 12 | r | -
+Hg2(NO3)2     | higany(I)-nitrát             | o | Hg2 NO3    | 3  | - | -
+Hg(NO3)2      | higany(II)-nitrát            | o | Hg NO3     | 3  | - | -
+Bi(NO3)3      | bizmut(III)-nitrát           | o | Bi NO3     | 1  | - | -
+Cd(NO3)2      | kadmium-nitrát               | o | Cd NO3     | 6  | - | -
+SnCl2         | ón(II)-klorid                | o | Sn2 Cl     | 2  | - | -
+SnCl4         | ón(IV)-klorid                | o | Sn4 Cl     | 1  | - | -
+MnSO4         | mangán(II)-szulfát           | o | Mn SO4     | 6  | - | -
+MnCl2         | mangán(II)-klorid            | o | Mn Cl      | 6  | - | -
+FeSO4         | vas(II)-szulfát              | o | Fe2 SO4    | 5  | - | -
+CrCl3         | króm(III)-klorid             | o | Cr Cl      | 3  | - | -
+SrCl2         | stroncium-klorid             | o | Sr Cl      | 7  | - | -
+Sr(NO3)2      | stroncium-nitrát             | o | Sr NO3     | 7  | - | -
+BaCl2         | bárium-klorid                | o | Ba Cl      | 7  | r | -
+Ba(NO3)2      | bárium-nitrát                | o | Ba NO3     | 7  | - | -
+MgCl2         | magnézium-klorid             | o | Mg Cl      | 7  | - | -
+MgSO4         | magnézium-szulfát            | o | Mg SO4     | 7  | r | -
+KNO3          | kálium-nitrát                | o | K NO3      | 7  | - | -
+KCl           | kálium-klorid                | o | K Cl       | 7  | - | -
+LiCl          | lítium-klorid                | o | Li Cl      | 7  | - | -
+KBr           | kálium-bromid                | o | K Br       | 7  | - | -
+KI            | kálium-jodid                 | o | K I        | 7  | r | -
+KSCN          | kálium-tiocianát             | o | K SCN      | 7  | r | -
+K2CrO4        | kálium-kromát                | o | K CrO4     | 9  | r | -
+K4[Fe(CN)6]   | sárgavérlúgsó                | o | K FeCN4    | 7  | r | -
+K3[Fe(CN)6]   | vörösvérlúgsó                | o | K FeCN3    | 7  | r | -
+(NH4)2CO3     | ammónium-karbonát            | o | NH4 CO3    | 9  | r | -
+(NH4)2S       | ammónium-szulfid             | o | NH4 S      | 10 | r | -
+(NH4)2S2      | ammónium-poliszulfid         | o | NH4 Sx     | 10 | - | -
+(NH4)2C2O4    | ammónium-oxalát              | o | NH4 C2O4   | 6  | r | -
+NaHCO3        | nátrium-hidrogén-karbonát    | o | Na HCO3    | 9  | - | -
+Na2SO3        | nátrium-szulfit              | o | Na SO3     | 8  | - | -
+Na2S2O3       | nátrium-tioszulfát           | o | Na S2O3    | 7  | - | -
+Na2SiO3       | nátrium-szilikát (vízüveg)   | o | Na SiO3    | 12 | - | -
+Na2HPO4       | dinátrium-hidrogén-foszfát   | o | Na HPO4    | 9  | - | -
+NaH2PO4       | nátrium-dihidrogén-foszfát   | o | Na H2PO4   | 5  | - | -
+Na2B4O7       | bórax                        | o | Na BO      | 9  | - | -
+NaHSO4        | nátrium-hidrogén-szulfát     | o | Na H SO4   | 1  | - | -
+NaF           | nátrium-fluorid              | o | Na F       | 7  | - | -
+KIO3          | kálium-jodát                 | o | K IO3      | 7  | - | -
+NaNO2         | nátrium-nitrit               | o | Na NO2     | 7  | - | -
+HClO4         | perklórsav (+ etanol)        | o | H ClO4     | 1  | r | -`;
+
+/* Összetett reagensek: csak hozzáönteni lehet őket, a kémcsőben nem ők állnak. Mind OKTV szintű. */
+const REAGENSEK = `
+jel     | felirat                 | név                                             | szín
+H2S     | H2S (HNO3)              | kén-hidrogénes víz, 2 M salétromsavas közegben  | színtelen
+ccHCl   | cc. HCl                 | tömény sósav                                    | színtelen
+KMnO4s  | KMnO4 + H2SO4           | kálium-permanganát kénsavas közegben            | ibolya
+KMnO4   | KMnO4                   | kálium-permanganát, savanyítás nélkül           | ibolya
+KIO4    | KIO4 (vízfürdő)         | kálium-perjodát, vízfürdőn melegítve            | színtelen
+S2O8    | (NH4)2S2O8 + Ag^+       | ammónium-peroxodiszulfát, Ag⁺ katalizátor, melegítés | színtelen
+KIs     | KI + sav                | kálium-jodid savas közegben                     | színtelen
+Nessler | K2[HgI4] + NaOH         | Nessler-reagens                                 | halványsárga
+Lugol   | I2 (Lugol)              | Lugol-oldat, enyhe savanyítás után              | barna
+Brom    | Br2 (aq)                | brómos víz (szükség esetén enyhe savanyítással) | sárgásbarna
+Klor    | Cl2 (aq)                | klóros víz                                      | színtelen
+NO2s    | KNO2 + HCl              | kálium-nitrit és néhány csepp sósav             | színtelen
+BrO3s   | KBrO3 + H2SO4           | kálium-bromát kénsavas közegben                 | színtelen
+IO3s    | KIO3 + H2SO4            | kálium-jodát kénsavas közegben                  | színtelen
+SO3s    | H2SO4 + Na2SO3          | kénsav, majd cseppenként nátrium-szulfit        | színtelen
+Molib   | (NH4)2MoO4 + HCl        | ammónium-molibdát 20%-os sósavval               | színtelen
+FeSCN   | FeCl3 + KSCN            | híg vas(III)-klorid és kálium-tiocianát vörös oldata | vérvörös
+Gipsz   | CaSO4 (telített)        | telített gipszes víz                            | színtelen
+SrSO4   | SrSO4 (telített)        | telített stroncium-szulfát-oldat                | színtelen
+Mannit  | mannit (sz)             | mannit                                          | színtelen
+EtOH    | cc. H2SO4 + C2H5OH      | tömény kénsav és etanol, meggyújtva             | színtelen
+ccH2SO4 | cc. H2SO4 (a szilárd sóra) | tömény kénsav a szilárd sóra öntve           | színtelen
+ZnOH    | NaOH + Zn (sz)          | nátrium-hidroxid és cink                        | színtelen
+Karb    | CO(NH2)2 + gyenge sav   | szilárd karbamid gyenge savval                  | színtelen
+FeSO4e  | FeSO4 + ecetsav         | friss vas(II)-szulfát ecetsavas közegben        | halványzöld
+FeSO4k  | FeSO4, alatta cc. H2SO4 | friss vas(II)-szulfát, alárétegzett tömény kénsav | halványzöld
+Griess  | Griess–Ilosvay          | szulfanilsav + α-naftil-amin + ecetsav          | színtelen`;
+
+/* A FŐ TÁBLÁZAT
+   Az "ionpár" két tagja: amit vizsgálunk + a partner (anion vagy reagens).
+   kevés    = a partner kevés, az első ion van feleslegben
+   felesleg = a partner van feleslegben ( = jel: ugyanaz, mint kevésnél)
+   Ha a két oldat fordítva kerül a kémcsőbe, a program magától felcseréli. */
+const REAKCIOK = `
+ion | partner | kevés: tapasztalat | termék | egyenlet | felesleg: tapasztalat | termék | egyenlet | megjegyzés | forrás
+Pb | OH | fehér csapadék | Pb(OH)2 | Pb^2+ + 2 OH^- = Pb(OH)2↓ | színtelen oldat | [Pb(OH)4]^2- | Pb(OH)2↓ + 2 OH^- = [Pb(OH)4]^2- | A csapadék nehezen oldódik a lúg feleslegében. | j
+Ag | OH | barna csapadék | Ag2O | 2 Ag^+ + 2 OH^- = Ag2O↓ + H2O | = | = | = | Az AgOH nem állandó, azonnal ezüst-oxid válik le. | j
+Hg2 | OH | fekete csapadék | HgO + Hg | Hg2^2+ + 2 OH^- = HgO↓ + Hg↓ + H2O | = | = | = | Diszproporció: a finom eloszlású higany feketíti a csapadékot. | j
+Hg | OH | okkersárga csapadék | HgO | Hg^2+ + 2 OH^- = HgO↓ + H2O | = | = | = | Hidroxid helyett oxid válik le. | j
+Cu | OH | kék csapadék | Cu(OH)2 | Cu^2+ + 2 OH^- = Cu(OH)2↓ | = | = | = | Hevítve megfeketedik (CuO). | j
+Bi | OH | fehér csapadék | Bi(OH)3 | Bi^3+ + 3 OH^- = Bi(OH)3↓ | = | = | = | - | j
+Cd | OH | fehér csapadék | Cd(OH)2 | Cd^2+ + 2 OH^- = Cd(OH)2↓ | = | = | = | A cinkkel ellentétben nem amfoter. | j
+Sn2 | OH | fehér csapadék | Sn(OH)2 | Sn^2+ + 2 OH^- = Sn(OH)2↓ | színtelen oldat | [Sn(OH)4]^2- | Sn(OH)2↓ + 2 OH^- = [Sn(OH)4]^2- | - | j
+Sn4 | OH | fehér csapadék | Sn(OH)4 | Sn^4+ + 4 OH^- = Sn(OH)4↓ | színtelen oldat | [Sn(OH)6]^2- | Sn(OH)4↓ + 2 OH^- = [Sn(OH)6]^2- | - | j
+Co | OH | kék csapadék | Co(OH)2·CoX2 | 2 Co^2+ + 2 OH^- + 2 X^- = Co(OH)2·CoX2↓ | rózsaszín csapadék | Co(OH)2 | Co(OH)2·CoX2↓ + 2 OH^- = 2 Co(OH)2↓ + 2 X^- | Előbb kék bázisos só, több lúgtól rózsaszín hidroxid. Az X⁻ a só anionja. | j
+Ni | OH | almazöld csapadék | Ni(OH)2 | Ni^2+ + 2 OH^- = Ni(OH)2↓ | = | = | = | - | j
+Mn | OH | fehér, majd barna csapadék | MnO(OH)2 | Mn^2+ + 2 OH^- = Mn(OH)2↓ ; 2 Mn(OH)2↓ + O2 = 2 MnO(OH)2↓ | = | = | = | A fehér Mn(OH)2 a levegő oxigénjétől azonnal barnul. | j
+Fe2 | OH | piszkoszöld csapadék | Fe(OH)2 | Fe^2+ + 2 OH^- = Fe(OH)2↓ | = | = | = | Levegőn állva megbarnul. | j
+Fe3 | OH | vörösbarna csapadék | Fe(OH)3 | Fe^3+ + 3 OH^- = Fe(OH)3↓ | = | = | = | - | j
+Zn | OH | fehér csapadék | Zn(OH)2 | Zn^2+ + 2 OH^- = Zn(OH)2↓ | színtelen oldat | [Zn(OH)4]^2- | Zn(OH)2↓ + 2 OH^- = [Zn(OH)4]^2- | Amfoter hidroxid. | j
+Al | OH | fehér csapadék | Al(OH)3 | Al^3+ + 3 OH^- = Al(OH)3↓ | színtelen oldat | [Al(OH)4]^- | Al(OH)3↓ + OH^- = [Al(OH)4]^- | Amfoter hidroxid. | j
+Cr | OH | kékeszöld csapadék | Cr(OH)3 | Cr^3+ + 3 OH^- = Cr(OH)3↓ | sötétzöld oldat | [Cr(OH)4]^- | Cr(OH)3↓ + OH^- = [Cr(OH)4]^- | Amfoter hidroxid. | j
+Ca | OH | fehér csapadék | Ca(OH)2 | Ca^2+ + 2 OH^- = Ca(OH)2↓ | = | = | = | Csak töményebb oldatból válik le. | j
+Sr | OH | fehér csapadék | Sr(OH)2 | Sr^2+ + 2 OH^- = Sr(OH)2↓ | = | = | = | Csak töményebb oldatból válik le. | j
+Ba | OH | nincs látható változás | - | - | = | = | = | Néha opálos lesz az oldat, mert a lúg karbonátot is tartalmaz (BaCO3). | j
+Mg | OH | fehér csapadék | Mg(OH)2 | Mg^2+ + 2 OH^- = Mg(OH)2↓ | = | = | = | Savban és ammónium-kloridban oldódik. | j
+NH4 | OH | színtelen, szúrós szagú gáz | NH3 | NH4^+ + OH^- = NH3↑ + H2O | = | = | = | Forraláskor a kémcső szájánál a nedves pH-papír lúgos kémhatást mutat. | j
+H | OH | nincs látható változás | H2O | H^+ + OH^- = H2O | = | = | = | Közömbösítés: indikátorral követhető, és az oldat felmelegszik. | j
+
+Pb | NH3 | fehér csapadék | Pb(OH)2 | Pb^2+ + 2 NH3 + 2 H2O = Pb(OH)2↓ + 2 NH4^+ | = | = | = | Az ammónia feleslegében nem oldódik. | j
+Ag | NH3 | barna csapadék | Ag2O | 2 Ag^+ + 2 NH3 + H2O = Ag2O↓ + 2 NH4^+ | színtelen oldat | [Ag(NH3)2]^+ | Ag2O↓ + 4 NH3 + H2O = 2 [Ag(NH3)2]^+ + 2 OH^- | - | j
+Hg2 | NH3 | szürkülő csapadék | HgNH2X + Hg | Hg2^2+ + X^- + 2 NH3 = HgNH2X↓ + Hg↓ + NH4^+ | sötétszürke csapadék | HgNH2X + Hg | Hg2^2+ + X^- + 2 NH3 = HgNH2X↓ + Hg↓ + NH4^+ | A felesleg hatására sötétedik. Az X⁻ a só anionja. | j
+Hg | NH3 | fehér csapadék | HgO·HgNH2X | 2 Hg^2+ + X^- + NH3 + 3 OH^- = HgO·HgNH2X↓ + 2 H2O | = | = | = | Az X⁻ a só anionja. | j
+Cu | NH3 | kék csapadék | Cu(OH)2 | Cu^2+ + 2 NH3 + 2 H2O = Cu(OH)2↓ + 2 NH4^+ | sötétkék oldat | [Cu(NH3)4]^2+ | Cu(OH)2↓ + 4 NH3 = [Cu(NH3)4]^2+ + 2 OH^- | - | j
+Bi | NH3 | fehér csapadék | Bi(OH)3 | Bi^3+ + 3 NH3 + 3 H2O = Bi(OH)3↓ + 3 NH4^+ | = | = | = | - | j
+Cd | NH3 | fehér csapadék | Cd(OH)2 | Cd^2+ + 2 NH3 + 2 H2O = Cd(OH)2↓ + 2 NH4^+ | színtelen oldat | [Cd(NH3)4]^2+ | Cd(OH)2↓ + 4 NH3 = [Cd(NH3)4]^2+ + 2 OH^- | - | j
+Sn2 | NH3 | fehér csapadék | Sn(OH)2 | Sn^2+ + 2 NH3 + 2 H2O = Sn(OH)2↓ + 2 NH4^+ | = | = | = | Ammóniában nem oldódik, csak lúgban. | j
+Sn4 | NH3 | fehér csapadék | Sn(OH)4 | Sn^4+ + 4 NH3 + 4 H2O = Sn(OH)4↓ + 4 NH4^+ | = | = | = | Ammóniában nem oldódik, csak lúgban. | j
+Co | NH3 | kék csapadék | Co(OH)X | Co^2+ + X^- + NH3 + H2O = Co(OH)X↓ + NH4^+ | sárga oldat | [Co(NH3)6]^2+ | Co(OH)X↓ + 6 NH3 = [Co(NH3)6]^2+ + OH^- + X^- | Levegőn állva barnásvörös lesz. Az X⁻ a só anionja. | j
+Ni | NH3 | almazöld csapadék | Ni(OH)2 | Ni^2+ + 2 NH3 + 2 H2O = Ni(OH)2↓ + 2 NH4^+ | kék oldat | [Ni(NH3)6]^2+ | Ni(OH)2↓ + 6 NH3 = [Ni(NH3)6]^2+ + 2 OH^- | - | j
+Mn | NH3 | fehér, majd barna csapadék | MnO(OH)2 | Mn^2+ + 2 NH3 + 2 H2O = Mn(OH)2↓ + 2 NH4^+ ; 2 Mn(OH)2↓ + O2 = 2 MnO(OH)2↓ | = | = | = | - | j
+Fe2 | NH3 | piszkoszöld csapadék | Fe(OH)2 | Fe^2+ + 2 NH3 + 2 H2O = Fe(OH)2↓ + 2 NH4^+ | = | = | = | Állás közben megbarnul. | j
+Fe3 | NH3 | vörösbarna csapadék | Fe(OH)3 | Fe^3+ + 3 NH3 + 3 H2O = Fe(OH)3↓ + 3 NH4^+ | = | = | = | - | j
+Zn | NH3 | fehér csapadék | Zn(OH)2 | Zn^2+ + 2 NH3 + 2 H2O = Zn(OH)2↓ + 2 NH4^+ | színtelen oldat | [Zn(NH3)4]^2+ | Zn(OH)2↓ + 4 NH3 = [Zn(NH3)4]^2+ + 2 OH^- | Ebben különbözik az alumíniumtól. | j
+Al | NH3 | fehér csapadék | Al(OH)3 | Al^3+ + 3 NH3 + 3 H2O = Al(OH)3↓ + 3 NH4^+ | = | = | = | Az ammónia feleslegében nem oldódik, ebben különbözik a cinktől. | j
+Cr | NH3 | kékeszöld csapadék | Cr(OH)3 | Cr^3+ + 3 NH3 + 3 H2O = Cr(OH)3↓ + 3 NH4^+ | kékeszöld csapadék; vörösesibolya oldat | Cr(OH)3 + [Cr(NH3)6]^3+ | Cr(OH)3↓ + 6 NH3 = [Cr(NH3)6]^3+ + 3 OH^- | A felesleg csak lassan, részben oldja. | j
+Mg | NH3 | fehér csapadék | Mg(OH)2 | Mg^2+ + 2 NH3 + 2 H2O = Mg(OH)2↓ + 2 NH4^+ | = | = | = | Ammónium-klorid jelenlétében nem válik le. | j
+H | NH3 | nincs látható változás | NH4^+ | H^+ + NH3 = NH4^+ | = | = | = | Közömbösítés. | j
+
+Pb | H2S | fekete csapadék | PbS | Pb^2+ + H2S = PbS↓ + 2 H^+ | = | = | = | - | j
+Ag | H2S | fekete csapadék | Ag2S | 2 Ag^+ + H2S = Ag2S↓ + 2 H^+ | = | = | = | - | j
+Hg2 | H2S | fekete csapadék | HgS + Hg | Hg2^2+ + H2S = HgS↓ + Hg↓ + 2 H^+ | = | = | = | Diszproporció. | j
+Hg | H2S | fekete csapadék | HgS | Hg^2+ + H2S = HgS↓ + 2 H^+ | = | = | = | - | j
+Cu | H2S | barnásfekete csapadék | CuS | Cu^2+ + H2S = CuS↓ + 2 H^+ | = | = | = | - | j
+Bi | H2S | fekete csapadék | Bi2S3 | 2 Bi^3+ + 3 H2S = Bi2S3↓ + 6 H^+ | = | = | = | - | j
+Cd | H2S | citromsárga csapadék | CdS | Cd^2+ + H2S = CdS↓ + 2 H^+ | = | = | = | - | j
+Sn2 | H2S | sötétbarna csapadék | SnS | Sn^2+ + H2S = SnS↓ + 2 H^+ | = | = | = | - | j
+Sn4 | H2S | sárga csapadék | SnS2 | Sn^4+ + 2 H2S = SnS2↓ + 4 H^+ | = | = | = | - | j
+Fe3 | H2S | lassan leváló halványsárga csapadék | S + Fe^2+ | 2 Fe^3+ + H2S = 2 Fe^2+ + S↓ + 2 H^+ | = | = | = | Redoxireakció: nem szulfid, hanem kén válik ki. | j
+
+Pb | S | fekete csapadék | PbS | Pb^2+ + S^2- = PbS↓ | = | = | = | - | k
+Ag | S | fekete csapadék | Ag2S | 2 Ag^+ + S^2- = Ag2S↓ | = | = | = | - | j
+Hg2 | S | fekete csapadék | HgS + Hg | Hg2^2+ + S^2- = HgS↓ + Hg↓ | = | = | = | - | k
+Hg | S | fekete csapadék | HgS | Hg^2+ + S^2- = HgS↓ | = | = | = | - | k
+Cu | S | barnásfekete csapadék | CuS | Cu^2+ + S^2- = CuS↓ | = | = | = | - | k
+Bi | S | fekete csapadék | Bi2S3 | 2 Bi^3+ + 3 S^2- = Bi2S3↓ | = | = | = | - | k
+Cd | S | citromsárga csapadék | CdS | Cd^2+ + S^2- = CdS↓ | = | = | = | - | k
+Sn2 | S | sötétbarna csapadék | SnS | Sn^2+ + S^2- = SnS↓ | = | = | = | Szulfidban nem, csak poliszulfidban oldódik. | k
+Sn4 | S | sárga csapadék | SnS2 | Sn^4+ + 2 S^2- = SnS2↓ | színtelen oldat | SnS3^2- | SnS2↓ + S^2- = SnS3^2- | A feleslegben tiosztannátion keletkezik. | k
+Co | S | fekete csapadék | CoS | Co^2+ + S^2- = CoS↓ | = | = | = | - | j
+Ni | S | fekete csapadék | NiS | Ni^2+ + S^2- = NiS↓ | = | = | = | - | j
+Mn | S | hússzínű csapadék | MnS | Mn^2+ + S^2- = MnS↓ | = | = | = | - | j
+Fe2 | S | fekete csapadék | FeS | Fe^2+ + S^2- = FeS↓ | = | = | = | - | j
+Fe3 | S | fekete csapadék | FeS + S | 2 Fe^3+ + 3 S^2- = 2 FeS↓ + S↓ | = | = | = | A szulfidion redukálja a vas(III)iont. | j
+Zn | S | fehér csapadék | ZnS | Zn^2+ + S^2- = ZnS↓ | = | = | = | Az egyetlen fehér szulfid. | j
+Al | S | fehér csapadék | Al(OH)3 | 2 Al^3+ + 3 S^2- + 6 H2O = 2 Al(OH)3↓ + 3 H2S↑ | = | = | = | Nem szulfid, hanem hidroxid válik le, mert a szulfidoldat lúgos. A nátrium-szulfid nagy feleslege a hidroxidot oldhatja. | j
+Cr | S | kékeszöld csapadék | Cr(OH)3 | 2 Cr^3+ + 3 S^2- + 6 H2O = 2 Cr(OH)3↓ + 3 H2S↑ | = | = | = | Nem szulfid, hanem hidroxid válik le, mert a szulfidoldat lúgos. | j
+H | S | színtelen, záptojásszagú gáz | H2S | S^2- + 2 H^+ = H2S↑ | = | = | = | - | j
+
+Pb | Sx | fekete csapadék | PbS + S | Pb^2+ + S2^2- = PbS↓ + S↓ | = | = | = | - | k
+Ag | Sx | fekete csapadék | Ag2S + S | 2 Ag^+ + S2^2- = Ag2S↓ + S↓ | = | = | = | - | j
+H | Sx | sárga csapadék; színtelen, záptojásszagú gáz | S + H2S | S2^2- + 2 H^+ = H2S↑ + S↓ | = | = | = | A kénkiválás különbözteti meg a szulfidtól. | j
+
+Pb | Cl | fehér csapadék | PbCl2 | Pb^2+ + 2 Cl^- = PbCl2↓ | = | = | = | Melegítve feloldódik. | j
+Ag | Cl | fehér csapadék | AgCl | Ag^+ + Cl^- = AgCl↓ | = | = | = | Ammóniában oldódik, fényen megszürkül. | j
+Hg2 | Cl | fehér csapadék | Hg2Cl2 | Hg2^2+ + 2 Cl^- = Hg2Cl2↓ | = | = | = | Kalomel. | j
+Cu | ccHCl | zöld oldat | [CuCl4]^2- | Cu^2+ + 4 Cl^- = [CuCl4]^2- | = | = | = | Hígításra visszakékül. | j
+Co | ccHCl | sötétkék oldat | [CoCl4]^2- | Co^2+ + 4 Cl^- = [CoCl4]^2- | = | = | = | - | j
+
+Ag | Br | sárgásfehér csapadék | AgBr | Ag^+ + Br^- = AgBr↓ | = | = | = | Ammóniában csak részben oldódik. | j
+Pb | Br | fehér csapadék | PbBr2 | Pb^2+ + 2 Br^- = PbBr2↓ | = | = | = | - | k
+
+Pb | I | élénksárga csapadék | PbI2 | Pb^2+ + 2 I^- = PbI2↓ | = | = | = | Csak szilárd KI-ben, nagy feleslegben oldódik. | j
+Ag | I | halványsárga csapadék | AgI | Ag^+ + I^- = AgI↓ | = | = | = | Ammóniában nem oldódik. | j
+Hg2 | I | sárgászöld csapadék | Hg2I2 | Hg2^2+ + 2 I^- = Hg2I2↓ | fekete csapadék | Hg + [HgI4]^2- | Hg2I2↓ + 2 I^- = [HgI4]^2- + Hg↓ | - | j
+Hg | I | téglavörös csapadék | HgI2 | Hg^2+ + 2 I^- = HgI2↓ | halványsárga oldat | [HgI4]^2- | HgI2↓ + 2 I^- = [HgI4]^2- | - | j
+Cu | I | fehér csapadék; barna oldat | CuI + I2 | 2 Cu^2+ + 4 I^- = 2 CuI↓ + I2 | = | = | = | A fehér csapadék CuI, a barna színt a jód okozza, ezért a csapadék is barnának látszhat. | t
+Bi | I | fekete csapadék | BiI3 | Bi^3+ + 3 I^- = BiI3↓ | narancssárga oldat | [BiI4]^- | BiI3↓ + I^- = [BiI4]^- | - | j
+Cd | I | nincs látható változás | [CdI4]^2- | Cd^2+ + 4 I^- = [CdI4]^2- | = | = | = | Reakció van, de a komplex színtelen. | j
+Fe3 | I | barna oldat | I2 + Fe^2+ | 2 Fe^3+ + 2 I^- = 2 Fe^2+ + I2 | = | = | = | Redoxireakció. A jód barna színe nátrium-tioszulfáttal eltüntethető, benzinnel összerázva pedig lila lesz a benzines fázis. | t
+
+Pb | SO4 | fehér csapadék | PbSO4 | Pb^2+ + SO4^2- = PbSO4↓ | = | = | = | - | j
+Ca | SO4 | lassan leváló fehér csapadék | CaSO4 | Ca^2+ + SO4^2- = CaSO4↓ | = | = | = | - | j
+Sr | SO4 | fehér csapadék | SrSO4 | Sr^2+ + SO4^2- = SrSO4↓ | = | = | = | - | j
+Ba | SO4 | fehér csapadék | BaSO4 | Ba^2+ + SO4^2- = BaSO4↓ | = | = | = | Savban sem oldódik. | j
+Sr | Gipsz | lassan leváló fehér csapadék | SrSO4 | Sr^2+ + SO4^2- = SrSO4↓ | = | = | = | - | j
+Ba | Gipsz | fehér csapadék | BaSO4 | Ba^2+ + SO4^2- = BaSO4↓ | = | = | = | - | j
+Ba | SrSO4 | fehér csapadék | BaSO4 | Ba^2+ + SO4^2- = BaSO4↓ | = | = | = | A IV. osztályban csak a báriumion adja. | j
+
+Pb | CrO4 | sárga csapadék | PbCrO4 | Pb^2+ + CrO4^2- = PbCrO4↓ | = | = | = | - | j
+Ag | CrO4 | vörösbarna csapadék | Ag2CrO4 | 2 Ag^+ + CrO4^2- = Ag2CrO4↓ | = | = | = | - | j
+Hg2 | CrO4 | vörös csapadék | Hg2CrO4 | Hg2^2+ + CrO4^2- = Hg2CrO4↓ | = | = | = | - | j
+Hg | CrO4 | sárga, majd vörös csapadék | HgCrO4 | Hg^2+ + CrO4^2- = HgCrO4↓ | = | = | = | - | j
+Cu | CrO4 | sárgásbarna csapadék | CuCrO4 | Cu^2+ + CrO4^2- = CuCrO4↓ | = | = | = | - | j
+Bi | CrO4 | sárga csapadék | (BiO)2Cr2O7 | 2 Bi^3+ + H2O + 2 CrO4^2- = (BiO)2Cr2O7↓ + 2 H^+ | = | = | = | A bizmut(III)ion savas hidrolízise miatt dikromát válik le. | j
+Sr | CrO4 | citromsárga csapadék | SrCrO4 | Sr^2+ + CrO4^2- = SrCrO4↓ | = | = | = | Ecetsavban oldódik. | j
+Ba | CrO4 | citromsárga csapadék | BaCrO4 | Ba^2+ + CrO4^2- = BaCrO4↓ | = | = | = | Ecetsavban nem oldódik. | j
+H | CrO4 | narancssárga oldat | Cr2O7^2- | 2 CrO4^2- + 2 H^+ = Cr2O7^2- + H2O | = | = | = | - | j
+
+Ca | CO3 | fehér csapadék | CaCO3 | Ca^2+ + CO3^2- = CaCO3↓ | = | = | = | - | j
+Sr | CO3 | fehér csapadék | SrCO3 | Sr^2+ + CO3^2- = SrCO3↓ | = | = | = | - | j
+Ba | CO3 | fehér csapadék | BaCO3 | Ba^2+ + CO3^2- = BaCO3↓ | = | = | = | Savban pezsgéssel oldódik. | j
+Mg | CO3 | fehér csapadék | MgCO3·Mg(OH)2 | 2 Mg^2+ + 2 CO3^2- + H2O = MgCO3·Mg(OH)2↓ + CO2↑ | = | = | = | Bázisos karbonát, egyszerűsítve MgCO3-nak is írják. A hidrogén-karbonátion nem adja. | j
+Ag | CO3 | sárgásfehér csapadék | Ag2CO3 | 2 Ag^+ + CO3^2- = Ag2CO3↓ | = | = | = | A sárgás színt az Ag2O-tartalom okozza. | j
+H | CO3 | színtelen, szagtalan gáz | CO2 | CO3^2- + 2 H^+ = CO2↑ + H2O | = | = | = | Pezsgés. Nagyon kevés savtól előbb hidrogén-karbonát-ion képződik, ekkor a pezsgés gyenge. | j
+Pb | CO3 | fehér csapadék | PbCO3 | Pb^2+ + CO3^2- = PbCO3↓ | = | = | = | Bázisos karbonát is leválhat. | k
+Cu | CO3 | kékeszöld csapadék | Cu2(OH)2CO3 | 2 Cu^2+ + 2 CO3^2- + H2O = Cu2(OH)2CO3↓ + CO2↑ | = | = | = | Bázisos karbonát. | k
+Co | CO3 | rózsaszín csapadék | CoCO3 | Co^2+ + CO3^2- = CoCO3↓ | = | = | = | Bázisos karbonátként is leválhat, ilyenkor ibolyás árnyalatú. | k
+Ni | CO3 | halványzöld csapadék | NiCO3 | Ni^2+ + CO3^2- = NiCO3↓ | = | = | = | Bázisos karbonát is leválhat. | k
+Zn | CO3 | fehér csapadék | ZnCO3 | Zn^2+ + CO3^2- = ZnCO3↓ | = | = | = | Bázisos karbonát is leválhat. | k
+Fe3 | CO3 | vörösbarna csapadék; színtelen, szagtalan gáz | Fe(OH)3 + CO2 | 2 Fe^3+ + 3 CO3^2- + 3 H2O = 2 Fe(OH)3↓ + 3 CO2↑ | = | = | = | A vas(III)ion savasan, a karbonátion lúgosan hidrolizál, ezért hidroxid válik le. | k
+Al | CO3 | fehér csapadék; színtelen, szagtalan gáz | Al(OH)3 + CO2 | 2 Al^3+ + 3 CO3^2- + 3 H2O = 2 Al(OH)3↓ + 3 CO2↑ | = | = | = | Hidrolízis miatt hidroxid válik le, nem karbonát. | k
+Cr | CO3 | kékeszöld csapadék; színtelen, szagtalan gáz | Cr(OH)3 + CO2 | 2 Cr^3+ + 3 CO3^2- + 3 H2O = 2 Cr(OH)3↓ + 3 CO2↑ | = | = | = | Hidrolízis miatt hidroxid válik le. | k
+Cd | CO3 | fehér csapadék | CdCO3 | Cd^2+ + CO3^2- = CdCO3↓ | = | = | = | - | k
+Mn | CO3 | fehér csapadék | MnCO3 | Mn^2+ + CO3^2- = MnCO3↓ | = | = | = | - | k
+Fe2 | CO3 | zöldesfehér csapadék; esetleg színtelen, szagtalan gáz | Fe(OH)2 + FeCO3 | Fe^2+ + 2 CO3^2- + 2 H2O = Fe(OH)2↓ + 2 HCO3^- ; Fe^2+ + CO3^2- = FeCO3↓ | = | = | = | Hidrolízis miatt hidroxid is leválik, a csapadék levegőn barnul. Szén-dioxid csak nagyon tömény oldatból fejlődhet. | t
+
+H | HCO3 | színtelen, szagtalan gáz | CO2 | HCO3^- + H^+ = CO2↑ + H2O | = | = | = | - | j
+Ag | HCO3 | sárgásfehér csapadék | Ag2CO3 | 2 Ag^+ + 2 HCO3^- = Ag2CO3↓ + CO2↑ + H2O | = | = | = | - | j
+Ba | HCO3 | fehér csapadék | BaCO3 | Ba^2+ + 2 HCO3^- = BaCO3↓ + CO2↑ + H2O | = | = | = | - | j
+
+H | SO3 | színtelen, fullasztó szagú gáz | SO2 | SO3^2- + 2 H^+ = SO2↑ + H2O | = | = | = | Buborékképződés általában nem látható, a szag árulja el. | j
+Ag | SO3 | fehér csapadék | Ag2SO3 | 2 Ag^+ + SO3^2- = Ag2SO3↓ | színtelen oldat | [Ag(SO3)2]^3- | Ag2SO3↓ + 3 SO3^2- = 2 [Ag(SO3)2]^3- | - | j
+Ba | SO3 | fehér csapadék | BaSO3 | Ba^2+ + SO3^2- = BaSO3↓ | = | = | = | - | j
+H | S2O3 | lassan leváló sárga csapadék; színtelen, fullasztó szagú gáz | S + SO2 | S2O3^2- + 2 H^+ = SO2↑ + S↓ + H2O | = | = | = | - | j
+Ag | S2O3 | fehér, majd fekete csapadék | Ag2S2O3 → Ag2S | 2 Ag^+ + S2O3^2- = Ag2S2O3↓ ; Ag2S2O3↓ + H2O = Ag2S↓ + SO4^2- + 2 H^+ | színtelen oldat | [Ag(S2O3)2]^3- | Ag2S2O3↓ + 3 S2O3^2- = 2 [Ag(S2O3)2]^3- | A fehér csapadék azonnal barnulni, majd feketedni kezd. A feleslegben csak frissen oldódik. | j
+Ba | S2O3 | fehér csapadék | BaS2O3 | Ba^2+ + S2O3^2- = BaS2O3↓ | = | = | = | Csak töményebb oldatból válik le. | j
+H | SiO3 | kocsonyás fehér csapadék | H2SiO3 | SiO3^2- + 2 H^+ = H2SiO3↓ | = | = | = | Vizet veszítve SiO2·xH2O keletkezik. | j
+Ag | SiO3 | sárgásbarna csapadék | Ag2SiO3 | 2 Ag^+ + SiO3^2- = Ag2SiO3↓ | = | = | = | A lúgosságtól függően sárgás vagy sárgásbarna, Ag2O is van benne. | j
+Ba | SiO3 | fehér csapadék | BaSiO3 | Ba^2+ + SiO3^2- = BaSiO3↓ | = | = | = | - | j
+
+Ag | PO4 | sárga csapadék | Ag3PO4 | 3 Ag^+ + PO4^3- = Ag3PO4↓ | = | = | = | Az arányos reakció után az oldat semleges. | j
+Ba | PO4 | fehér csapadék | Ba3(PO4)2 | 3 Ba^2+ + 2 PO4^3- = Ba3(PO4)2↓ | = | = | = | Savban oldódik. | j
+H | PO4 | nincs látható változás | H2PO4^- | PO4^3- + 2 H^+ = H2PO4^- | = | = | = | Reakció van, de nem látszik. Sok savval H3PO4 is keletkezik. | k
+Al | PO4 | fehér csapadék | AlPO4 | Al^3+ + PO4^3- = AlPO4↓ | = | = | = | A foszfátoldat lúgos, nagy feleslege a csapadékot oldhatja. | k
+Ca | PO4 | fehér csapadék | Ca3(PO4)2 | 3 Ca^2+ + 2 PO4^3- = Ca3(PO4)2↓ | = | = | = | - | k
+Co | PO4 | ibolya csapadék | Co3(PO4)2 | 3 Co^2+ + 2 PO4^3- = Co3(PO4)2↓ | = | = | = | - | k
+Cu | PO4 | világoskék csapadék | Cu3(PO4)2 | 3 Cu^2+ + 2 PO4^3- = Cu3(PO4)2↓ | = | = | = | - | k
+Fe3 | PO4 | sárgásfehér csapadék | FePO4 | Fe^3+ + PO4^3- = FePO4↓ | = | = | = | - | k
+Ni | PO4 | halványzöld csapadék | Ni3(PO4)2 | 3 Ni^2+ + 2 PO4^3- = Ni3(PO4)2↓ | = | = | = | - | k
+Pb | PO4 | fehér csapadék | Pb3(PO4)2 | 3 Pb^2+ + 2 PO4^3- = Pb3(PO4)2↓ | = | = | = | - | k
+Zn | PO4 | fehér csapadék | Zn3(PO4)2 | 3 Zn^2+ + 2 PO4^3- = Zn3(PO4)2↓ | = | = | = | - | k
+Ag | HPO4 | sárga csapadék | Ag3PO4 | 3 Ag^+ + HPO4^2- = Ag3PO4↓ + H^+ | = | = | = | A csapadék felett az oldat gyengén savas lesz. | j
+Ba | HPO4 | fehér csapadék | BaHPO4 | Ba^2+ + HPO4^2- = BaHPO4↓ | = | = | = | - | j
+Ag | H2PO4 | sárga csapadék | Ag3PO4 | 3 Ag^+ + H2PO4^- = Ag3PO4↓ + 2 H^+ | = | = | = | A csapadék felett az oldat savas lesz. | j
+Ba | BO | fehér csapadék | Ba[B(OH)4]2 | Ba^2+ + 2 [B(OH)4]^- = Ba[B(OH)4]2↓ | = | = | = | Nem megbízható próba. | j
+Ag | BO | fehér csapadék | Ag[B(OH)4] | Ag^+ + [B(OH)4]^- = Ag[B(OH)4]↓ | = | = | = | Nem megbízható próba. | j
+Ba | F | kocsonyás fehér csapadék | BaF2 | Ba^2+ + 2 F^- = BaF2↓ | = | = | = | - | j
+Ag | F | nincs látható változás | - | - | = | = | = | Ha kloridszennyezés van benne, fehér AgCl válhat le. | j
+Ba | IO3 | fehér csapadék | Ba(IO3)2 | Ba^2+ + 2 IO3^- = Ba(IO3)2↓ | = | = | = | - | j
+Ag | IO3 | fehér csapadék | AgIO3 | Ag^+ + IO3^- = AgIO3↓ | = | = | = | - | j
+Ag | SCN | fehér csapadék | AgSCN | Ag^+ + SCN^- = AgSCN↓ | színtelen oldat | [Ag(SCN)2]^- | AgSCN↓ + SCN^- = [Ag(SCN)2]^- | - | j
+Fe3 | SCN | vérvörös oldat | [Fe(SCN)2]^+ | Fe^3+ + 2 SCN^- = [Fe(SCN)2]^+ | = | = | = | Nagyon érzékeny próba. | j
+Ag | NO2 | sárgásfehér csapadék | AgNO2 | Ag^+ + NO2^- = AgNO2↓ | = | = | = | Csak tömény oldatból. Hígításra is feloldódik. | j
+H | NO2 | színtelen, levegőn megbarnuló gáz | NO, majd NO2 | 3 NO2^- + 2 H^+ = 2 NO↑ + NO3^- + H2O ; 2 NO + O2 = 2 NO2↑ | = | = | = | Töményebb oldatból vagy szilárd sóból. | j
+K | ClO4 | fehér csapadék | KClO4 | K^+ + ClO4^- = KClO4↓ | = | = | = | Csak töményebb oldatból, etanol jelenlétében. | j
+Ca | C2O4 | fehér csapadék | CaC2O4 | Ca^2+ + C2O4^2- = CaC2O4↓ | = | = | = | - | j
+Sr | C2O4 | fehér csapadék | SrC2O4 | Sr^2+ + C2O4^2- = SrC2O4↓ | = | = | = | - | j
+Ba | C2O4 | fehér csapadék | BaC2O4 | Ba^2+ + C2O4^2- = BaC2O4↓ | = | = | = | - | j
+Fe3 | FeCN4 | sötétkék csapadék | Fe4[Fe(CN)6]3 | 4 Fe^3+ + 3 [Fe(CN)6]^4- = Fe4[Fe(CN)6]3↓ | = | = | = | Berlini-kék. | j
+Fe2 | FeCN4 | kék csapadék | Fe4[Fe(CN)6]3 | 4 Fe^3+ + 3 [Fe(CN)6]^4- = Fe4[Fe(CN)6]3↓ | = | = | = | Minden vas(II)-só oldata tartalmaz vas(III)iont is, ezért ezzel is kék színt ad. | j
+Fe2 | FeCN3 | sötétkék csapadék | Fe3[Fe(CN)6]2 | 3 Fe^2+ + 2 [Fe(CN)6]^3- = Fe3[Fe(CN)6]2↓ | = | = | = | Turnbull-kék. | j
+
+Fe2 | KMnO4s | az ibolya szín eltűnik, sárga oldat | Fe^3+ + Mn^2+ | 5 Fe^2+ + MnO4^- + 8 H^+ = 5 Fe^3+ + Mn^2+ + 4 H2O | ibolya oldat | Fe^3+ + Mn^2+ | 5 Fe^2+ + MnO4^- + 8 H^+ = 5 Fe^3+ + Mn^2+ + 4 H2O | A permanganát feleslege már nem színtelenedik el. | j
+SO3 | KMnO4s | az ibolya szín eltűnik, színtelen oldat | SO4^2- + Mn^2+ | 5 SO3^2- + 2 MnO4^- + 6 H^+ = 5 SO4^2- + 2 Mn^2+ + 3 H2O | ibolya oldat | SO4^2- + Mn^2+ | 5 SO3^2- + 2 MnO4^- + 6 H^+ = 5 SO4^2- + 2 Mn^2+ + 3 H2O | A permanganát feleslege már nem színtelenedik el. | j
+S2O3 | KMnO4s | az ibolya szín eltűnik, színtelen oldat | SO4^2- + Mn^2+ | 5 S2O3^2- + 8 MnO4^- + 14 H^+ = 10 SO4^2- + 8 Mn^2+ + 7 H2O | ibolya oldat | SO4^2- + Mn^2+ | 5 S2O3^2- + 8 MnO4^- + 14 H^+ = 10 SO4^2- + 8 Mn^2+ + 7 H2O | Kénkiválás is előfordulhat. | j
+S | KMnO4s | az ibolya szín eltűnik, sárga csapadék | S + Mn^2+ | 5 S^2- + 2 MnO4^- + 16 H^+ = 5 S↓ + 2 Mn^2+ + 8 H2O | = | = | = | - | j
+Br | KMnO4s | barna oldat | Br2 + Mn^2+ | 2 MnO4^- + 10 Br^- + 16 H^+ = 2 Mn^2+ + 5 Br2 + 8 H2O | = | = | = | Néhány csepp permanganáttal végezzük. | j
+I | KMnO4s | barna oldat | I2 + Mn^2+ | 2 MnO4^- + 10 I^- + 16 H^+ = 2 Mn^2+ + 5 I2 + 8 H2O | = | = | = | Fekete csapadékként is kiválhat a jód. | j
+SO3 | KMnO4 | barna csapadék | MnO(OH)2 + SO4^2- | 3 SO3^2- + 2 MnO4^- + 3 H2O = 3 SO4^2- + 2 MnO(OH)2↓ + 2 OH^- | = | = | = | Savanyítás nélkül barna csapadék válik le. | j
+S2O3 | KMnO4 | barna csapadék | MnO(OH)2 + SO4^2- | 3 S2O3^2- + 8 MnO4^- + 9 H2O = 6 SO4^2- + 8 MnO(OH)2↓ + 2 OH^- | = | = | = | Savanyítás nélkül barna csapadék válik le. | j
+Mn | KIO4 | ibolya oldat | MnO4^- + IO3^- | 2 Mn^2+ + 5 IO4^- + 3 H2O = 2 MnO4^- + 5 IO3^- + 6 H^+ | = | = | = | Vízfürdőn melegítve. | j
+Mn | S2O8 | ibolya oldat | MnO4^- + SO4^2- | 2 Mn^2+ + 5 S2O8^2- + 8 H2O = 2 MnO4^- + 10 SO4^2- + 16 H^+ | = | = | = | - | j
+Cr | S2O8 | sárga oldat | CrO4^2- + SO4^2- | 2 Cr^3+ + 3 S2O8^2- + 8 H2O = 2 CrO4^2- + 6 SO4^2- + 16 H^+ | = | = | = | - | j
+Fe3 | KIs | barna oldat | I2 + Fe^2+ | 2 Fe^3+ + 2 I^- = 2 Fe^2+ + I2 | = | = | = | - | j
+IO3 | KIs | barna oldat | I2 | IO3^- + 5 I^- + 6 H^+ = 3 I2 + 3 H2O | = | = | = | Fekete csapadékként is kiválhat a jód. | j
+NO2 | KIs | barna oldat; színtelen, levegőn megbarnuló gáz | I2 + NO | 2 NO2^- + 2 I^- + 4 H^+ = 2 NO↑ + I2 + 2 H2O | = | = | = | Fekete csapadékként is kiválhat a jód. | j
+NH4 | Nessler | barna csapadék | HgO·HgNH2I | 2 [HgI4]^2- + NH3 + 3 OH^- = HgO·HgNH2I↓ + 2 H2O + 7 I^- | = | = | = | Az ammóniumionból a reagens lúgja ammóniát szabadít fel. | j
+CO3 | Lugol | nincs látható változás | - | - | = | = | = | A barna szín megmarad. Az enyhe savanyítástól pezseghet. | j
+SO3 | Lugol | a barna szín eltűnik, színtelen oldat | SO4^2- + I^- | SO3^2- + I2 + H2O = SO4^2- + 2 I^- + 2 H^+ | barna oldat | SO4^2- + I^- | SO3^2- + I2 + H2O = SO4^2- + 2 I^- + 2 H^+ | A jód feleslege már nem színtelenedik el. | j
+S2O3 | Lugol | a barna szín eltűnik, színtelen oldat | S4O6^2- + I^- | 2 S2O3^2- + I2 = S4O6^2- + 2 I^- | barna oldat | S4O6^2- + I^- | 2 S2O3^2- + I2 = S4O6^2- + 2 I^- | Tetrationátion keletkezik. | j
+S | Lugol | halványsárga csapadék | S + I^- | H2S + I2 = S↓ + 2 I^- + 2 H^+ | = | = | = | - | j
+Sn2 | Lugol | a barna szín eltűnik, színtelen oldat | Sn^4+ + I^- | Sn^2+ + I2 = Sn^4+ + 2 I^- | barna oldat | Sn^4+ + I^- | Sn^2+ + I2 = Sn^4+ + 2 I^- | Az ón(II)ion redukáló hatású. | j
+CO3 | Brom | nincs látható változás | - | - | = | = | = | A bróm színe megmarad. Az enyhe savanyítástól pezseghet. | j
+SO3 | Brom | a bróm színe eltűnik, színtelen oldat | SO4^2- + Br^- | SO3^2- + Br2 + H2O = SO4^2- + 2 Br^- + 2 H^+ | sárgásbarna oldat | SO4^2- + Br^- | SO3^2- + Br2 + H2O = SO4^2- + 2 Br^- + 2 H^+ | A bróm feleslege már nem színtelenedik el. | j
+S2O3 | Brom | a bróm színe eltűnik, színtelen oldat | SO4^2- + Br^- | S2O3^2- + 4 Br2 + 5 H2O = 2 SO4^2- + 8 Br^- + 10 H^+ | sárgásbarna oldat | SO4^2- + Br^- | S2O3^2- + 4 Br2 + 5 H2O = 2 SO4^2- + 8 Br^- + 10 H^+ | A jód csak tetrationátig, a bróm szulfátig oxidál. | j
+S | Brom | a bróm színe eltűnik, sárga csapadék | S + Br^- | H2S + Br2 = S↓ + 2 Br^- + 2 H^+ | = | = | = | Sok bróm a ként szulfátig is oxidálhatja. | j
+I | Brom | barna oldat | I2 + Br^- | Br2 + 2 I^- = 2 Br^- + I2 | = | = | = | Fekete csapadék is lehet. Benzinnel összerázva lila. | j
+Br | Klor | barna oldat | Br2 + Cl^- | Cl2 + 2 Br^- = 2 Cl^- + Br2 | = | = | = | - | j
+I | Klor | barna oldat | I2 + Cl^- | Cl2 + 2 I^- = 2 Cl^- + I2 | színtelen oldat | IO3^- + Cl^- | 5 Cl2 + I2 + 6 H2O = 10 Cl^- + 2 IO3^- + 12 H^+ | A klóros víz feleslegében a jód jodáttá oxidálódik, ezért eltűnik a barna szín. | j
+I | NO2s | fekete csapadék; színtelen, levegőn megbarnuló gáz | I2 + NO | 2 NO2^- + 2 I^- + 4 H^+ = 2 NO↑ + I2↓ + 2 H2O ; 2 NO + O2 = 2 NO2↑ | = | = | = | - | j
+SCN | NO2s | vörös oldat | NOSCN | NO2^- + SCN^- + 2 H^+ = NOSCN + H2O | = | = | = | - | j
+Br | BrO3s | barna oldat | Br2 | BrO3^- + 5 Br^- + 6 H^+ = 3 Br2 + 3 H2O | = | = | = | Szinproporció. | j
+I | IO3s | barna oldat | I2 | IO3^- + 5 I^- + 6 H^+ = 3 I2 + 3 H2O | = | = | = | Szinproporció. Fekete csapadék is lehet. | j
+IO3 | SO3s | barna oldat | I2 + SO4^2- | 5 SO3^2- + 2 IO3^- + 2 H^+ = 5 SO4^2- + I2 + H2O | színtelen oldat | I^- + SO4^2- | SO3^2- + I2 + H2O = SO4^2- + 2 I^- + 2 H^+ | Cseppenként kell adagolni: a szulfit feleslege a jódot tovább redukálja jodiddá. | j
+PO4 | Molib | sárga csapadék | (NH4)3[PMo12O40] | PO4^3- + 12 MoO4^2- + 3 NH4^+ + 24 H^+ = (NH4)3[PMo12O40]↓ + 12 H2O | = | = | = | - | j
+HPO4 | Molib | sárga csapadék | (NH4)3[PMo12O40] | HPO4^2- + 12 MoO4^2- + 3 NH4^+ + 23 H^+ = (NH4)3[PMo12O40]↓ + 12 H2O | = | = | = | - | j
+H2PO4 | Molib | sárga csapadék | (NH4)3[PMo12O40] | H2PO4^- + 12 MoO4^2- + 3 NH4^+ + 22 H^+ = (NH4)3[PMo12O40]↓ + 12 H2O | = | = | = | - | j
+SiO3 | Molib | sárga oldat | [Si(Mo3O10)4]^4- | H2SiO3 + 12 HMoO4^- + 8 H^+ = [Si(Mo3O10)4]^4- + 11 H2O | = | = | = | Sárga csapadék is lehet. | j
+F | FeSCN | a vörös szín eltűnik, színtelen oldat | [FeF4]^- | [Fe(SCN)4]^- + 4 F^- = [FeF4]^- + 4 SCN^- | vérvörös oldat | [FeF4]^- | [Fe(SCN)4]^- + 4 F^- = [FeF4]^- + 4 SCN^- | A vörös reagens feleslege már nem színtelenedik el. | j
+BO | Mannit | nincs látható változás | észter + H^+ | - | = | = | = | Az oldat savassá válik: a mannittal való észterképződés közben H⁺ szabadul fel. Indikátorral mutatható ki. | j
+BO | EtOH | zöld láng | bórsavészter | H3BO3 + 3 C2H5OH = B(OC2H5)3 + 3 H2O | = | = | = | A bórsavnak az etanollal képzett észtere festi a lángot. | j
+Cl | ccH2SO4 | színtelen, szúrós szagú gáz | HCl | NaCl + H2SO4 = NaHSO4 + HCl↑ | = | = | = | Szilárd sóval végezzük. | j
+Br | ccH2SO4 | vörösbarna gáz | Br2 + SO2 | 2 NaBr + 2 H2SO4 = Na2SO4 + SO2↑ + Br2↑ + 2 H2O | = | = | = | Szilárd sóval végezzük. | j
+I | ccH2SO4 | lila gáz | I2 | 8 NaI + 9 H2SO4 = 4 I2↑ + 8 NaHSO4 + H2S↑ + 4 H2O | = | = | = | Szilárd sóval végezzük. Az egyenlet kiegészítés, a jegyzet csak a lila gőzt írja. | j
+NO3 | ZnOH | színtelen, szúrós szagú gáz | NH3 | NO3^- + 4 Zn + 7 OH^- + 6 H2O = NH3↑ + 4 [Zn(OH)4]^2- | = | = | = | Nedves pH-papírral mutatható ki. | j
+NO2 | ZnOH | színtelen, szúrós szagú gáz | NH3 | NO2^- + 3 Zn + 5 OH^- + 5 H2O = NH3↑ + 3 [Zn(OH)4]^2- | = | = | = | Nedves pH-papírral mutatható ki. | j
+NO2 | Karb | színtelen, szagtalan gáz | N2 + CO2 | 2 NO2^- + CO(NH2)2 + 2 H^+ = 2 N2↑ + CO2↑ + 3 H2O | = | = | = | Ezzel távolítható el a nitrition. | j
+NO2 | FeSO4e | barna oldat | [Fe(NO)]^2+ | 2 Fe^2+ + NO2^- + 2 CH3COOH = [Fe(NO)]^2+ + Fe^3+ + 2 CH3COO^- + H2O | = | = | = | Nitrozo-vas(II)-ion. | j
+NO3 | FeSO4k | barna gyűrű | [Fe(NO)]^2+ | 3 Fe^2+ + NO3^- + 4 H^+ = 3 Fe^3+ + NO↑ + 2 H2O ; Fe^2+ + NO = [Fe(NO)]^2+ | = | = | = | A tömény kénsav és a vizes oldat határán jelenik meg. | j
+NO2 | Griess | élénkvörös oldat | diazovegyület | - | = | = | = | - | j
+NO3 | Griess | nincs látható változás | - | - | = | = | = | Cinkpor hozzáadása után vörös lesz, mert a cink nitritté redukálja a nitrátot. | j`;
+
+/* Ahol két ion (vagy ion és reagens) között nincs látható változás.
+   partner | forrás | ionok */
+const NINCS = `
+Cl    | j | Hg Cu Bi Cd Co Ni Mn Fe2 Fe3 Zn Al Cr Sn2 Sn4 Ca Sr Ba Mg H
+Br    | j | Fe3 Ba
+Br    | k | H Ca Sr Mg Al Zn Co Ni Mn Fe2 Cu Cd
+I     | j | Ba
+I     | k | H Ca Sr Mg Al Zn Co Ni Mn Fe2 Cr
+H2S   | j | Co Ni Mn Fe2 Zn Al Cr Ca Sr Ba Mg K Na Li NH4 H
+S     | j | Ca Sr Ba Mg
+NH3   | k | Ca Sr Ba
+NH3   | j | Na K Li NH4
+SO4   | j | Ag Hg2 Hg Cu Bi Cd
+SO4   | k | Sn2 Sn4 Co Ni Mn Fe2 Fe3 Zn Al Cr Mg H
+CrO4  | j | Cd Ca
+CrO4  | k | Mg
+HCO3  | j | Mg
+HCO3  | k | Ca
+Sx    | j | Ba
+PO4   | k | NH4
+HPO4  | k | H
+H2PO4 | j | Ba
+H2PO4 | k | H
+BO    | k | H
+F     | k | H
+IO3   | k | H
+SCN   | j | Ba
+SCN   | k | H
+NO2   | k | Ba
+C2O4  | k | H
+ClO4  | j | Mg Na Li NH4 H
+ccHCl | j | Ni Mn Fe2 Fe3 Zn Al Cr
+Nessler | j | Mg Na K Li
+KMnO4s | j | CO3 Cl
+Brom  | j | Cl Br
+Klor  | j | Cl
+NO2s  | j | Cl Br
+KIs   | j | NO3
+Karb  | j | NO3
+FeSO4e | k | NO3
+Lugol | j | Sn4`;
+
+/* Amiről tudjuk, hogy a program egyszerű szabálya félrevezetne: ezeket a párosításokat nem engedjük. */
+const TILTOTT = `Sn2~Hg Sn2~Hg2 Sn2~Fe3 Sn2~Ag Sn2~Bi Sn2~Cu Fe2~Ag Fe2~Hg Hg2~Fe3 S~SO3 S~IO3 S~CrO4 S~FeCN3 S~NO2
+Sx~SO3 Sx~IO3 Sx~CrO4 Sx~FeCN3 Sx~NO2 SO3~IO3 SO3~CrO4 SO3~FeCN3 SO3~NO2 S2O3~FeCN3 S2O3~IO3 S2O3~CrO4 I~FeCN3 I~IO3 I~CrO4 CrO4~H2PO4
+NH4~SiO3 Li~PO4 Li~HPO4 Li~F Li~SiO3 OH~NO2 HCO3~SiO3 H2PO4~SiO3 H2PO4~CO3 H2PO4~HCO3 H2PO4~S H2PO4~Sx H2PO4~SO3 H2PO4~S2O3`;
+
+/* További próbák a keletkezett anyaggal (OKTV szint) */
+const PROBAK = `
+anyag | művelet | tapasztalat | termék | egyenlet | megjegyzés | forrás
+PbS | 30%-os HNO3 | halványsárga csapadék; színtelen, levegőn megbarnuló gáz | S + NO + Pb^2+ | 3 PbS↓ + 2 NO3^- + 8 H^+ = 3 Pb^2+ + 3 S↓ + 2 NO↑ + 4 H2O | A szulfid feloldódik, kén marad vissza. | j
+CuS | 30%-os HNO3 | halványsárga csapadék; kék oldat; színtelen, levegőn megbarnuló gáz | S + NO + Cu^2+ | 3 CuS↓ + 2 NO3^- + 8 H^+ = 3 Cu^2+ + 3 S↓ + 2 NO↑ + 4 H2O | A szulfid feloldódik, kén marad vissza. | j
+Bi2S3 | 30%-os HNO3 | halványsárga csapadék; színtelen, levegőn megbarnuló gáz | S + NO + Bi^3+ | Bi2S3↓ + 2 NO3^- + 8 H^+ = 2 Bi^3+ + 3 S↓ + 2 NO↑ + 4 H2O | A szulfid feloldódik, kén marad vissza. | j
+Ag2S | tömény HNO3 | halványsárga csapadék; vörösbarna gáz | S + NO2 + Ag^+ | Ag2S↓ + 2 NO3^- + 4 H^+ = 2 Ag^+ + S↓ + 2 NO2↑ + 2 H2O | A szulfid feloldódik, kén marad vissza. | j
+Ag2S | 2 M HNO3 | nem változik | Ag2S | - | - | j
+Ag2S | 2 M NH3 | nem változik | Ag2S | - | - | j
+Ag2S | melegítés | nem változik | Ag2S | - | - | j
+HgS | királyvíz | halványsárga csapadék; színtelen, levegőn megbarnuló gáz | HgCl2 + S + NO | 3 HgS↓ + 6 HCl + 2 HNO3 = 3 HgCl2 + 3 S↓ + 2 NO↑ + 4 H2O | Csak királyvíz oldja, kén marad vissza. | j
+CdS | 2 M HCl | feloldódik, színtelen oldat; színtelen, záptojásszagú gáz | Cd^2+ + H2S | CdS↓ + 2 H^+ = Cd^2+ + H2S↑ | - | j
+SnS | (NH4)2S-oldat | nem változik | SnS | - | - | j
+SnS | (NH4)2S2-oldat | feloldódik, színtelen oldat | SnS3^2- | SnS↓ + S2^2- = SnS3^2- | A poliszulfid ón(IV)-gyé oxidálja. | j
+SnS | 2 M KOH | feloldódik, színtelen oldat | [Sn(OH)4]^2- + S^2- | SnS↓ + 4 OH^- = [Sn(OH)4]^2- + S^2- | - | j
+SnS2 | (NH4)2S-oldat | feloldódik, színtelen oldat | SnS3^2- | SnS2↓ + S^2- = SnS3^2- | Tiosztannátion. | j
+SnS2 | (NH4)2S2-oldat | feloldódik, színtelen oldat | SnS3^2- | SnS2↓ + S2^2- = SnS3^2- + S | - | j
+SnS2 | 2 M KOH | feloldódik, színtelen oldat | [Sn(OH)6]^2- + S^2- | SnS2↓ + 6 OH^- = [Sn(OH)6]^2- + 2 S^2- | - | j
+PbCl2 | melegítés | feloldódik, színtelen oldat | Pb^2+ + Cl^- | PbCl2↓ = Pb^2+ + 2 Cl^- | Hidegen újra kiválik. | j
+PbCl2 | 2 M NH3 | nem változik | PbCl2 | - | - | j
+AgCl | melegítés | nem változik | AgCl | - | - | j
+AgCl | fény | szürkülő csapadék | Ag + Cl2 | 2 AgCl↓ = 2 Ag + Cl2 | - | j
+AgCl | 2 M NH3 | feloldódik, színtelen oldat | [Ag(NH3)2]^+ | AgCl↓ + 2 NH3 = [Ag(NH3)2]^+ + Cl^- | - | j
+AgCl | Na2S2O3-oldat | feloldódik, színtelen oldat | [Ag(S2O3)2]^3- | AgCl↓ + 2 S2O3^2- = [Ag(S2O3)2]^3- + Cl^- | - | j
+AgCl | 2 M HNO3 | nem változik | AgCl | - | - | j
+AgBr | 2 M NH3 | csak részben oldódó sárgásfehér csapadék | [Ag(NH3)2]^+ | AgBr↓ + 2 NH3 = [Ag(NH3)2]^+ + Br^- | - | j
+AgBr | Na2S2O3-oldat | feloldódik, színtelen oldat | [Ag(S2O3)2]^3- | AgBr↓ + 2 S2O3^2- = [Ag(S2O3)2]^3- + Br^- | - | j
+AgBr | 2 M HNO3 | nem változik | AgBr | - | - | j
+AgI | 2 M NH3 | nem változik | AgI | - | - | j
+AgI | Na2S2O3-oldat | csak részben oldódó halványsárga csapadék | [Ag(S2O3)2]^3- | AgI↓ + 2 S2O3^2- = [Ag(S2O3)2]^3- + I^- | - | j
+AgI | 2 M HNO3 | nem változik | AgI | - | - | j
+AgI | KI (sz) | feloldódik, színtelen oldat | [AgI2]^- | AgI↓ + I^- = [AgI2]^- | - | j
+AgSCN | 2 M NH3 | feloldódik, színtelen oldat | [Ag(NH3)2]^+ | AgSCN↓ + 2 NH3 = [Ag(NH3)2]^+ + SCN^- | - | j
+AgSCN | Na2S2O3-oldat | feloldódik, színtelen oldat | [Ag(S2O3)2]^3- | AgSCN↓ + 2 S2O3^2- = [Ag(S2O3)2]^3- + SCN^- | - | j
+AgSCN | 2 M HNO3 | nem változik | AgSCN | - | - | j
+PbI2 | KI (sz) | feloldódik, színtelen oldat | [PbI4]^2- | PbI2↓ + 2 I^- = [PbI4]^2- | - | j
+Hg2Cl2 | melegítés | nem változik | Hg2Cl2 | - | - | j
+Hg2Cl2 | 2 M NH3 | fekete csapadék | Hg + HgNH2Cl | Hg2Cl2↓ + 2 NH3 = HgNH2Cl↓ + Hg↓ + NH4^+ + Cl^- | A HgNH2Cl fehér, a finom eloszlású higany fekete. | j
+Cu(OH)2 | melegítés | fekete csapadék | CuO | Cu(OH)2↓ = CuO↓ + H2O | - | j
+PbCrO4 | 2 M NH3 | nem változik | PbCrO4 | - | - | j
+PbCrO4 | 2 M HNO3 | feloldódik, narancssárga oldat | Pb^2+ + Cr2O7^2- | 2 PbCrO4↓ + 2 H^+ = 2 Pb^2+ + Cr2O7^2- + H2O | - | j
+PbCrO4 | 2 M NaOH | feloldódik, sárga oldat | [Pb(OH)4]^2- + CrO4^2- | PbCrO4↓ + 4 OH^- = [Pb(OH)4]^2- + CrO4^2- | - | j
+Ag2CrO4 | 2 M NH3 | feloldódik, sárga oldat | [Ag(NH3)2]^+ + CrO4^2- | Ag2CrO4↓ + 4 NH3 = 2 [Ag(NH3)2]^+ + CrO4^2- | - | j
+Ag2CrO4 | 2 M HNO3 | feloldódik, narancssárga oldat | Ag^+ + Cr2O7^2- | 2 Ag2CrO4↓ + 2 H^+ = 4 Ag^+ + Cr2O7^2- + H2O | - | j
+Ag2CrO4 | 2 M NaOH | nem változik | Ag2CrO4 | - | - | j
+Hg2CrO4 | 2 M NH3 | szürkülő csapadék | Hg + HgNH2X | - | - | j
+Hg2CrO4 | 2 M HNO3 | csak részben oldódó vörös csapadék | Hg2CrO4 | - | - | j
+Hg2CrO4 | 2 M NaOH | szürkülő csapadék | Hg + HgO | Hg2CrO4↓ + 2 OH^- = Hg↓ + HgO↓ + CrO4^2- + H2O | - | j
+HgCrO4 | 2 M NH3 | nem változik | HgCrO4 | - | - | j
+HgCrO4 | 2 M HNO3 | feloldódik, narancssárga oldat | Hg^2+ + Cr2O7^2- | 2 HgCrO4↓ + 2 H^+ = 2 Hg^2+ + Cr2O7^2- + H2O | - | j
+HgCrO4 | 2 M NaOH | nem változik | HgCrO4 | - | - | j
+CuCrO4 | 2 M NH3 | feloldódik, mélyzöld oldat | [Cu(NH3)4]^2+ + CrO4^2- | CuCrO4↓ + 4 NH3 = [Cu(NH3)4]^2+ + CrO4^2- | A sötétkék és a sárga szín együtt zöld. | j
+CuCrO4 | 2 M HNO3 | feloldódik, zöld oldat | Cu^2+ + Cr2O7^2- | 2 CuCrO4↓ + 2 H^+ = 2 Cu^2+ + Cr2O7^2- + H2O | - | j
+CuCrO4 | 2 M NaOH | nem változik | CuCrO4 | - | - | j
+(BiO)2Cr2O7 | 2 M NH3 | nem változik | (BiO)2Cr2O7 | - | - | j
+(BiO)2Cr2O7 | 2 M HNO3 | feloldódik, narancssárga oldat | BiO^+ + Cr2O7^2- | (BiO)2Cr2O7↓ = 2 BiO^+ + Cr2O7^2- | - | j
+(BiO)2Cr2O7 | 2 M NaOH | nem változik | (BiO)2Cr2O7 | - | - | j
+SrCrO4 | 2 M HCl | feloldódik, narancssárga oldat | Sr^2+ + Cr2O7^2- | 2 SrCrO4↓ + 2 H^+ = 2 Sr^2+ + Cr2O7^2- + H2O | - | j
+SrCrO4 | 2 M ecetsav | feloldódik, narancssárga oldat | Sr^2+ + Cr2O7^2- | 2 SrCrO4↓ + 2 H^+ = 2 Sr^2+ + Cr2O7^2- + H2O | Ebben különbözik a báriumtól. | j
+BaCrO4 | 2 M HCl | feloldódik, narancssárga oldat | Ba^2+ + Cr2O7^2- | 2 BaCrO4↓ + 2 H^+ = 2 Ba^2+ + Cr2O7^2- + H2O | - | j
+BaCrO4 | 2 M ecetsav | nem változik | BaCrO4 | - | Ebben különbözik a stronciumtól. | j
+CoS | 2 M HCl | nem változik | CoS | - | - | j
+NiS | 2 M HCl | nem változik | NiS | - | - | j
+MnS | 2 M HCl | feloldódik, színtelen oldat; színtelen, záptojásszagú gáz | Mn^2+ + H2S | MnS↓ + 2 H^+ = Mn^2+ + H2S↑ | - | j
+FeS | 2 M HCl | feloldódik, halványzöld oldat; színtelen, záptojásszagú gáz | Fe^2+ + H2S | FeS↓ + 2 H^+ = Fe^2+ + H2S↑ | - | j
+FeS + S | 2 M HCl | kivilágosodik, halványsárga csapadék; színtelen, záptojásszagú gáz | S + Fe^2+ + H2S | FeS↓ + 2 H^+ = Fe^2+ + H2S↑ | A FeS feloldódik, a kén visszamarad. | j
+ZnS | 2 M HCl | feloldódik, színtelen oldat; színtelen, záptojásszagú gáz | Zn^2+ + H2S | ZnS↓ + 2 H^+ = Zn^2+ + H2S↑ | - | j
+ZnS | 2 M NaOH | nem változik | ZnS | - | - | j
+Al(OH)3 | 2 M HCl | feloldódik, színtelen oldat | Al^3+ | Al(OH)3↓ + 3 H^+ = Al^3+ + 3 H2O | - | j
+Al(OH)3 | 2 M NaOH | feloldódik, színtelen oldat | [Al(OH)4]^- | Al(OH)3↓ + OH^- = [Al(OH)4]^- | - | j
+Al(OH)3 | állás levegőn | nem változik | Al(OH)3 | - | - | j
+Al(OH)3 | 5%-os H2O2 | nem változik | Al(OH)3 | - | - | j
+Al(OH)3 | hypo (NaOCl) | nem változik | Al(OH)3 | - | - | j
+Cr(OH)3 | 2 M HCl | feloldódik, zöld oldat | Cr^3+ | Cr(OH)3↓ + 3 H^+ = Cr^3+ + 3 H2O | - | j
+Cr(OH)3 | 2 M NaOH | feloldódik, sötétzöld oldat | [Cr(OH)4]^- | Cr(OH)3↓ + OH^- = [Cr(OH)4]^- | - | j
+Cr(OH)3 | állás levegőn | nem változik | Cr(OH)3 | - | - | j
+Cr(OH)3 | NaOH + tömény H2O2, forralás | feloldódik, sárga oldat | CrO4^2- | Cr(OH)3↓ + OH^- = [Cr(OH)4]^- ; 2 [Cr(OH)4]^- + 3 H2O2 + 2 OH^- = 2 CrO4^2- + 8 H2O | - | j
+Co(OH)2 | állás levegőn | nem változik | Co(OH)2 | - | Nagyon lassan barnul. | j
+Co(OH)2 | 5%-os H2O2 | megbarnul, barna csapadék | Co(OH)3 | 2 Co(OH)2↓ + H2O2 = 2 Co(OH)3↓ | - | j
+Co(OH)2 | hypo (NaOCl) | megbarnul, barna csapadék | Co(OH)3 | 2 Co(OH)2↓ + OCl^- + H2O = 2 Co(OH)3↓ + Cl^- | - | j
+Ni(OH)2 | állás levegőn | nem változik | Ni(OH)2 | - | - | j
+Ni(OH)2 | 5%-os H2O2 | nem változik | Ni(OH)2 | - | Ebben különbözik a kobalttól. | j
+Ni(OH)2 | hypo (NaOCl) | megfeketedik, fekete csapadék | Ni(OH)3 | 2 Ni(OH)2↓ + OCl^- + H2O = 2 Ni(OH)3↓ + Cl^- | - | j
+MnO(OH)2 | állás levegőn | nem változik | MnO(OH)2 | - | Leválása után azonnal megbarnult. | j
+MnO(OH)2 | 5%-os H2O2 | tovább barnul, barna csapadék | MnO(OH)2 | Mn(OH)2↓ + H2O2 = MnO(OH)2↓ + H2O | - | j
+MnO(OH)2 | hypo (NaOCl) | tovább barnul, barna csapadék | MnO(OH)2 | Mn(OH)2↓ + OCl^- = MnO(OH)2↓ + Cl^- | - | j
+Fe(OH)2 | állás levegőn | megbarnul, vörösbarna csapadék | Fe(OH)3 | 4 Fe(OH)2↓ + O2 + 2 H2O = 4 Fe(OH)3↓ | - | j
+Fe(OH)2 | 5%-os H2O2 | megbarnul, vörösbarna csapadék | Fe(OH)3 | 2 Fe(OH)2↓ + H2O2 = 2 Fe(OH)3↓ | - | j
+Fe(OH)2 | hypo (NaOCl) | megbarnul, vörösbarna csapadék | Fe(OH)3 | 2 Fe(OH)2↓ + OCl^- + H2O = 2 Fe(OH)3↓ + Cl^- | - | j
+Fe(OH)3 | állás levegőn | nem változik | Fe(OH)3 | - | - | j
+Fe(OH)3 | 5%-os H2O2 | nem változik | Fe(OH)3 | - | - | j
+Fe(OH)3 | hypo (NaOCl) | nem változik | Fe(OH)3 | - | - | j
+Zn(OH)2 | állás levegőn | nem változik | Zn(OH)2 | - | - | j
+Zn(OH)2 | 5%-os H2O2 | nem változik | Zn(OH)2 | - | - | j
+Zn(OH)2 | hypo (NaOCl) | nem változik | Zn(OH)2 | - | - | j
+[Co(NH3)6]^2+ | állás levegőn | barnásvörös oldat | [Co(NH3)6]^3+ | 4 [Co(NH3)6]^2+ + O2 + 2 H2O = 4 [Co(NH3)6]^3+ + 4 OH^- | - | j
+[Ni(NH3)6]^2+ | állás levegőn | nem változik | [Ni(NH3)6]^2+ | - | - | j
+CaCO3 | 2 M HCl | feloldódik, színtelen oldat; színtelen, szagtalan gáz | Ca^2+ + CO2 | CaCO3↓ + 2 H^+ = Ca^2+ + CO2↑ + H2O | - | j
+SrCO3 | 2 M HCl | feloldódik, színtelen oldat; színtelen, szagtalan gáz | Sr^2+ + CO2 | SrCO3↓ + 2 H^+ = Sr^2+ + CO2↑ + H2O | - | j
+BaCO3 | 2 M HCl | feloldódik, színtelen oldat; színtelen, szagtalan gáz | Ba^2+ + CO2 | BaCO3↓ + 2 H^+ = Ba^2+ + CO2↑ + H2O | - | j
+CaC2O4 | 2 M HCl | feloldódik, színtelen oldat | Ca^2+ + HC2O4^- | CaC2O4↓ + H^+ = Ca^2+ + HC2O4^- | - | j
+SrC2O4 | 2 M HCl | feloldódik, színtelen oldat | Sr^2+ + HC2O4^- | SrC2O4↓ + H^+ = Sr^2+ + HC2O4^- | - | j
+BaC2O4 | 2 M HCl | feloldódik, színtelen oldat | Ba^2+ + HC2O4^- | BaC2O4↓ + H^+ = Ba^2+ + HC2O4^- | - | j
+Mg(OH)2 | 2 M HCl | feloldódik, színtelen oldat | Mg^2+ | Mg(OH)2↓ + 2 H^+ = Mg^2+ + 2 H2O | - | j
+Mg(OH)2 | NH4Cl (sz) | feloldódik, színtelen oldat | Mg^2+ + NH3 | Mg(OH)2↓ + 2 NH4^+ = Mg^2+ + 2 NH3 + 2 H2O | - | j
+Ag2CO3 | melegítés | megbarnul, barna csapadék; színtelen, szagtalan gáz | Ag2O + CO2 | Ag2CO3↓ = Ag2O↓ + CO2↑ | - | j
+Ag2CO3 | 2 M HNO3 | feloldódik, színtelen oldat; színtelen, szagtalan gáz | Ag^+ + CO2 | Ag2CO3↓ + 2 H^+ = 2 Ag^+ + CO2↑ + H2O | - | j
+Ag2CO3 | 2 M NH3 | feloldódik, színtelen oldat | [Ag(NH3)2]^+ | Ag2CO3↓ + 4 NH3 = 2 [Ag(NH3)2]^+ + CO3^2- | - | j
+Ag2SO3 | melegítés | megbarnul, barna csapadék; színtelen, fullasztó szagú gáz | Ag2O + SO2 | Ag2SO3↓ = Ag2O↓ + SO2↑ | - | j
+Ag2SO3 | 2 M HNO3 | feloldódik, színtelen oldat; színtelen, fullasztó szagú gáz | Ag^+ + SO2 | Ag2SO3↓ + 2 H^+ = 2 Ag^+ + SO2↑ + H2O | - | j
+Ag2SO3 | 2 M NH3 | feloldódik, színtelen oldat | [Ag(NH3)2]^+ + [Ag(SO3)2]^3- | 2 Ag2SO3↓ + 6 NH3 = [Ag(SO3)2]^3- + 3 [Ag(NH3)2]^+ | - | j
+Ag2S2O3 | melegítés | gyorsan megfeketedik, fekete csapadék | Ag2S | Ag2S2O3↓ + H2O = Ag2S↓ + SO4^2- + 2 H^+ | - | j
+Ag2S2O3 | 2 M HNO3 | sárga csapadék; színtelen, fullasztó szagú gáz | S + SO2 + Ag^+ | Ag2S2O3↓ + 2 H^+ = 2 Ag^+ + SO2↑ + S↓ + H2O | Csak frissen oldódik, közben kén válik ki. | j
+Ag2S2O3 | 2 M NH3 | feloldódik, színtelen oldat | [Ag(NH3)2]^+ + [Ag(S2O3)2]^3- | 2 Ag2S2O3↓ + 6 NH3 = [Ag(S2O3)2]^3- + 3 [Ag(NH3)2]^+ | Csak frissen oldódik. | j
+Ag2SiO3 | melegítés | tovább barnul, barna csapadék | Ag2O | - | - | j
+Ag2SiO3 | 2 M HNO3 | elbomlik, kocsonyás fehér csapadék | H2SiO3 + Ag^+ | Ag2SiO3↓ + 2 H^+ = 2 Ag^+ + H2SiO3↓ | - | j
+Ag2SiO3 | 2 M NH3 | feloldódik, színtelen oldat | [Ag(NH3)2]^+ + SiO3^2- | Ag2SiO3↓ + 4 NH3 = 2 [Ag(NH3)2]^+ + SiO3^2- | - | j
+BaSO3 | 2 M HCl | feloldódik, színtelen oldat; színtelen, fullasztó szagú gáz | Ba^2+ + SO2 | BaSO3↓ + 2 H^+ = Ba^2+ + SO2↑ + H2O | - | j
+BaS2O3 | 2 M HCl | sárga csapadék; színtelen, fullasztó szagú gáz | S + SO2 + Ba^2+ | BaS2O3↓ + 2 H^+ = Ba^2+ + SO2↑ + S↓ + H2O | A csapadék oldódik, de kén válik ki. | j
+BaSiO3 | 2 M HCl | látszólag nem változik | H2SiO3 + Ba^2+ | BaSiO3↓ + 2 H^+ = Ba^2+ + H2SiO3↓ | Elbomlik, de a kovasav is fehér csapadék. | j
+BaSO4 | 2 M HCl | nem változik | BaSO4 | - | Ez a szulfátion biztos kimutatása. | j
+Ba3(PO4)2 | 2 M HCl | feloldódik, színtelen oldat | Ba^2+ + H2PO4^- | Ba3(PO4)2↓ + 4 H^+ = 3 Ba^2+ + 2 H2PO4^- | - | j
+BaHPO4 | 2 M HCl | feloldódik, színtelen oldat | Ba^2+ + H2PO4^- | BaHPO4↓ + H^+ = Ba^2+ + H2PO4^- | - | j
+Ba[B(OH)4]2 | 2 M HCl | feloldódik, színtelen oldat | Ba^2+ + H3BO3 | Ba[B(OH)4]2↓ + 2 H^+ = Ba^2+ + 2 H3BO3 + 2 H2O | - | j
+BaF2 | 2 M HCl | feloldódik, színtelen oldat | Ba^2+ + H2F2 | BaF2↓ + 2 H^+ = Ba^2+ + H2F2 | Csak főzve oldódik. | j
+Ba(IO3)2 | 2 M HCl | feloldódik, színtelen oldat | Ba^2+ + HIO3 | Ba(IO3)2↓ + 2 H^+ = Ba^2+ + 2 HIO3 | Csak melegítve oldódik. | j
+Ag3PO4 | 2 M NH3 | feloldódik, színtelen oldat | [Ag(NH3)2]^+ + PO4^3- | Ag3PO4↓ + 6 NH3 = 3 [Ag(NH3)2]^+ + PO4^3- | - | j
+Ag3PO4 | 2 M HNO3 | feloldódik, színtelen oldat | Ag^+ + H3PO4 | Ag3PO4↓ + 3 H^+ = 3 Ag^+ + H3PO4 | - | j
+Ag[B(OH)4] | 2 M NH3 | feloldódik, színtelen oldat | [Ag(NH3)2]^+ + [B(OH)4]^- | Ag[B(OH)4]↓ + 2 NH3 = [Ag(NH3)2]^+ + [B(OH)4]^- | - | j
+Ag[B(OH)4] | 2 M HNO3 | feloldódik, színtelen oldat | Ag^+ + H3BO3 | Ag[B(OH)4]↓ + H^+ = Ag^+ + H3BO3 + H2O | - | j
+Ag[B(OH)4] | melegítés | megbarnul, barna csapadék | Ag2O + H3BO3 | 2 Ag[B(OH)4]↓ = Ag2O↓ + 2 H3BO3 + H2O | - | j
+AgIO3 | 2 M NH3 | feloldódik, színtelen oldat | [Ag(NH3)2]^+ + IO3^- | AgIO3↓ + 2 NH3 = [Ag(NH3)2]^+ + IO3^- | - | j
+AgIO3 | 2 M HNO3 | csak részben oldódó fehér csapadék | Ag^+ + HIO3 | AgIO3↓ + H^+ = Ag^+ + HIO3 | Csak melegítve, nehezen oldódik. | j
+AgNO2 | 2 M HNO3 | feloldódik, színtelen oldat | Ag^+ + HNO2 | AgNO2↓ + H^+ = Ag^+ + HNO2 | - | j
+AgNO2 | 2 M NH3 | feloldódik, színtelen oldat | [Ag(NH3)2]^+ + NO2^- | AgNO2↓ + 2 NH3 = [Ag(NH3)2]^+ + NO2^- | - | j
+CO2 | a gáz meszes vízbe vezetve | fehér csapadék | CaCO3 | CO2 + Ca^2+ + 2 OH^- = CaCO3↓ + H2O | - | j
+SO2 | a gáz KIO3-os keményítős papíron | a papír megkékül | I2 + SO4^2- | 5 SO2 + 4 H2O + 2 IO3^- = 5 SO4^2- + I2 + 8 H^+ | A jód a keményítővel ad kék színt. | j
+H2S | a gáz KIO3-os keményítős papíron | a papír megkékül | I2 + S | 5 H2S + 2 IO3^- + 2 H^+ = I2 + 5 S↓ + 6 H2O | A jód a keményítővel ad kék színt. | j
+NH3 | a gáz nedves pH-papíron | a papír megkékül | OH^- | NH3 + H2O = NH4^+ + OH^- | Lúgos kémhatás. | j
+CuI + I2 | Na2S2O3-oldat | a barna szín eltűnik, fehér csapadék | CuI + S4O6^2- + I^- | I2 + 2 S2O3^2- = 2 I^- + S4O6^2- | A jód feloldódik, a fehér CuI láthatóvá válik. | t
+I2 + Fe^2+ | Na2S2O3-oldat | a barna szín eltűnik, színtelen oldat | S4O6^2- + I^- | I2 + 2 S2O3^2- = 2 I^- + S4O6^2- | - | t
+I2 | benzinnel összerázva | lila fázis | I2 | - | A jód a benzines fázisba megy át. | j
+Br2 | benzinnel összerázva | barna fázis | Br2 | - | A bróm a benzines fázisba megy át. | j`;
+
+/* =============================================================
+   2. AZ ADATOK BEOLVASÁSA
+   ============================================================= */
+const sorok = (szoveg, fejlec = 1) => szoveg.trim().split('\n').filter(s => s.trim()).slice(fejlec)
+  .map(s => s.split('|').map(x => x.trim()));
+const $ = id => document.getElementById(id);
+const veletlen = t => t[Math.floor(Math.random() * t.length)];
+const kever = t => { t = [...t]; for (let i = t.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [t[i], t[j]] = [t[j], t[i]]; } return t; };
+
+const SZIN = {}, ALAP = {};
+for (const [n, h, a] of sorok(SZINEK, 0)) { SZIN[n] = h; ALAP[n] = a; }
+const SZINNEVEK = Object.keys(SZIN).sort((a, b) => b.length - a.length);
+
+const ION = {};
+for (const [id, kep, nev, cs, szint, szin, ph, lang, osztaly] of sorok(IONOK))
+  ION[id] = { id, kep, nev, kation: cs === 'k', szint, szin, ph: +ph, lang, osztaly };
+const kation = i => ION[i].kation;
+const oldatSzin = ionok => (ionok.map(i => ION[i].szin).find(s => s !== 'színtelen')) || 'színtelen';
+
+const OLD = sorok(OLDATOK).map(([kep, nev, szint, ionok, ph, r, szin]) => {
+  ionok = ionok.split(' ');
+  return { id: kep, kep, nev, szint, ionok, ph: +ph, polc: r === 'r', szin: szin === '-' ? oldatSzin(ionok) : szin };
+});
+const REAG = sorok(REAGENSEK).map(([id, kep, nev, szin]) => ({ id, kep, nev, szint: 'o', szin, reagens: true, polc: true }));
+const ANYAG = {};
+for (const a of [...OLD, ...REAG]) ANYAG[a.id] = a;
+
+/* Egy sor a fő táblázatból: két állapota van, K (kevés partner) és F (partner feleslegben) */
+const SOR = {}, SOROK = [];
+for (const [a, b, t1, p1, e1, t2, p2, e2, megj, forras] of sorok(REAKCIOK)) {
+  const K = { t: t1, p: p1, e: e1 };
+  const F = t2 === '=' ? { ...K } : { t: t2, p: p2 === '=' ? p1 : p2, e: e2 === '=' ? e1 : e2 };
+  // ha kevésnél csapadék volt, feleslegnél pedig csak oldat, akkor feloldódott
+  if (/csapadék/.test(K.t) && !/csapadék/.test(F.t)) F.t = 'a leváló csapadék feloldódik, ' + F.t;
+  const s = { a, b, K, F, megj: megj === '-' ? '' : megj, forras };
+  s.szint = ION[a].szint === 'i' && ION[b] && ION[b].szint === 'i' ? 'i' : 'o';
+  SOR[a + '~' + b] = s; SOROK.push(s);
+}
+const SEMMI = { t: 'nincs látható változás', p: '-', e: '-' };
+for (const [b, , ionok] of sorok(NINCS, 0))
+  for (const a of ionok.split(' ')) SOR[a + '~' + b] = { a, b, K: SEMMI, F: SEMMI, megj: '', semmi: true };
+const TILOS = new Set(TILTOTT.trim().split(/\s+/).flatMap(p => { const [a, b] = p.split('~'); return [p, b + '~' + a]; }));
+
+const PROBA = sorok(PROBAK).map(([anyag, muv, t, p, e, megj]) => ({ anyag, muv, t, p, e, megj: megj === '-' ? '' : megj }));
+const MUVELETEK = [...new Set(PROBA.map(p => p.muv))];
+
+/* =============================================================
+   3. A KÉMIAI SZABÁLYOK: MI TÖRTÉNIK, HA A ÉS B ÖSSZEKERÜL?
+   ============================================================= */
+const ALKALI = ['Na', 'K', 'Li', 'NH4'];
+
+// Két ion viszonya: egy sor a táblázatból, SEMMI-sor, vagy undefined (nincs adat)
+function par(k, p) {
+  const s = SOR[k + '~' + p];
+  if (s) return s;
+  if (TILOS.has(k + '~' + p)) return undefined;
+  if (ALKALI.includes(k) || p === 'NO3') return { a: k, b: p, K: SEMMI, F: SEMMI, megj: '', semmi: true };
+}
+
+/* mennyi = 1: B-ből kevés, mennyi = 2: B feleslegben.
+   Visszaad: undefined, ha nincs megbízható adat, különben a reakciók listája. */
+function reakciok(A, B, mennyi) {
+  const ki = [];
+  if (B.reagens) {
+    for (const i of A.ionok) {
+      const s = SOR[i + '~' + B.id];
+      if (!s) continue;
+      const tobbi = A.ionok.filter(x => x !== i);
+      const zavar = kation(i) ? tobbi.some(x => !['Cl', 'NO3', 'SO4'].includes(x))
+                              : tobbi.some(x => !['H', ...ALKALI].includes(x));
+      if (zavar) return undefined;
+      ki.push({ s, all: mennyi === 1 ? 'K' : 'F' });
+    }
+    return ki.length ? ki : undefined;
+  }
+  if (A.reagens || A.id === B.id) return undefined;
+  const van = (o, ...i) => i.every(x => o.ionok.includes(x));
+  for (const [x, y] of [[A, B], [B, A]]) {
+    // ezeknél a lúg, illetve az ammónia is beleszólna
+    if (van(x, 'Ca', 'OH') && ['HCO3', 'HPO4', 'H2PO4'].some(i => van(y, i))) return undefined;
+    if (van(x, 'NH4', 'CO3') && ['Cu', 'Ag', 'Zn', 'Cd', 'Co', 'Ni'].some(i => van(y, i))) return undefined;
+  }
+  for (const a of A.ionok) for (const b of B.ionok) {
+    if (kation(a) === kation(b)) { if (TILOS.has(a + '~' + b)) return undefined; continue; }
+    // a "felesleg" oszlop akkor érvényes, ha a partner (anion) van többségben
+    const s = kation(a) ? par(a, b) : par(b, a);
+    if (!s) return undefined;
+    ki.push({ s, all: kation(a) === (mennyi === 2) ? 'F' : 'K' });
+  }
+  return ki;
+}
+
+// A szövegből kiolvassa, mit kell rajzolni: [{mi:'csapadék', szin:'fehér'}, ...]
+function latvany(t) {
+  return t.split('; ').map(r => {
+    const mi = (r.match(/(csapadék|oldat|gáz|láng|gyűrű|fázis)$/) || [])[1];
+    if (!mi) return { mi: /papír/.test(r) ? 'papír' : 'semmi' };
+    let szin = 'színtelen', veg = -1;
+    for (const n of SZINNEVEK) { const h = r.lastIndexOf(n); if (h >= 0 && h + n.length > veg) { veg = h + n.length; szin = n; } }
+    return { mi, szin, r, esetleg: r.startsWith('esetleg') };
+  });
+}
+
+function kever2(c1, c2, arany) { // két szín keveréke
+  const f = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const a = f(c1), b = f(c2);
+  return '#' + a.map((x, i) => Math.round(x * (1 - arany) + b[i] * arany).toString(16).padStart(2, '0')).join('');
+}
+
+/* A teljes kísérlet eredménye: szöveg, termék, egyenlet, rajz */
+function kiserlet(A, B, mennyi) {
+  const lista = reakciok(A, B, mennyi);
+  if (!lista) return undefined;
+  const egyedi = t => [...new Set(t.filter(x => x && x !== '-'))];
+  const igazi = lista.filter(x => !x.s.semmi);
+  const lathato = igazi.filter(x => x.s[x.all].t !== SEMMI.t);
+  const t = lathato.length ? egyedi(lathato.map(x => x.s[x.all].t)).join('; ') : SEMMI.t;
+  const l = lathato.length ? latvany(t) : [];
+  const old = l.filter(x => x.mi === 'oldat').pop();
+  const szinesReagal = lathato.some(x => [x.s.a, x.s.b].some(i => A.ionok.includes(i) && ION[i].szin !== 'színtelen'));
+  const cA = SZIN[A.szin], cB = SZIN[B.szin];
+  let szin;
+  if (old) szin = SZIN[old.szin];
+  else if (mennyi === 1) szin = lathato.length ? cA : kever2(cA, cB, B.reagens ? .55 : .2);
+  else szin = lathato.length && szinesReagal ? cB : kever2(cA, cB, .6);
+  return { A, B, mennyi, t, l, szin, igazi, p: egyedi(igazi.map(x => x.s[x.all].p)), e: egyedi(igazi.map(x => x.s[x.all].e)), megj: egyedi(igazi.map(x => x.s.megj)) };
+}
+
+// Milyen további próbák végezhetők a keletkezett anyaggal?
+function probak(er) {
+  const kulcs = er.p.flatMap(p => [p, ...p.split(/ [+→] /)]);
+  const elso = new Map();
+  for (const k of kulcs) for (const p of PROBA) if (p.anyag === k && !elso.has(p.muv)) elso.set(p.muv, p);
+  return [...elso.values()];
+}
+function probaKep(er, p) { // a próba utáni rajz
+  const l = latvany(p.t), old = l.find(x => x.mi === 'oldat');
+  const marad = /nem változik/.test(p.t) || /^a gáz/.test(p.muv);
+  return { ...er, l: marad ? er.l.concat(l.filter(x => x.mi === 'papír')) : l.some(x => x.mi === 'fázis') ? er.l.concat(l) : l, szin: !old && /szín eltűnik/.test(p.t) ? SZIN['színtelen'] : marad || !old ? er.szin : SZIN[old.szin], proba: true };
+}
+
+function indikator(ph) {
+  return ph <= 2 ? ['erősen savas', '#d7263d', 'piros'] : ph <= 4 ? ['savas', '#ef7d22', 'narancssárga'] : ph < 7 ? ['gyengén savas', '#e6d32f', 'sárga']
+    : ph === 7 ? ['semleges', '#5fae4b', 'zöld'] : ph <= 9 ? ['gyengén lúgos', '#2f9c95', 'kékeszöld'] : ['lúgos', '#27408b', 'sötétkék'];
+}
+const langja = A => { const l = A.ionok.map(i => ION[i].lang).filter(x => x && x !== '-'); return l[0] || ''; };
+
+/* =============================================================
+   4. MEGJELENÍTÉS
+   ============================================================= */
+const ment = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// képletből szép képlet: alsó és felső indexek
+const kep = f => ment(f).replace(/\^(\d*)([+-])/g, (_, n, j) => '<sup>' + n + (j === '-' ? '−' : '+') + '</sup>')
+  .replace(/([A-Za-z)\]])(\d+)/g, '$1<sub>$2</sub>').replace(/(<sup>\d*)<sub>|<\/sub>(?=[^<]*<\/sup>)/g, '$1');
+
+/* A kémcső rajza. er: a kísérlet eredménye (vagy csak {A}) ; extra: indikátor, láng */
+function rajz(er, extra = {}) {
+  const A = er.A || { szin: 'színtelen' }, h0 = er.A ? 104 : 0, h = h0 + (er.mennyi === 1 ? 16 : er.mennyi === 2 ? 104 : 0), alj = 392;
+  const l = er.l || [], csap = l.filter(x => x.mi === 'csapadék'), gaz = l.filter(x => x.mi === 'gáz' && !x.esetleg)[0]; // az "esetleg" fejlődő gázt nem rajzoljuk
+  const gyuru = l.find(x => x.mi === 'gyűrű'), fazis = l.find(x => x.mi === 'fázis'), papir = l.some(x => x.mi === 'papír');
+  const lang = extra.lang || (l.find(x => x.mi === 'láng') || {}).szin;
+  const ujon = er.mennyi && !er.proba && !extra.allo, uj = ujon ? 'uj' : '';
+  const cA = SZIN[A.szin], cB = er.B ? SZIN[er.B.szin] : cA, szin = er.szin || cA;
+  const s = [];
+  // alap folyadék, majd az új szín
+  s.push(`<rect x="110" y="${alj - h0}" width="80" height="${h0}" fill="${cA}" opacity=".82" class="${ujon ? 'regi' : ''}" ${er.mennyi && !ujon ? 'display="none"' : ''}/>`);
+  if (er.mennyi) s.push(`<rect class="${uj}" x="110" y="${alj - h}" width="80" height="${h}" fill="${szin}" opacity=".82"/>`);
+  if (er.A) s.push(`<ellipse class="${uj}" cx="150" cy="${alj - h}" rx="40" ry="6" fill="${kever2(szin, '#ffffff', .4)}"/>`);
+  if (fazis) s.push(`<rect x="110" y="${alj - h - 42}" width="80" height="42" fill="${SZIN[fazis.szin]}" opacity=".8"/>`);
+  if (gyuru) s.push(`<rect class="${uj}" x="110" y="${alj - h0 - 10}" width="80" height="16" fill="${SZIN[gyuru.szin]}"/>`);
+  // csapadék: lebegő szemcsék és leülepedett réteg
+  csap.forEach((c, n) => {
+    const f = SZIN[c.szin], szegely = kever2(f, '#26323a', .45), mag = 58 / csap.length;
+    let sz = '';
+    for (let i = 0; i < 46; i++) { // rögzített, de szórt helyek
+      const vel = q => { const v = Math.sin((i + 1) * q + n * 5) * 43758.5; return v - Math.floor(v); };
+      const x = 115 + vel(12.9) * 70, y = alj - 60 - vel(78.2) * Math.max(20, h - 70), r = 1.6 + vel(37.7) * 3.2;
+      sz += `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${szegely}" stroke-width=".6"/>`;
+    }
+    s.push(`<g class="${ujon ? 'ul' : ''}">${sz}<rect x="110" y="${alj - 58 + n * mag}" width="80" height="${mag + 2}" fill="${f}"/><path d="M110 ${alj - 58 + n * mag}q20 -9 40 0t40 0" fill="${f}" stroke="${szegely}"/></g>`);
+  });
+  if (gaz) for (let i = 0; i < 12; i++)
+    s.push(`<circle class="bu" style="animation-delay:${(1 + i * .16).toFixed(2)}s" cx="${118 + (i * 29) % 64}" cy="${alj - 30 - (i * 31) % 60}" r="${3 + i % 3}" fill="#fff" fill-opacity=".55" stroke="#5b7077"/>`);
+  const gszin = gaz && gaz.szin !== 'színtelen' ? SZIN[gaz.szin] : '#ffffff';
+  const felho = gaz ? [0, 1, 2, 3].map(i => `<ellipse class="go" style="animation-delay:${(1.2 + i * .7).toFixed(1)}s" cx="${136 + i * 10}" cy="74" rx="${20 + i * 3}" ry="13" fill="${gszin}" opacity=".7"/>`).join('') : '';
+  const hs = kever2(cB, '#6d858c', cB === SZIN['színtelen'] ? .35 : 0);
+  const onto = !ujon ? '' : er.mennyi === 1
+    ? [0, 1, 2, 3].map(i => `<circle class="cs" style="animation-delay:${i * .17}s" cx="150" cy="84" r="5" fill="${hs}"/>`).join('') + `<g class="regi"><path d="M144 34h12v34l-4 12h-4l-4-12z" fill="${cB}" stroke="#3c4d53" stroke-width="1.5"/><rect x="141" y="12" width="18" height="24" rx="8" fill="#8f2f1a"/></g>`
+    : `<path class="sg" d="M172 58Q150 62 150 90V${alj - h0}" fill="none" stroke="${hs}" stroke-width="11" stroke-linecap="round"/><g class="regi"><path d="M168 52l64-34 22 40-62 36z" fill="${cB}" opacity=".9" stroke="#3c4d53" stroke-width="2"/></g>`;
+  const langrajz = lang ? `<g><path d="M250 372c-34-30-26-62-8-92 2 16 8 20 12 26 4-16 2-30-2-44 30 24 44 78 14 110z" fill="${SZIN[lang]}"/><path d="M252 370c-14-14-10-30 0-44 10 14 14 30 2 44z" fill="#fff" opacity=".55"/><rect x="243" y="372" width="20" height="38" fill="#4d5a5f"/></g>` : '';
+  const ps = extra.ph !== undefined ? indikator(extra.ph)[1] : papir ? '#2f5fc4' : '';
+  const papirrajz = ps ? `<g transform="rotate(-7 50 330)"><rect x="38" y="262" width="26" height="130" fill="#f7efcf" stroke="#8c8468"/><rect x="38" y="336" width="26" height="56" fill="${ps}"/></g>` : '';
+  $('kemcso').innerHTML = `<p>${extra.felirat || ''}</p><svg viewBox="0 0 300 440" role="img" aria-label="Kémcső: ${ment(er.t || (er.A ? A.szin + ' oldat' : 'üres'))}">
+    <defs><clipPath id="cso"><path d="M110 96h80v256a40 40 0 0 1-80 0z"/></clipPath></defs>
+    <rect x="-500" y="408" width="1300" height="200" fill="#6e4325"/><path d="M-500 411h1300M-500 420q200 -6 420 0t460 1 420 -2M-500 430q240 5 520 0t780 1" fill="none" stroke="#3d2110" stroke-width="1.4" opacity=".7"/><path d="M84 408l10-52h112l10 52z" fill="#a9794f"/><path d="M94 356h112l3 14H91z" fill="#c4946a"/>
+    ${felho}<path d="M110 96h80v256a40 40 0 0 1-80 0z" fill="#fff" opacity=".28"/>
+    <g clip-path="url(#cso)">${s.join('')}</g>
+    <path d="M110 96v256a40 40 0 0 0 80 0V96" fill="none" stroke="#33464d" stroke-width="3"/><rect x="103" y="89" width="94" height="9" rx="4.5" fill="#e5eff1" stroke="#33464d" stroke-width="2"/>
+    <path d="M122 110v230" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".6"/>${onto}${langrajz}${papirrajz}</svg>`;
+}
+
+const uvegGomb = (a, valasztott, adat) => `<button class="uveg" data-${adat}="${ment(a.id)}" aria-pressed="${valasztott}" title="${ment(a.nev)}"><i style="background:${SZIN[a.szin]}"></i><span>${kep(a.kep)}</span></button>`;
+
+// A reagenspolc csoportokra bontva
+function polc(lista, valasztott, adat) {
+  const cs = { 'Savak, bázisok oldata': [], 'Fémsók oldata': [], 'Nátrium-, kálium-, ammóniumsók oldata': [], 'Összetett reagensek': [] };
+  for (const a of lista) cs[a.reagens ? 'Összetett reagensek' : a.ionok.some(i => ['H', 'OH', 'NH3'].includes(i)) ? 'Savak, bázisok oldata'
+    : a.ionok.some(i => kation(i) && !ALKALI.includes(i)) ? 'Fémsók oldata' : 'Nátrium-, kálium-, ammóniumsók oldata'].push(a);
+  return `<div class="polc" data-polc="${adat}">` + Object.entries(cs).filter(([, l]) => l.length).map(([n, l]) =>
+    `<h3>${n}</h3><div class="${n[0] === 'Ö' ? 'szeles' : ''}">${l.map(a => uvegGomb(a, a.id === valasztott, adat)).join('')}</div>`).join('') + '</div>';
+}
+
+/* =============================================================
+   5. ÁLLAPOT
+   ============================================================= */
+let emlek = {};
+try { emlek = JSON.parse(localStorage.getItem('kemcsolabor') || '{}'); } catch { }
+const all = { szint: emlek.szint === 'o' ? 'o' : 'i', mod: ['kiserlet', 'teszt', 'ismeretlen'].includes(emlek.mod) ? emlek.mod : 'kiserlet' };
+const szintben = x => x.szint === 'i' || all.szint === 'o';
+const mennyiNev = m => m === 1 ? 'kevés' : 'feleslegben';
+
+/* ---------- 1. MÓD: KÍSÉRLETEZÉS ---------- */
+let K = {};
+function kIndit() { K = { A: null, B: null, mennyi: 0, proba: null, extra: null, uzenet: '' }; kRajzol(); }
+const kLehet = () => [...OLD, ...REAG].filter(b => szintben(b) && (!K.A || reakciok(K.A, b, 1)));
+
+function kRajzol(animal = true) {
+  const { A, B, mennyi, proba, extra } = K;
+  const er = A && B && mennyi ? kiserlet(A, B, mennyi) : null;
+  const felirat = !A ? 'Üres kémcső' : `${kep(A.kep)}${er ? ` + ${mennyi === 1 ? 'kevés' : 'sok'} ${kep(B.kep)}` : ''}`;
+  rajz(er ? (proba ? probaKep(er, proba) : er) : { A }, { ...(er ? {} : extra), felirat, allo: !animal });
+  const tovabb = er && all.szint === 'o' ? probak(er) : [];
+  $('eredmeny').innerHTML = !A ? '<p class="latvany">Válaszd ki a két oldatot</p><p>Utána döntsd el, hogy a másodikból keveset vagy felesleget adsz az elsőhöz.</p>'
+    : !er ? `<p class="latvany">${ment(A.nev)}: ${A.szin} oldat</p>
+      ${extra && extra.ph !== undefined ? `<p>Az univerzális indikátorpapír ${indikator(extra.ph)[2]}: az oldat ${indikator(extra.ph)[0]}.</p>` : ''}
+      ${extra && 'lang' in extra ? `<p>${extra.lang ? 'A láng ' + extra.lang + '.' : 'Nincs jellemző lángfestés.'}</p>` : ''}`
+    : proba ? eredmenySzoveg({ t: proba.t, p: [proba.p], e: [proba.e].filter(x => x !== '-'), megj: [proba.megj].filter(Boolean) }, kep(proba.anyag) + ' + ' + kep(proba.muv)) + '<button class="mellek" data-t="vissza">Vissza az előző állapothoz</button>'
+    : eredmenySzoveg(er) + (tovabb.length ? `<h3>Vizsgáld tovább, ami keletkezett</h3><div class="sor">${tovabb.map(p => `<button class="mellek" data-proba="${ment(p.muv)}">${kep(p.muv)}</button>`).join('')}</div>` : '');
+  const osszes = [...OLD, ...REAG].filter(szintben).length, lehet = kLehet(), nincs = A ? osszes - 1 - lehet.length : 0;
+  const gorg = [...document.querySelectorAll('.polc')].map(p => p.scrollTop);
+  $('jobb').innerHTML = `<div class="ket">
+    <section><div class="cimsor"><h2>1. Mi legyen a kémcsőben?</h2></div>${polc(OLD.filter(szintben), A && A.id, 'a')}
+      <div class="sor"><button class="mellek" data-t="ph" ${A ? '' : 'disabled'}>Indikátorpapír</button>${all.szint === 'o' ? `<button class="mellek" data-t="lang" ${A ? '' : 'disabled'}>Lángfestés</button>` : ''}<button class="mellek" data-t="ujra" ${A || B ? '' : 'disabled'}>Üres kémcső</button></div></section>
+    <section><div class="cimsor"><h2>2. Mit öntesz hozzá?</h2>${mennyiGombok(A && B)}</div>${polc(lehet, B && B.id, 'b')}
+      <p class="halvany">${K.uzenet || (nincs > 0 ? `${nincs} anyag most nincs a polcon, mert ehhez az oldathoz nincs róluk megbízható adat.` : 'Ha előbb kevés, majd több reagenst adsz, ugyanabban a kémcsőben folytatod.')}</p></section></div>`;
+  document.querySelectorAll('.polc').forEach((p, i) => p.scrollTop = gorg[i] || 0);
+}
+const mennyiGombok = lehet => `<div class="mennyi"><button class="fo" data-m="1" ${lehet ? '' : 'disabled'}>Kevés, cseppenként</button><button class="fo" data-m="2" ${lehet ? '' : 'disabled'}>Feleslegben</button></div>`;
+function eredmenySzoveg(er, cim = '') {
+  return `${cim ? `<h3>${cim}</h3>` : ''}<p class="latvany">${ment(er.t)}</p>
+    <p><b>Keletkezik:</b> ${er.p.length ? er.p.map(kep).join(', ') : 'nincs reakció'}</p>
+    ${er.e.flatMap(e => e.split(' ; ')).map(e => `<p class="egyenlet">${kep(e)}</p>`).join('')}
+    ${er.megj.map(m => `<p class="halvany">${kep(m)}</p>`).join('')}`;
+}
+function kKattint(d) {
+  K.uzenet = '';
+  if (d.t === 'ujra') return kIndit();
+  if (d.a) { K.A = ANYAG[d.a]; K.mennyi = 0; K.extra = null; K.proba = null; if (K.B && !reakciok(K.A, K.B, 1)) { K.uzenet = `${kep(K.B.kep)}: ehhez az oldathoz nincs róla megbízható adat, válassz mást.`; K.B = null; } }
+  else if (d.b) { K.B = ANYAG[d.b]; K.mennyi = 0; K.extra = null; K.proba = null; }
+  else if (d.m) { K.mennyi = +d.m; K.proba = null; K.extra = null; }
+  else if (d.proba) K.proba = probak(kiserlet(K.A, K.B, K.mennyi)).find(p => p.muv === d.proba);
+  else if (d.t === 'vissza') { K.proba = null; return kRajzol(false); }
+  else if (d.t) { K.mennyi = 0; K.proba = null; K.extra = d.t === 'ph' ? { ph: K.A.ph } : d.t === 'lang' ? { lang: langja(K.A) } : null; }
+  else return;
+  kRajzol();
+  if (d.m || d.proba || d.t) mutat('kemcso');
+}
+function mutat(id) { // telefonon odagörget, ha nem látszik
+  const r = $(id).getBoundingClientRect();
+  if (r.top < 0 || r.top > innerHeight * .6) $(id).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+}
+
+/* ---------- 2. MÓD: TUDÁSPRÓBA ---------- */
+const HANY = 10;
+// Két válasz akkor különbözik eléggé, ha más a fajtája, az alapszíne vagy a szaga
+const jel = t => latvany(t).map(x => x.mi === 'semmi' || x.mi === 'papír' ? x.mi : x.mi + ':' + (x.mi === 'gáz' ? (x.r.match(/szúrós|fullasztó|záptojás|szagtalan|megbarnuló/) || [ALAP[x.szin]])[0] : x.szin === 'színtelen' ? 'szintelen' : ALAP[x.szin])).sort().join();
+let T = {}, tVerseny = !!emlek.verseny;
+
+function tKerdes(sor) { // egy reakciósorból kérdés
+  const kell = all.szint === 'i' ? OLD.filter(szintben) : [...OLD, ...REAG];
+  const jo = [];
+  for (const A of OLD.filter(szintben)) for (const B of kell) {
+    const itt = x => !x.reagens && x.ionok.includes(sor.a), ott = x => x.reagens ? x.id === sor.b : x.ionok.includes(sor.b);
+    if (!(itt(A) && ott(B) || !B.reagens && ott(A) && itt(B))) continue;
+    for (const m of [1, 2]) { const er = kiserlet(A, B, m); if (er && (sor.semmi ? !er.igazi.length : er.igazi.length === 1 && er.igazi[0].s === sor)) jo.push(er); }
+  }
+  return jo.length ? veletlen(jo) : null;
+}
+function tValaszok(helyes, jeloltek, kulcs) {
+  const ki = [helyes], volt = new Set([kulcs(helyes)]);
+  for (const j of jeloltek) { const k = kulcs(j); if (ki.length < 4 && !volt.has(k)) { volt.add(k); ki.push(j); } }
+  return kever(ki);
+}
+function tUjKor(sorokBol) {
+  const lista = SOROK.filter(szintben), semmik = Object.values(SOR).filter(s => s.semmi && ION[s.b] && szintben(ION[s.a]) && szintben(ION[s.b]));
+  const kerdesek = [];
+  if (sorokBol) for (const k of sorokBol) kerdesek.push({ ...k, v1: null, v2: null, kesz: false, o1: kever(k.o1), o2: kever(k.o2) });
+  let ovo = 0;
+  while (kerdesek.length < (sorokBol ? sorokBol.length : HANY) && ovo++ < 500) {
+    const r = Math.random();
+    let k;
+    if (all.szint === 'o' && r < .2) { // a keletkezett csapadék további próbája
+      const p = veletlen(PROBA.filter(p => !/^a gáz|benzin/.test(p.muv)));
+      const sor = veletlen(lista.filter(s => [s.K, s.F].some(x => x.p.split(/ [+→] /).includes(p.anyag) || x.p === p.anyag)));
+      const alap = sor && tKerdes(sor);
+      if (!alap || !probak(alap).includes(p)) continue;
+      k = { er: alap, proba: p, t: p.t, p: p.p, e: p.e === '-' ? [] : [p.e], megj: p.megj ? [p.megj] : [] };
+      const rok = [...kever(PROBA.filter(q => q.anyag === p.anyag || q.muv === p.muv)), ...kever(PROBA)];
+      k.o1 = tValaszok(k.t, rok.map(q => q.t), jel); k.o2 = tValaszok(k.p, rok.map(q => q.p), x => x);
+    } else {
+      const er = tKerdes(r > .9 ? veletlen(semmik) : veletlen(lista));
+      if (!er) continue;
+      const s = er.igazi[0] && er.igazi[0].s;
+      k = { er, t: er.t, p: er.p[0] || 'nem keletkezik új anyag', e: er.e, megj: er.megj };
+      const ionok = [...er.A.ionok, ...(er.B.reagens ? [er.B.id] : er.B.ionok)];
+      const allapotok = l => l.flatMap(x => kever([x.K, x.F]));
+      const rok = [...(s ? [s.K, s.F] : []), ...kever(allapotok(lista.filter(x => ionok.includes(x.a) || ionok.includes(x.b)))), ...kever(allapotok(lista))];
+      const reszek = k.p.split(/ [+→] /);
+      k.o1 = tValaszok(k.t, Math.random() < .5 ? [rok[0].t, SEMMI.t, ...rok.map(x => x.t)] : rok.map(x => x.t), jel);
+      k.o2 = tValaszok(k.p, [rok[0].p, ...(Math.random() < .4 || !s ? ['nem keletkezik új anyag'] : []), ...rok.map(x => x.p)].filter(p => p !== '-' && (p === k.p || !p.split(/ [+→] /).some(q => reszek.includes(q)))), x => x);
+    }
+    const azon = x => x.er.A.id + x.er.B.id + (x.proba ? x.proba.muv : '');
+    if (k.o1.length < 4 || k.o2.length < 4 || kerdesek.some(x => azon(x) === azon(k))) continue;
+    kerdesek.push(k);
+  }
+  T = { kerdesek, n: 0, vege: false, kezd: Date.now() }; tRajzol();
+}
+const mibol = A => /^(sósav|salétromsav|kénsav|meszes víz|perklórsav)/.test(A.nev) ? A.nev : A.nev === 'ammónia' ? 'ammóniaoldat' : /(vérlúgsó|bórax|\))$/.test(A.nev) ? A.nev + ' oldata' : A.nev + '-oldat';
+const tKerdesSzoveg = k => `A kémcsőben ${ment(mibol(k.er.A))} van: ${kep(k.er.A.kep)}. ${k.er.mennyi === 1 ? 'Kevés' : 'Feleslegben'} <b>${kep(k.er.B.kep)}</b>${k.er.B.reagens ? ' reagenst' : '-oldatot'} adsz hozzá.${k.proba ? ` A keletkezett anyaggal ezután ezt teszed: <b>${kep(k.proba.muv)}</b>.` : ''}`;
+function tRajzol(gorget) {
+  $('eredmeny').innerHTML = '';
+  if (T.vege) return tVege();
+  const k = T.kerdesek[T.n], mutasd = k.kesz && !tVerseny;
+  rajz(mutasd ? (k.proba ? probaKep(k.er, k.proba) : k.er) : { A: k.er.A }, { felirat: `${kep(k.er.A.kep)}${mutasd ? ` + ${k.er.mennyi === 1 ? 'kevés' : 'sok'} ${kep(k.er.B.kep)}` : ''}` });
+  if (mutasd) $('eredmeny').innerHTML = eredmenySzoveg({ t: k.t, p: k.p[0] === 'n' ? [] : [k.p], e: k.e, megj: k.megj });
+  else $('eredmeny').innerHTML = `<p class="latvany">Ez áll a kémcsőben</p><p>${ment(k.er.A.nev)}, ${k.er.A.szin} oldat</p>`;
+  const gombok = (o, v, helyes, n) => `<div class="valaszok">${o.map((x, i) => `<button data-v="${n}" data-i="${i}" ${mutasd ? 'disabled' : ''} aria-pressed="${v === x}" class="${mutasd ? x === helyes ? 'jo' : v === x ? 'rossz' : '' : ''}">${n === 2 ? kep(x) : ment(x)}${mutasd && x === helyes ? ' <em>helyes</em>' : mutasd && v === x ? ' <em>a te válaszod</em>' : ''}</button>`).join('')}</div>`;
+  $('jobb').innerHTML = `<section><div class="fejsor"><h2>${T.n + 1}. kérdés, összesen ${T.kerdesek.length}</h2>
+      <div class="valto" role="group" aria-label="Értékelés"><button data-e="0" aria-pressed="${!tVerseny}">Gyakorlás</button><button data-e="1" aria-pressed="${tVerseny}">Verseny</button></div></div>
+    <p>${tKerdesSzoveg(k)}</p></section>
+    <section><h2>Mit tapasztalsz?</h2>${gombok(k.o1, k.v1, k.t, 1)}</section>
+    <section><h2>Mi keletkezik?</h2>${gombok(k.o2, k.v2, k.p, 2)}</section>
+    <div class="sor"><button class="fo" data-t="tovabb" ${k.v1 && k.v2 ? '' : 'disabled'}>${mutasd ? (T.n + 1 < T.kerdesek.length ? 'Következő kérdés' : 'Eredmény') : tVerseny ? (T.n + 1 < T.kerdesek.length ? 'Tovább' : 'Beadom') : 'Ellenőrzés'}</button>
+    <span class="halvany">${tVerseny ? 'Verseny: csak a végén derül ki, mi volt jó.' : 'Gyakorlás: minden válasz után megnézheted a kísérletet.'}</span></div>`;
+  if (gorget) mutat('kemcso');
+}
+function tVege() {
+  const pont = k => (k.v1 === k.t) + (k.v2 === k.p), ossz = T.kerdesek.reduce((s, k) => s + pont(k), 0), rossz = T.kerdesek.filter(k => pont(k) < 2);
+  T.rossz = rossz;
+  rajz({ A: T.kerdesek[0].er.A }, { felirat: 'Kör vége' });
+  const mp = Math.round((T.veg - T.kezd) / 1000);
+  $('eredmeny').innerHTML = `<p class="latvany">${ossz} pont, a legtöbb elérhető ${T.kerdesek.length * 2}</p><p>Idő: ${Math.floor(mp / 60)} perc ${mp % 60} másodperc</p>`;
+  $('jobb').innerHTML = `<div class="sor"><button class="fo" data-t="ujkor">Új kör</button>${rossz.length ? '<button class="mellek" data-t="rosszak">A hibásakat újra</button>' : ''}</div>
+    ${rossz.length ? `<section><h2>Ezeket nézd át</h2><ol>${rossz.map(k => `<li><p>${tKerdesSzoveg(k)}</p><p class="jol">${ment(k.t)}; ${kep(k.p)}</p>${k.v1 !== k.t ? `<p class="rosszul">A te tapasztalatod: ${ment(k.v1)}</p>` : ''}${k.v2 !== k.p ? `<p class="rosszul">A te terméked: ${kep(k.v2)}</p>` : ''}${k.e.map(e => `<p class="egyenlet">${kep(e)}</p>`).join('')}</li>`).join('')}</ol></section>` : '<section><h2>Minden válaszod helyes!</h2></section>'}`;
+}
+function tKattint(d) {
+  const k = T.kerdesek[T.n];
+  if (d.v && !(k.kesz && !tVerseny)) { k['v' + d.v] = k['o' + d.v][+d.i]; tRajzol(); }
+  else if (d.e) { const uj = d.e === '1'; if (uj !== tVerseny) { tVerseny = uj; mentes(); tUjKor(); } }
+  else if (d.t === 'ujkor') tUjKor();
+  else if (d.t === 'rosszak') tUjKor(T.rossz);
+  else if (d.t === 'tovabb') {
+    if (!tVerseny && !k.kesz) { k.kesz = true; return tRajzol(true); }
+    k.kesz = true;
+    if (T.n + 1 < T.kerdesek.length) T.n++; else { T.vege = true; T.veg = Date.now(); }
+    tRajzol(true);
+  }
+}
+
+/* ---------- 3. MÓD: ISMERETLEN ---------- */
+let U = {}, uMit = 'kation', uHogyan = 'kiserlet';
+const ANIONSOR = 'OH Cl CO3 I NO3 PO4 S SO4 HSO4 HCO3 SO3 S2O3 Sx SiO3 HPO4 H2PO4 BO F IO3 Br SCN NO2'.split(' ');
+ION.HSO4 = { id: 'HSO4', kep: 'HSO4^-', nev: 'hidrogén-szulfát-ion', szint: 'o', szin: 'színtelen', ph: 1, kation: false };
+const minta = (ionok, ph) => {
+  const ismert = OLD.find(o => o.ionok.join() === ionok.join());
+  return { id: '?', kep: '?', nev: 'ismeretlen', ionok, ph, szin: ismert ? ismert.szin : oldatSzin(ionok) };
+};
+// a majdnem színtelen oldatot szemre nem lehet biztosan megkülönböztetni a színtelentől
+const hasonloSzin = (a, b) => a === b || [a, b].every(x => /színtelen$/.test(x));
+const kationok = () => Object.values(ION).filter(i => i.kation && szintben(i));
+const anionok = () => ANIONSOR.map(i => ION[i]).filter(szintben);
+function jeloltek() {
+  if (uMit === 'kation') return kationok().map(i => ({ id: i.id, sol: minta([i.id, 'NO3'], i.ph) }));
+  if (uMit === 'anion') return anionok().map(i => ({ id: i.id, sol: minta(i.id === 'HSO4' ? ['Na', 'H', 'SO4'] : ['Na', i.id], i.ph) }));
+  return OLD.filter(o => szintben(o) && o.ionok.length === 2 && kation(o.ionok[0]) && ANIONSOR.includes(o.ionok[1])).map(o => ({ id: o.ionok.join('~'), sol: minta(o.ionok, o.ph), nev: o.nev, kep: o.kep }));
+}
+// Egy vizsgálat eredménye szövegként. v: {B, m: 1 | 2 | 0 (mindkettő), muv} vagy {ph:1} vagy {lang:1}
+function vizsgal(sol, v) {
+  if (v.ph) return sol.ph === undefined ? undefined : indikator(sol.ph)[0] + ' kémhatás';
+  if (v.lang) return langja(sol) ? langja(sol) + ' lángfestés' : 'nincs jellemző lángfestés';
+  const B = ANYAG[v.B];
+  if (v.m === 0) {
+    const a = kiserlet(sol, B, 1), b = kiserlet(sol, B, 2);
+    return a && b ? a.t === b.t ? a.t : `kevés: ${a.t}; feleslegben: ${b.t}` : undefined;
+  }
+  const er = kiserlet(sol, B, v.m);
+  if (!er) return undefined;
+  if (!v.muv) return er.t;
+  const p = probak(er).find(p => p.muv === v.muv);
+  return p && p.t;
+}
+const vNev = v => v.ph ? 'Indikátorpapír' : v.lang ? 'Lángfestés' : `${v.m === 0 ? '' : v.m === 1 ? 'kevés ' : 'sok '}${kep(ANYAG[v.B].kep)}${v.muv ? ', majd ' + kep(v.muv) : ''}`;
+const reagensek = () => [...OLD, ...REAG].filter(a => szintben(a) && a.polc);
+function vizsgalatok() {
+  const l = [{ ph: 1 }];
+  if (all.szint === 'o' && uMit !== 'anion') l.push({ lang: 1 });
+  for (const B of reagensek()) l.push({ B: B.id, m: 0 });
+  if (all.szint === 'o') for (const B of ['HCl', 'BaCl2', 'AgNO3', 'K2CrO4', 'H2S', '(NH4)2S', 'NaOH', 'Na2CO3', '(NH4)2C2O4']) for (const m of [1, 2]) for (const muv of MUVELETEK) l.push({ B, m, muv });
+  return l;
+}
+// cáfolja-e a v vizsgálat a másik jelöltet?
+function cafol(cel, masik, v) {
+  const a = vizsgal(cel, v), b = vizsgal(masik, v);
+  if (a === undefined || a === b) return false;
+  return b !== undefined || !v.muv && !/^nincs/.test(a) && !/kevés: nincs/.test(a);
+}
+const egyforma = (a, b) => hasonloSzin(a.szin, b.szin) && !vizsgalatok().some(v => cafol(a, b, v) || cafol(b, a, v));
+
+function uUj() {
+  const lista = jeloltek(), regi = U.cel && U.cel.id;
+  const cel = veletlen(lista.filter(j => j.id !== regi));
+  U = { cel, naplo: [], tipp: [null, null], uzenet: '', kizart: new Set(), kesz: false, B: null, m: 0, extra: null, proba: null, tippek: 0, segit: 0, volt: new Set() };
+  if (uHogyan === 'leiras') {
+    let marad = lista.filter(j => j !== cel && hasonloSzin(j.sol.szin, cel.sol.szin));
+    const osszes = kever(vizsgalatok());
+    while (marad.length) { // mindig olyan nyomot ad, amely sok jelöltet kizár
+      const p = osszes.map(v => [v, marad.filter(j => cafol(cel.sol, j.sol, v)).length]);
+      const max = Math.max(...p.map(x => x[1]));
+      if (!max) break;
+      const v = veletlen(p.filter(x => x[1] >= max * .55))[0];
+      U.naplo.push({ v, t: vizsgal(cel.sol, v) });
+      marad = marad.filter(j => !cafol(cel.sol, j.sol, v));
+    }
+    for (const v of osszes) if (U.naplo.length < 4 && !v.muv && vizsgal(cel.sol, v) && !U.naplo.some(n => n.v === v)) U.naplo.push({ v, t: vizsgal(cel.sol, v) });
+  }
+  uRajzol();
+}
+const celNev = c => uMit === 'vegyulet' ? `${kep(c.kep)}, ${ment(c.nev)}` : `${kep(ION[c.id].kep)}, ${ment(ION[c.id].nev)}`;
+function uRajzol(animal = true) {
+  const { cel, B, m, extra, proba } = U, kis = uHogyan === 'kiserlet';
+  const er = B && m ? kiserlet(cel.sol, B, m) : null;
+  rajz(er ? (proba ? probaKep(er, proba) : er) : { A: cel.sol }, { ...(er ? {} : extra), felirat: `Ismeretlen${er ? ` + ${m === 1 ? 'kevés' : 'sok'} ${kep(B.kep)}` : ''}`, allo: !animal });
+  const utolso = U.naplo[U.naplo.length - 1];
+  $('eredmeny').innerHTML = `${U.kesz ? `<p class="latvany">Az ismeretlen: ${celNev(cel)}</p>` : ''}${!kis ? `<p class="latvany">${cel.sol.szin} oldat</p>` : U.hiany ? `<p class="latvany">${U.hiany}</p>` : utolso && (er || extra) ? `<p class="latvany">${ment(utolso.t)}</p>` : `<p class="latvany">Friss minta, ${cel.sol.szin} oldat</p>`}`;
+  const gomb = (n, sz, akt, adat) => `<button data-${adat}="${n}" aria-pressed="${akt === n}">${sz}</button>`;
+  const tippGombok = (l, n) => `<div class="jeloltek">${l.map(i => `<button data-j="${i.id}" data-n="${n}" title="${i.nev}${U.kizart.has(i.id) ? ' (kizárva)' : ''}" aria-pressed="${U.tipp[n] === i.id}" class="${U.kizart.has(i.id) ? 'kizart' : ''}" ${U.kesz ? 'disabled' : ''}>${kep(i.kep)}</button>`).join('')}</div>`;
+  const kesz = uMit === 'vegyulet' ? U.tipp[0] && U.tipp[1] : U.tipp[0];
+  const gorg = document.querySelector('.polc') ? document.querySelector('.polc').scrollTop : 0;
+  const csapadekVan = er && all.szint === 'o' && er.t !== SEMMI.t;
+  $('jobb').innerHTML = `<section><div class="sor"><div class="valto" role="group" aria-label="Mi az ismeretlen">${gomb('kation', 'Kation', uMit, 'mit')}${gomb('anion', 'Anion', uMit, 'mit')}${gomb('vegyulet', 'Vegyület', uMit, 'mit')}</div>
+      <div class="valto" role="group" aria-label="Hogyan">${gomb('kiserlet', 'Kísérletezem', uHogyan, 'hogyan')}${gomb('leiras', 'Leírásból', uHogyan, 'hogyan')}</div></div>
+      <p>${uMit === 'kation' ? 'Egy fém nitrátoldatát, savat vagy ammóniumsót kaptál. Melyik kation van benne?' : uMit === 'anion' ? 'Egy nátriumvegyület oldatát kaptad. Melyik anion van benne?' : 'Egy vegyület oldatát kaptad. Melyik kation és melyik anion van benne?'}</p></section>
+    ${kis && !U.kesz ? `<section><div class="cimsor"><h2>Válassz reagenst</h2>${mennyiGombok(B)}</div>${polc(reagensek().filter(r => jeloltek().some(j => reakciok(j.sol, r, 1))), B && B.id, 'b')}
+      <div class="sor"><button class="mellek" data-t="ph">Indikátorpapír</button>${all.szint === 'o' && uMit !== 'anion' ? '<button class="mellek" data-t="lang">Lángfestés</button>' : ''}<button class="mellek" data-t="alap">Alaphelyzet</button></div>
+      ${csapadekVan ? `<div class="sor"><label for="muv">A keletkezett anyaggal <select id="muv"><option value="">válassz műveletet</option>${MUVELETEK.map(x => `<option ${U.muv === x ? 'selected' : ''}>${ment(x)}</option>`).join('')}</select></label></div>` : ''}</section>` : ''}
+    <section><h2>${kis ? `Jegyzőkönyv, ${U.naplo.length} próba` : 'Ezt tapasztalták'}</h2>${U.naplo.length ? `<div class="tabla"><table><tbody>${U.naplo.map(n => `<tr><th>${vNev(n.v)}</th><td>${ment(n.t)}</td></tr>`).join('')}</tbody></table></div>` : '<p class="halvany">Minden új reagenst friss mintához adsz, a kémcső magától alaphelyzetbe áll.</p>'}
+      ${!kis && !U.kesz ? '<div class="sor"><button class="mellek" data-t="nyom">Kérek még egy nyomot</button></div>' : ''}</section>`;
+  // a tippelés a kémcső és a tapasztalat alatt, a bal hasábban van
+  $('tipp').innerHTML = `<div class="cimsor"><h2>Mi az ismeretlen?</h2><div class="mennyi">${U.kesz ? '<button class="fo" data-t="uj" title="Új ismeretlen">Új</button>' : `<button class="fo" data-t="tipp" ${kesz ? '' : 'disabled'} title="Kész, ez a válaszom" aria-label="Kész">✓</button><button class="mellek" data-t="segit" title="Segítség: tipp vagy néhány jelölt kizárása" aria-label="Segítség">?</button><button class="mellek" data-t="felad" title="Feladom, mutasd a megoldást" aria-label="Feladom">??</button>`}</div></div><div aria-live="polite">${U.uzenet}</div>${U.kesz ? '' : '<p class="halvany">Jobb kattintás: áthúzod, amit kizártál (telefonon hosszú nyomás).</p>'}${uMit === 'vegyulet' ? `<h3>Kation</h3>${tippGombok(kationok(), 0)}<h3>Anion</h3>${tippGombok(anionok(), 1)}` : tippGombok(uMit === 'kation' ? kationok() : anionok(), 0)}`;
+  const p = document.querySelector('.polc'); if (p) p.scrollTop = gorg;
+  if ($('muv')) $('muv').onchange = e => { if (e.target.value) uProba(e.target.value); };
+}
+function uJegyez(v) {
+  const t = vizsgal(U.cel.sol, v);
+  U.hiany = t === undefined ? 'Erre a próbára a jegyzet nem ír le tapasztalatot, próbálj mást' : '';
+  if (t !== undefined && !U.naplo.some(n => JSON.stringify(n.v) === JSON.stringify(v))) U.naplo.push({ v, t });
+  else if (t !== undefined) U.naplo.push(U.naplo.splice(U.naplo.findIndex(n => JSON.stringify(n.v) === JSON.stringify(v)), 1)[0]);
+  return t !== undefined;
+}
+function uProba(muv) {
+  U.muv = muv; U.proba = null;
+  if (uJegyez({ B: U.B.id, m: U.m, muv })) U.proba = probak(kiserlet(U.cel.sol, U.B, U.m)).find(p => p.muv === muv);
+  uRajzol(false); mutat('kemcso');
+}
+/* A ? gomb: felváltva ad tippet (melyik próba segít) és zár ki néhány rossz jelöltet */
+function uSegit() {
+  const c = U.cel, jo = c.id.split('~'), kis = uHogyan === 'kiserlet';
+  U.segit++;
+  if (jo.some(i => U.kizart.has(i))) { U.uzenet = '<p><b>Tipp:</b> valamit tévesen húztál át. Nézd át az áthúzásokat a próbák alapján.</p>'; return uRajzol(false); }
+  const el = j => !j.id.split('~').some(i => U.kizart.has(i)) && hasonloSzin(j.sol.szin, c.sol.szin);
+  const marad = jeloltek().filter(j => j.id !== c.id && el(j) && !(kis && U.naplo.some(n => cafol(c.sol, j.sol, n.v))));
+  const tippel = () => {
+    if (!marad.length) return kis ? 'a próbáid és az áthúzásaid után már csak egy megoldás marad. Nézd át a jegyzőkönyvet.' : 'az oldat színe és az áthúzásaid alapján már csak egy megoldás marad.';
+    const probalt = v => U.naplo.some(n => n.v.B && n.v.B === v.B || n.v.ph && v.ph || n.v.lang && v.lang);
+    const lehet = (kis ? vizsgalatok().filter(v => !v.muv && !probalt(v)) : U.naplo.map(n => n.v).filter(v => !U.volt.has(v)))
+      .map(v => [v, marad.filter(j => cafol(c.sol, j.sol, v)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+    if (!lehet.length) return '';
+    const v = lehet[0][0]; U.volt.add(v);
+    return kis ? `próbáld ki ezt: <b>${vNev(v)}</b>${v.B ? ', előbb kevéssel, majd feleslegben' : ''}. Ez választja szét legjobban a még szóba jövőket.` : `ezt a sort nézd meg jobban: <b>${vNev(v)}</b>. Ez zárja ki a legtöbb jelöltet.`;
+  };
+  const kizar = () => {
+    const ki = [];
+    for (const l of uMit === 'vegyulet' ? [kationok(), anionok()] : [uMit === 'kation' ? kationok() : anionok()]) {
+      const rossz = kever(l.filter(i => !jo.includes(i.id) && !U.kizart.has(i.id)));
+      if (rossz.length > 2) ki.push(...rossz.slice(0, Math.min(rossz.length - 2, Math.ceil(rossz.length / 3)))); // kettő mindig marad
+    }
+    for (const i of ki) U.kizart.add(i.id);
+    U.tipp = U.tipp.map(t => ki.some(i => i.id === t) ? null : t);
+    return ki.length ? `<p><b>Ezek biztosan nem:</b> ${ki.map(i => kep(i.kep)).join(', ')}.</p>` : '';
+  };
+  const t = () => { const x = tippel(); return x && `<p><b>Tipp:</b> ${x}</p>`; };
+  U.uzenet = (U.segit % 2 ? t() || kizar() : kizar() || t()) || '<p>Nincs több segítség, már csak néhány jelölt maradt.</p>';
+  uRajzol(false);
+}
+function uTipp() {
+  const c = U.cel; let sol, id, nev;
+  if (uMit === 'vegyulet') {
+    id = U.tipp.join('~'); nev = kep(ION[U.tipp[0]].kep) + ' és ' + kep(ION[U.tipp[1]].kep);
+    const van = jeloltek().find(j => j.id === id);
+    sol = van ? van.sol : minta(U.tipp[1] === 'HSO4' ? [U.tipp[0], 'H', 'SO4'] : U.tipp, undefined);
+  } else { id = U.tipp[0]; nev = kep(ION[id].kep); sol = jeloltek().find(j => j.id === id).sol; }
+  U.tippek++;
+  if (id === c.id || sol.ph !== undefined && egyforma(c.sol, sol)) {
+    U.kesz = true;
+    U.uzenet = `<p class="jol">Helyes, ${U.tippek}. tippre${uHogyan === 'kiserlet' ? `, ${U.naplo.length} próbából` : ''}${U.segit ? `, ${U.segit} segítséggel` : ''}.${id !== c.id ? ` A megadott próbákkal nem különböztethető meg ettől: ${celNev(c)}.` : ''}</p>`;
+  } else {
+    if (uMit !== 'vegyulet') U.kizart.add(id);
+    const n = U.naplo.find(n => cafol(c.sol, sol, n.v)), mast = n && vizsgal(sol, n.v);
+    U.uzenet = `<p class="rosszul">Nem ${nev}.</p><p>${!hasonloSzin(c.sol.szin, sol.szin) ? `Annak az oldata ${sol.szin} lenne, ez viszont ${c.sol.szin}.` : n ? `Nézd meg ezt a próbát: ${vNev(n.v)}. Azt kaptad, hogy „${ment(n.t)}”, a tippednél viszont ${mast ? `ez lenne: „${ment(mast)}”` : 'ezt nem tapasztalnád'}.` : 'Az eddigi próbák ezt még nem zárják ki. Keress olyan reagenst, amely megkülönbözteti a szóba jövő ionokat.'}</p>`;
+  }
+  uRajzol(false);
+}
+function uKattint(d) {
+  if (d.mit) { uMit = d.mit; return uUj(); }
+  if (d.hogyan) { uHogyan = d.hogyan; return uUj(); }
+  if (d.j) { U.tipp[+d.n] = d.j; return uRajzol(false); }
+  if (d.t === 'uj') return uUj();
+  if (d.t === 'tipp') return uTipp();
+  if (d.t === 'segit') return uSegit();
+  if (d.t === 'felad') { U.kesz = true; U.uzenet = `<p>A megoldás: ${celNev(U.cel)}.</p>`; return uRajzol(false); }
+  if (d.t === 'nyom') {
+    const v = kever(vizsgalatok()).find(v => { const t = vizsgal(U.cel.sol, v); return t && !/^nincs/.test(t) && !U.naplo.some(n => JSON.stringify(n.v) === JSON.stringify(v)); });
+    if (v) U.naplo.push({ v, t: vizsgal(U.cel.sol, v) }); else U.uzenet = '<p>Nincs több nyom.</p>';
+    return uRajzol(false);
+  }
+  U.proba = null; U.extra = null; U.hiany = ''; U.muv = '';
+  if (d.b) { U.B = ANYAG[d.b]; U.m = 0; }
+  else if (d.m) { U.m = +d.m; if (!uJegyez({ B: U.B.id, m: U.m })) U.m = 0; }
+  else if (d.t === 'ph') { U.m = 0; U.extra = { ph: U.cel.sol.ph }; uJegyez({ ph: 1 }); }
+  else if (d.t === 'lang') { U.m = 0; U.extra = { lang: langja(U.cel.sol) }; uJegyez({ lang: 1 }); }
+  else if (d.t === 'alap') { U.m = 0; U.B = null; }
+  uRajzol();
+  if (d.m || d.t) mutat('kemcso');
+}
+
+/* ---------- ADATTÁR ---------- */
+function adattar() {
+  const szo = $('kereso').value.trim().toLowerCase();
+  const nev = i => ION[i] ? ION[i].kep : ANYAG[i].kep;
+  $('osszes').innerHTML = '<table><thead><tr><th>Ion</th><th>Partner</th><th>Kevés</th><th>Feleslegben</th></tr></thead><tbody>' + SOROK.filter(szintben)
+    .filter(s => !szo || [nev(s.a), nev(s.b), s.K.t, s.K.p, s.F.t, s.F.p, s.megj].join(' ').toLowerCase().includes(szo))
+    .map(s => `<tr><td>${kep(nev(s.a))}</td><td>${kep(nev(s.b))}</td><td>${ment(s.K.t)}<br>${s.K.p === '-' ? '' : kep(s.K.p)}</td><td>${s.K.t === s.F.t ? 'ugyanaz' : ment(s.F.t) + '<br>' + kep(s.F.p)}</td></tr>`).join('') + '</tbody></table>';
+}
+
+/* =============================================================
+   6. INDÍTÁS ÉS GOMBOK
+   ============================================================= */
+function mentes() { try { localStorage.setItem('kemcsolabor', JSON.stringify({ ...all, verseny: tVerseny })); } catch { } }
+function indit() {
+  document.querySelectorAll('[data-szint]').forEach(b => b.setAttribute('aria-pressed', b.dataset.szint === all.szint));
+  document.querySelectorAll('[data-mod]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mod === all.mod));
+  $('labor').className = all.mod;
+  $('tipp').hidden = all.mod !== 'ismeretlen';
+  $('adattar').hidden = all.mod !== 'kiserlet';
+  adattar(); mentes();
+  ({ kiserlet: kIndit, teszt: () => tUjKor(), ismeretlen: uUj })[all.mod]();
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('button'); if (!g || g.dataset.j && elnyom) return;
+  const d = { ...g.dataset };
+  if (d.szint) { all.szint = d.szint; return indit(); }
+  if (d.mod) { all.mod = d.mod; return indit(); }
+  ({ kiserlet: kKattint, teszt: tKattint, ismeretlen: uKattint })[all.mod](d);
+  // az újrarajzolás után a fókusz maradjon ugyanazon a gombon
+  if (!g.isConnected) { const uj = [...document.querySelectorAll('main button')].find(b => JSON.stringify({ ...b.dataset }) === JSON.stringify(d)); if (uj) uj.focus({ preventScroll: true }); }
+});
+/* Jobb kattintás (érintőképernyőn hosszú nyomás): a jelölt áthúzása vagy visszaállítása */
+let nyomas = 0, elnyom = false;
+function athuz(g) {
+  const id = g.dataset.j, n = +g.dataset.n;
+  elnyom = true; clearTimeout(nyomas);
+  if (U.kizart.has(id)) U.kizart.delete(id);
+  else { U.kizart.add(id); if (U.tipp[n] === id) U.tipp[n] = null; }
+  uRajzol(false);
+  const uj = document.querySelector(`[data-j="${id}"]`); if (uj) uj.focus({ preventScroll: true });
+}
+document.addEventListener('contextmenu', e => {
+  const g = e.target.closest('[data-j]'); if (!g) return;
+  e.preventDefault();
+  if (!U.kesz && !elnyom) athuz(g);
+});
+document.addEventListener('pointerdown', e => {
+  elnyom = false; clearTimeout(nyomas);
+  const g = e.pointerType === 'touch' && e.target.closest('[data-j]');
+  if (g && !U.kesz) nyomas = setTimeout(() => athuz(g), 550);
+});
+for (const x of ['pointerup', 'pointercancel']) document.addEventListener(x, () => clearTimeout(nyomas));
+document.addEventListener('keydown', () => { elnyom = false; });
+$('kereso').addEventListener('input', adattar);
+indit();
+}
+</script>
+</body>
+</html>
