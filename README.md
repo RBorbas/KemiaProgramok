@@ -1,0 +1,2 @@
+# Molekulatulajdonsagok
+Molekulák tulajdonságok szerinti csoportosítása
