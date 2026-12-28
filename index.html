@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Molekulacsoportosító</title>
+<meta name="claude:search" content="Magyar nyelvű, versenyszintű kémiai csoportosító játék (OKTV, Irinyi). A játékos molekulákat sorol csoportokba polaritás, téralkat, VSEPR-típus, szigma- és pi-kötések, datív kötés, nemkötő elektronpárok és más szempontok szerint. Gyakorló mód azonnali magyarázattal, verseny mód, bevezető és versenyszint, elméleti összefoglaló, adatlapok. Kénsárga tálcán képletkártyák. Chemistry sorting quiz.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap">
+
+<!-- ============================================================
+     A PROGRAM HÁROM RÉSZBŐL ÁLL
+       1. <style>  : hogyan néz ki (színek, méretek)
+       2. <body>   : mi van az oldalon (címek, gombok)
+       3. <script> : mit csinál (adatok és játékszabály)
+     Az ADATOK a <script> elején vannak. Azokat a legkönnyebb átírni.
+     ============================================================ -->
+
+<style>
+/* SZÍNEK: az első érték a világos, a második a sötét téma színe */
+:root{color-scheme:light dark;
+  --talca:light-dark(#ffd22e,#4a3a00);
+  --lap:light-dark(#ffffff,#17150f);
+  --doboz:light-dark(#f3f0e6,#26231a);
+  --kartya:light-dark(#ffffff,#37332a);
+  --tinta:light-dark(#1d1a12,#fbf3d9);
+  --halvany:light-dark(#5d5747,#c4bba0);
+  --piros:light-dark(#c4261d,#ff8a7d);
+  --jo:light-dark(#0f6b3a,#7fdca4);
+  --gomb:light-dark(#1d1a12,#ffd22e);
+  --gombszoveg:light-dark(#ffffff,#1d1a12)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--lap);color:var(--tinta);font:16px/1.5 Lexend,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.sav{padding:20px max(16px,4vw)}
+.sav>*{max-width:1240px;margin-inline:auto}
+.felso{background:var(--talca);padding-bottom:26px}
+h1{font-size:clamp(30px,4.5vw,46px);line-height:1.05;margin:4px auto 14px}
+h2{font-size:18px;line-height:1.25;margin:0}
+p{margin:0}
+button,select{font:inherit;color:inherit;min-height:44px;border-radius:10px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--piros);outline-offset:2px}
+.beallit{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:grid;gap:4px;font-size:14px}
+select{border:2px solid var(--tinta);background:var(--kartya);padding:0 12px;font-size:16px;max-width:100%}
+.fo{border:0;background:var(--gomb);color:var(--gombszoveg);font-weight:600;padding:0 20px}
+.fo:disabled{opacity:.45;cursor:default}
+.mellek{border:2px solid var(--tinta);background:transparent;font-weight:600;padding:0 18px}
+#utasitas{margin-block:18px 10px}
+#talca{display:flex;flex-wrap:wrap;gap:10px;min-height:86px}
+#valasz{margin-top:14px;min-height:76px;max-width:none}
+#valasz b{font-weight:700}
+.mol{display:grid;justify-items:center;align-content:center;width:128px;padding:14px 6px 10px;gap:4px;border:3px solid transparent;border-radius:14px;background:var(--kartya);touch-action:none;user-select:none;-webkit-user-select:none;line-height:1.2}
+.mol svg{width:100%;height:78px;pointer-events:none}
+.mol b{font-size:22px;font-weight:600;overflow-wrap:anywhere}
+sub{line-height:0}
+.mol span{font-size:13px;color:var(--halvany);overflow-wrap:anywhere}
+.mol.valasztott{border-color:var(--piros)}
+.mol.jo{border-color:var(--jo)}
+.mol.rossz{border-color:var(--piros);border-style:dashed}
+.mol em{font-style:normal;font-size:13px;font-weight:600;margin-top:4px}
+.mol.jo em{color:var(--jo)}.mol.rossz em{color:var(--piros)}
+.repul{position:fixed;z-index:9;pointer-events:none;rotate:-4deg;box-shadow:0 10px 0 #0003}
+.ures{align-self:center;font-weight:600;font-size:18px}
+#csoportok{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.csoport{background:var(--doboz);border-radius:16px;padding:10px;min-height:150px;cursor:pointer;border:3px solid transparent}
+.csoport.folotte{border-color:var(--piros)}
+.csoport>button{display:block;width:100%;text-align:left;border:0;background:none;padding:4px 6px;font-weight:700;font-size:18px;line-height:1.2}
+.csoport>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.csoport .mol{flex:1 1 100px;max-width:140px}.csoport .mol{padding:8px 4px}.csoport .mol b{font-size:17px}
+.also{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:18px}
+#eredmeny:not(:empty){margin-top:18px;display:grid;gap:6px;max-width:70ch;margin-inline:0}
+#eredmeny strong{font-size:28px;line-height:1.1}
+#hiba{color:var(--piros);font-weight:600}
+#eredmeny ul,#elmelet ul{margin:0;padding-left:20px;display:grid;gap:6px}
+.elmelet{background:var(--doboz)}
+summary{font-weight:700;font-size:20px;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px}
+summary::before{content:"+";font-size:26px;width:20px}[open]>summary::before{content:"–"}
+#elmelet ul{max-width:75ch}
+#alakok{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 12px;margin-top:20px;text-align:center;line-height:1.3}
+#alakok svg,dialog svg{width:100%;height:120px}
+#alakok p,#alakok small{display:block;font-size:14px}#alakok b{font-size:18px}
+dialog{border:0;border-radius:18px;background:var(--lap);color:var(--tinta);width:min(520px,calc(100% - 24px));padding:20px;max-height:90%}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:28px}
+.abrak{display:flex;gap:12px;margin-top:12px}.abrak svg{flex:1}
+.jelolo{display:flex;align-items:center;gap:10px;min-height:44px;font-size:16px;cursor:pointer}
+.jelolo input{width:24px;height:24px;margin:0;accent-color:var(--gomb)}
+.csoport .mol svg{height:54px}
+.csapda{font-size:14px;line-height:1.4;padding:8px 6px 4px;color:var(--halvany)}.csapda b{color:var(--tinta)}
+.mol b.hosszu{font-size:17px}.csoport .mol b.hosszu{font-size:15px}
+dialog dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:6px 12px;margin:14px 0}
+dialog dt{color:var(--halvany)}dialog dd{margin:0;font-weight:600}
+.vonal{stroke:var(--tinta);stroke-width:.1}.lig{fill:var(--kartya);stroke:var(--tinta);stroke-width:.06}
+.kozp{fill:#ffd22e;stroke:#1d1a12;stroke-width:.06}.par{fill:#e2382c99;stroke:var(--piros);stroke-width:.05}
+@media(max-width:700px){
+  .mol{touch-action:manipulation}
+  .huzas{display:none}
+  #talca{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px}
+  #talca .mol{flex:none}
+  #csoportok{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .csoport{min-height:120px;padding:6px}
+  .csoport .mol{flex:none;width:calc(50% - 4px);padding:4px 2px}
+  #valasz{min-height:124px}
+  .csoport>button{font-size:16px}
+}
+@media(max-width:480px){.csoport .mol{width:100%;max-width:none}}
+</style>
+</head>
+
+<body>
+<main>
+<section class="sav felso">
+  <h1>Molekulacsoportosító</h1>
+  <div class="beallit">
+    <label for="szint">Szint <select id="szint"><option value="bevezető">Bevezető</option><option value="verseny" selected>Versenyszint</option></select></label>
+    <label for="szempont">Szempont <select id="szempont"></select></label>
+    <label for="mod">Mód
+      <select id="mod"><option value="gyakorlas">Gyakorlás</option><option value="hibaim">Hibáim gyakorlása</option><option value="verseny">Verseny</option></select></label>
+    <label for="darab">Molekulák száma
+      <select id="darab"><option>8</option><option selected>12</option><option>16</option><option>24</option></select></label>
+    <label class="jelolo" for="rajz"><input type="checkbox" id="rajz"> Szerkezet mutatása</label>
+    <button class="mellek" id="uj">Új kör</button>
+  </div>
+  <p id="utasitas">Koppints egy csoportra, és a kijelölt molekula odakerül. <span class="huzas">Húzni is lehet, vagy a számbillentyűkkel sorolni.</span> <span id="ureslehet">Lehet félrevezető csoport is, amelybe semmi sem való.</span></p>
+  <div id="talca" aria-label="Besorolásra váró molekulák"></div>
+  <p id="valasz" aria-live="polite"></p>
+</section>
+<section class="sav">
+  <p id="hiba" role="alert"></p>
+  <div id="csoportok"></div>
+  <div class="also">
+    <button class="fo" id="ellenoriz">Ellenőrzés</button>
+    <button class="mellek" id="javit" hidden>Hibásak gyakorlása</button>
+    <span id="allas"></span>
+  </div>
+  <div id="eredmeny" aria-live="polite"></div>
+</section>
+<section class="sav elmelet">
+  <details id="elmelet"><summary>Elmélet ehhez a szemponthoz</summary><ul id="pontok"></ul><div id="alakok"></div></details>
+</section>
+</main>
+<dialog id="adatlap"><div id="adatok"></div><button class="fo" id="bezar">Bezárás</button></dialog>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="szinek"></defs></svg>
+
+<script>
+{
+/* =============================================================
+   1. ADATOK: EZT ÍRHATOD ÁT A LEGKÖNNYEBBEN
+   =============================================================
+   Olyan ez, mint QuickBasicben a DATA sorok.
+   Egy sor egy molekula, az oszlopokat | jel választja el.
+   A kötőjel (-) azt jelenti: ennél a szempontnál ne szerepeljen,
+   mert nem egyértelmű, vagy nincs egyetlen központi atom.
+   Új molekulához írj be egy új sort ugyanennyi oszloppal.
+   A szint: bevezető vagy verseny. A versenyszinten az összes
+   molekula játszik, a bevezetőn csak a "bevezető" jelűek.
+   A megjegyzés a magyarázatban jelenik meg.                     */
+
+const MOLEKULAK = `
+képlet    | név                     | központ | polaritás | alak                    | vsepr | kötésszög         | kölcsönhatás    | víz                      | szigma | pi | datív | nemkötő | halmazállapot | színszag                                  | szint    | megjegyzés
+H2        | hidrogén                | -       | apoláris  | -                       | -     | -                 | diszperziós     | rosszul vagy nem oldódik | 1      | 0  | nincs | 0       | gáz           | színtelen, szagtalan                      | bevezető | -
+N2        | nitrogén                | -       | apoláris  | -                       | -     | -                 | diszperziós     | rosszul vagy nem oldódik | 1      | 2  | nincs | 2       | gáz           | színtelen, szagtalan                      | bevezető | Hármas kötés: 1 σ és 2 π.
+O2        | oxigén                  | -       | apoláris  | -                       | -     | -                 | diszperziós     | rosszul vagy nem oldódik | 1      | 1  | nincs | 4       | gáz           | színtelen, szagtalan                      | bevezető | A kettős kötéses felírás szerint 4 nemkötő pár van, a valóságban két párosítatlan elektronja is van (paramágneses).
+O3        | ózon                    | O       | dipólus   | V-alak                  | AX2E  | 120°-nál kisebb   | dipólus-dipólus | -                        | 2      | 1  | van   | 6       | gáz           | kék, szürke, lila                         | bevezető | Azonos atomokból áll, mégis dipólus: a V-alak miatt a központi atom környezete eltér. Az egyik kötés datív. Érdemes a rezonancia szerkezeteket felrajzolni.
+F2        | fluor                   | -       | apoláris  | -                       | -     | -                 | diszperziós     | -                        | 1      | 0  | nincs | 6       | gáz           | sárga, sárgászöld                         | bevezető | Halványsárga. A vízzel hevesen reagál.
+Cl2       | klór                    | -       | apoláris  | -                       | -     | -                 | diszperziós     | savas oldat              | 1      | 0  | nincs | 6       | gáz           | sárga, sárgászöld                         | bevezető | Sárgászöld. A klóros vízben HCl és HOCl keletkezik.
+Br2       | bróm                    | -       | apoláris  | -                       | -     | -                 | diszperziós     | -                        | 1      | 0  | nincs | 6       | folyékony     | vörös, vörösbarna                         | bevezető | Vörösbarna, szúrós szagú folyadék.
+I2        | jód                     | -       | apoláris  | -                       | -     | -                 | diszperziós     | rosszul vagy nem oldódik | 1      | 0  | nincs | 6       | szilárd       | kék, szürke, lila                         | bevezető | Szürke, fémesen csillogó kristály, gőze lila.
+S8        | kén                     | -       | apoláris  | -                       | -     | 109,5°-nál kisebb | diszperziós     | rosszul vagy nem oldódik | 8      | 0  | nincs | 16      | szilárd       | sárga, sárgászöld                         | bevezető | Koronaalakú gyűrű. Minden kénatomon 2 nemkötő pár van.
+P4        | fehérfoszfor            | -       | apoláris  | -                       | -     | -                 | diszperziós     | rosszul vagy nem oldódik | 6      | 0  | nincs | 4       | szilárd       | -                                         | bevezető | A tetraéder 6 éle 6 σ-kötés, minden foszforatomon 1 nemkötő pár van.
+HF        | hidrogén-fluorid        | -       | dipólus   | -                       | -     | -                 | hidrogénkötés   | savas oldat              | 1      | 0  | nincs | 3       | gáz           | színtelen, szúrós vagy kellemetlen szagú  | bevezető | Forráspontja 19,5 °C, ezért 25 °C-on éppen gáz. Vizes oldata gyenge sav.
+HCl       | hidrogén-klorid         | -       | dipólus   | -                       | -     | -                 | dipólus-dipólus | savas oldat              | 1      | 0  | nincs | 3       | gáz           | színtelen, szúrós vagy kellemetlen szagú  | bevezető | -
+HBr       | hidrogén-bromid         | -       | dipólus   | -                       | -     | -                 | dipólus-dipólus | savas oldat              | 1      | 0  | nincs | 3       | gáz           | színtelen, szúrós vagy kellemetlen szagú  | bevezető | -
+HI        | hidrogén-jodid          | -       | dipólus   | -                       | -     | -                 | dipólus-dipólus | savas oldat              | 1      | 0  | nincs | 3       | gáz           | színtelen, szúrós vagy kellemetlen szagú  | bevezető | -
+H2O       | víz                     | O       | dipólus   | V-alak                  | AX2E2 | 109,5°-nál kisebb | hidrogénkötés   | -                        | 2      | 0  | nincs | 2       | folyékony     | színtelen, szagtalan                      | bevezető | -
+H2O2      | hidrogén-peroxid        | -       | dipólus   | -                       | -     | 109,5°-nál kisebb | hidrogénkötés   | savas oldat              | 3      | 0  | nincs | 4       | folyékony     | -                                         | bevezető | A molekula nem síkbeli, ezért nem oltja ki egymást a két O–H kötés polaritása.
+H2S       | kén-hidrogén            | S       | dipólus   | V-alak                  | AX2E2 | 109,5°-nál kisebb | dipólus-dipólus | savas oldat              | 2      | 0  | nincs | 2       | gáz           | színtelen, szúrós vagy kellemetlen szagú  | bevezető | Záptojásszagú, vizes oldata gyenge sav.
+CO        | szén-monoxid            | -       | apoláris  | -                       | -     | -                 | diszperziós     | rosszul vagy nem oldódik | 1      | 2  | van   | 2       | gáz           | színtelen, szagtalan                      | bevezető | Dipólusmomentuma nagyon kicsi (kb. 0,1 D), ezért gyakorlatilag apolárisnak tekintjük. Hármas kötéséből az egyik datív: mindkét elektronját az oxigén adja.
+CO2       | szén-dioxid             | C       | apoláris  | lineáris                | AX2   | 180°              | diszperziós     | savas oldat              | 2      | 2  | nincs | 4       | gáz           | színtelen, szagtalan                      | bevezető | Kémiai oldódással oldódik vízben, bár apoláris.
+CS2       | szén-diszulfid          | C       | apoláris  | lineáris                | AX2   | 180°              | diszperziós     | rosszul vagy nem oldódik | 2      | 2  | nincs | 4       | folyékony     | színtelen, szúrós vagy kellemetlen szagú  | verseny  | -
+COCl2     | foszgén                 | C       | dipólus   | síkháromszög            | AX3   | kb. 120°          | dipólus-dipólus | -                        | 3      | 1  | nincs | 8       | gáz           | színtelen, szúrós vagy kellemetlen szagú  | verseny  | Forráspontja kb. 8 °C.
+HCN       | hidrogén-cianid         | C       | dipólus   | lineáris                | AX2   | 180°              | dipólus-dipólus | savas oldat              | 2      | 2  | nincs | 1       | -             | színtelen, szúrós vagy kellemetlen szagú  | verseny  | Forráspontja kb. 26 °C, ezért a halmazállapotnál kimarad.
+C2N2      | dicián                  | -       | apoláris  | lineáris                | -     | 180°              | diszperziós     | -                        | 3      | 4  | nincs | 2       | gáz           | színtelen, szúrós vagy kellemetlen szagú  | verseny  | Lineáris, két hármas kötéssel.
+CF4       | szén-tetrafluorid       | C       | apoláris  | tetraéder               | AX4   | kb. 109,5°        | diszperziós     | rosszul vagy nem oldódik | 4      | 0  | nincs | 12      | gáz           | színtelen, szagtalan                      | verseny  | -
+CCl4      | szén-tetraklorid        | C       | apoláris  | tetraéder               | AX4   | kb. 109,5°        | diszperziós     | rosszul vagy nem oldódik | 4      | 0  | nincs | 12      | folyékony     | színtelen, édeskés vagy jellegzetes szagú | bevezető | -
+CHCl3     | kloroform               | C       | dipólus   | tetraéder               | AX4   | kb. 109,5°        | dipólus-dipólus | rosszul vagy nem oldódik | 4      | 0  | nincs | 9       | folyékony     | színtelen, édeskés vagy jellegzetes szagú | bevezető | Négy kapcsolódó atom, de nem egyformák, ezért dipólus.
+CH2Cl2    | diklórmetán             | C       | dipólus   | tetraéder               | AX4   | kb. 109,5°        | dipólus-dipólus | -                        | 4      | 0  | nincs | 6       | folyékony     | színtelen, édeskés vagy jellegzetes szagú | verseny  | Tetraéderes, tehát nincs apoláris izomerje: mindig dipólus.
+SiH4      | szilán                  | Si      | apoláris  | tetraéder               | AX4   | kb. 109,5°        | diszperziós     | -                        | 4      | 0  | nincs | 0       | gáz           | -                                         | bevezető | -
+SiF4      | szilícium-tetrafluorid  | Si      | apoláris  | tetraéder               | AX4   | kb. 109,5°        | diszperziós     | savas oldat              | 4      | 0  | nincs | 12      | gáz           | színtelen, szúrós vagy kellemetlen szagú  | verseny  | Vízzel reagál, savas oldat keletkezik.
+SiCl4     | szilícium-tetraklorid   | Si      | apoláris  | tetraéder               | AX4   | kb. 109,5°        | diszperziós     | savas oldat              | 4      | 0  | nincs | 12      | folyékony     | színtelen, szúrós vagy kellemetlen szagú  | verseny  | A CCl4-dal ellentétben hidrolizál, HCl keletkezik.
+SnCl2 (g) | ón(II)-klorid           | Sn      | dipólus   | V-alak                  | AX2E  | 120°-nál kisebb   | -               | savas oldat              | 2      | 0  | nincs | 7       | -             | -                                         | verseny  | A molekula a gőzében létezik.
+SnCl4     | ón(IV)-klorid           | Sn      | apoláris  | tetraéder               | AX4   | kb. 109,5°        | diszperziós     | savas oldat              | 4      | 0  | nincs | 12      | folyékony     | színtelen, szúrós vagy kellemetlen szagú  | verseny  | Levegőn füstölgő folyadék. Vízzel reagál, HCl keletkezik.
+NH3       | ammónia                 | N       | dipólus   | háromszög alapú piramis | AX3E  | 109,5°-nál kisebb | hidrogénkötés   | lúgos oldat              | 3      | 0  | nincs | 1       | gáz           | színtelen, szúrós vagy kellemetlen szagú  | bevezető | -
+N2H4      | hidrazin                | -       | dipólus   | -                       | -     | -                 | hidrogénkötés   | lúgos oldat              | 5      | 0  | nincs | 2       | folyékony     | színtelen, szúrós vagy kellemetlen szagú  | verseny  | Mindkét nitrogénen van nemkötő pár, ezért bázis.
+NH2OH     | hidroxil-amin           | -       | dipólus   | -                       | -     | -                 | hidrogénkötés   | lúgos oldat              | 4      | 0  | nincs | 3       | szilárd       | -                                         | verseny  | Gyenge bázis a nitrogén nemkötő párja miatt.
+NF3       | nitrogén-trifluorid     | N       | dipólus   | háromszög alapú piramis | AX3E  | 109,5°-nál kisebb | dipólus-dipólus | rosszul vagy nem oldódik | 3      | 0  | nincs | 10      | gáz           | -                                         | verseny  | -
+NCl3      | nitrogén-triklorid      | N       | -         | háromszög alapú piramis | AX3E  | 109,5°-nál kisebb | -               | -                        | 3      | 0  | nincs | 10      | folyékony     | sárga, sárgászöld                         | verseny  | Robbanékony sárga olaj. Az N és a Cl elektronegativitása közel azonos, ezért a polaritásnál kimarad.
+N2O       | dinitrogén-oxid         | N       | dipólus   | lineáris                | AX2   | 180°              | dipólus-dipólus | -                        | 2      | 2  | van   | 4       | gáz           | színtelen, édeskés vagy jellegzetes szagú | verseny  | Kéjgáz, enyhén édeskés szagú. Az atomok sorrendje N–N–O, ezért nem szimmetrikus. Az N–O kötés datív.
+NO        | nitrogén-monoxid        | -       | dipólus   | -                       | -     | -                 | dipólus-dipólus | rosszul vagy nem oldódik | 1      | 1  | nincs | 3       | gáz           | -                                         | bevezető | Páratlan elektronszámú (gyök): 3 nemkötő pár mellett 1 párosítatlan elektronja van.
+NO2       | nitrogén-dioxid         | N       | dipólus   | V-alak                  | AX2E  | -                 | dipólus-dipólus | savas oldat              | 2      | 1  | van   | 5       | gáz           | vörös, vörösbarna                         | bevezető | Páratlan elektronszámú (gyök): 5 nemkötő pár mellett 1 párosítatlan elektronja van. A VSEPR-besorolásnál ez az egy elektron számít E-nek.
+N2O4      | dinitrogén-tetraoxid    | -       | apoláris  | -                       | -     | -                 | diszperziós     | savas oldat              | 5      | 2  | van   | 10      | -             | -                                         | verseny  | Síkbeli, szimmetrikus molekula, a NO2-dal egyensúlyi folyamatban dimerizálódik.
+HNO2      | salétromossav           | N       | dipólus   | V-alak                  | AX2E  | 120°-nál kisebb   | hidrogénkötés   | savas oldat              | 3      | 1  | nincs | 5       | -             | -                                         | verseny  | Csak vizes oldatban ismert, gyenge sav.
+HNO3      | salétromsav             | N       | dipólus   | síkháromszög            | AX3   | kb. 120°          | hidrogénkötés   | savas oldat              | 4      | 1  | van   | 7       | folyékony     | színtelen, szúrós vagy kellemetlen szagú  | bevezető | A nitrogén nem lépheti túl az oktettet, ezért az egyik N–O kötés datív.
+PH3       | foszfin                 | P       | dipólus   | háromszög alapú piramis | AX3E  | 109,5°-nál kisebb | dipólus-dipólus | rosszul vagy nem oldódik | 3      | 0  | nincs | 1       | gáz           | színtelen, szúrós vagy kellemetlen szagú  | bevezető | -
+PF5       | foszfor-pentafluorid    | P       | apoláris  | trigonális bipiramis    | AX5   | 90° és 120°       | diszperziós     | savas oldat              | 5      | 0  | nincs | 15      | gáz           | színtelen, szúrós vagy kellemetlen szagú  | verseny  | Vízzel reagál, savas oldat keletkezik.
+PCl3      | foszfor-triklorid       | P       | dipólus   | háromszög alapú piramis | AX3E  | 109,5°-nál kisebb | dipólus-dipólus | savas oldat              | 3      | 0  | nincs | 10      | folyékony     | színtelen, szúrós vagy kellemetlen szagú  | bevezető | Vízzel reagál: H3PO3 és HCl keletkezik.
+PCl5      | foszfor-pentaklorid     | P       | apoláris  | trigonális bipiramis    | AX5   | 90° és 120°       | diszperziós     | savas oldat              | 5      | 0  | nincs | 15      | szilárd       | -                                         | verseny  | A trigonális bipiramisos molekula a gőzében van jelen, a szilárd anyag ionos.
+POCl3     | foszforil-klorid        | P       | dipólus   | tetraéder               | AX4   | kb. 109,5°        | dipólus-dipólus | savas oldat              | 4      | 1  | nincs | 11      | folyékony     | színtelen, szúrós vagy kellemetlen szagú  | verseny  | Irinyi-feladatban is szerepelt.
+H3PO3     | foszforossav            | P       | dipólus   | tetraéder               | AX4   | kb. 109,5°        | hidrogénkötés   | savas oldat              | 6      | 1  | nincs | 6       | szilárd       | -                                         | verseny  | Az egyik hidrogén közvetlenül a foszforhoz kapcsolódik, ezért csak kétértékű sav, és a foszforon nincs nemkötő pár.
+H3PO4     | foszforsav              | P       | dipólus   | tetraéder               | AX4   | kb. 109,5°        | hidrogénkötés   | savas oldat              | 7      | 1  | nincs | 8       | szilárd       | színtelen, szagtalan                      | bevezető | Olvadáspontja 42 °C.
+SO2       | kén-dioxid              | S       | dipólus   | V-alak                  | AX2E  | 120°-nál kisebb   | dipólus-dipólus | savas oldat              | 2      | 2  | nincs | 5       | gáz           | színtelen, szúrós vagy kellemetlen szagú  | bevezető | -
+SO3       | kén-trioxid             | S       | apoláris  | síkháromszög            | AX3   | kb. 120°          | diszperziós     | savas oldat              | 3      | 3  | nincs | 6       | -             | -                                         | bevezető | -
+H2SO4     | kénsav                  | S       | dipólus   | tetraéder               | AX4   | kb. 109,5°        | hidrogénkötés   | savas oldat              | 6      | 2  | nincs | 8       | folyékony     | színtelen, szagtalan                      | bevezető | -
+SF4       | kén-tetrafluorid        | S       | dipólus   | mérleghinta             | AX4E  | 90° és 120°       | dipólus-dipólus | savas oldat              | 4      | 0  | nincs | 13      | gáz           | színtelen, szúrós vagy kellemetlen szagú  | verseny  | Vízzel reagál: HF és SO2 keletkezik.
+SF6       | kén-hexafluorid         | S       | apoláris  | oktaéder                | AX6   | kb. 90°           | diszperziós     | rosszul vagy nem oldódik | 6      | 0  | nincs | 18      | gáz           | színtelen, szagtalan                      | verseny  | -
+SCl2      | kén-diklorid            | S       | dipólus   | V-alak                  | AX2E2 | 109,5°-nál kisebb | dipólus-dipólus | -                        | 2      | 0  | nincs | 8       | folyékony     | vörös, vörösbarna                         | verseny  | Cseresznyepiros folyadék.
+SOCl2     | tionil-klorid           | S       | dipólus   | háromszög alapú piramis | AX3E  | 109,5°-nál kisebb | dipólus-dipólus | savas oldat              | 3      | 1  | nincs | 9       | folyékony     | színtelen, szúrós vagy kellemetlen szagú  | verseny  | Vízzel reagál: SO2 és HCl keletkezik.
+SO2Cl2    | szulfuril-klorid        | S       | dipólus   | tetraéder               | AX4   | kb. 109,5°        | dipólus-dipólus | savas oldat              | 4      | 2  | nincs | 10      | folyékony     | színtelen, szúrós vagy kellemetlen szagú  | verseny  | -
+ClO2      | klór-dioxid             | Cl      | dipólus   | V-alak                  | AX2E2 | -                 | dipólus-dipólus | -                        | 2      | 2  | nincs | 5       | gáz           | sárga, sárgászöld                         | verseny  | Páratlan elektronszámú (gyök): 5 nemkötő pár mellett 1 párosítatlan elektronja van, ez a klóron van. A VSEPR-besorolásnál a klóron a pár és a magányos elektron is E.
+Cl2O      | diklór-monoxid          | O       | dipólus   | V-alak                  | AX2E2 | -                 | dipólus-dipólus | savas oldat              | 2      | 0  | nincs | 8       | gáz           | -                                         | verseny  | A hipoklórossav anhidridje. A központi atom az oxigén.
+Cl2O7     | diklór-heptaoxid        | -       | dipólus   | -                       | -     | -                 | dipólus-dipólus | savas oldat              | 8      | 6  | nincs | 14      | folyékony     | -                                         | verseny  | A perklórsav anhidridje. A két ClO3-csoportot V-alakban egy oxigén köti össze.
+HClO      | hipoklórossav           | O       | dipólus   | V-alak                  | AX2E2 | 109,5°-nál kisebb | hidrogénkötés   | savas oldat              | 2      | 0  | nincs | 5       | -             | -                                         | verseny  | A központi atom az oxigén: H–O–Cl.
+HClO2     | klórossav               | Cl      | dipólus   | V-alak                  | AX2E2 | -                 | hidrogénkötés   | savas oldat              | 3      | 1  | nincs | 6       | -             | -                                         | verseny  | Csak vizes oldatban ismert.
+HClO3     | klórsav                 | Cl      | dipólus   | háromszög alapú piramis | AX3E  | -                 | hidrogénkötés   | savas oldat              | 4      | 2  | nincs | 7       | -             | -                                         | verseny  | Csak vizes oldatban ismert, erős sav.
+HClO4     | perklórsav              | Cl      | dipólus   | tetraéder               | AX4   | kb. 109,5°        | hidrogénkötés   | savas oldat              | 5      | 3  | nincs | 8       | folyékony     | -                                         | verseny  | Az egyik legerősebb szervetlen sav.
+ClF3      | klór-trifluorid         | Cl      | dipólus   | megtört T-alak          | AX3E2 | kb. 90°           | dipólus-dipólus | -                        | 3      | 0  | nincs | 11      | gáz           | -                                         | verseny  | -
+ClF5      | klór-pentafluorid       | Cl      | dipólus   | esernyő                 | AX5E  | kb. 90°           | dipólus-dipólus | -                        | 5      | 0  | nincs | 16      | gáz           | -                                         | verseny  | -
+BrF3      | bróm-trifluorid         | Br      | dipólus   | megtört T-alak          | AX3E2 | kb. 90°           | dipólus-dipólus | -                        | 3      | 0  | nincs | 11      | folyékony     | -                                         | verseny  | -
+BrF5      | bróm-pentafluorid       | Br      | dipólus   | esernyő                 | AX5E  | kb. 90°           | dipólus-dipólus | -                        | 5      | 0  | nincs | 16      | folyékony     | -                                         | verseny  | -
+IF5       | jód-pentafluorid        | I       | dipólus   | esernyő                 | AX5E  | kb. 90°           | dipólus-dipólus | -                        | 5      | 0  | nincs | 16      | folyékony     | -                                         | verseny  | Irinyi-feladatban is szerepelt.
+XeF2      | xenon-difluorid         | Xe      | apoláris  | lineáris                | AX2E3 | 180°              | diszperziós     | -                        | 2      | 0  | nincs | 9       | szilárd       | -                                         | verseny  | A három nemkötő pár egy síkban, egymástól 120°-ra van, ezért a molekula lineáris.
+XeF4      | xenon-tetrafluorid      | Xe      | apoláris  | síknégyzet              | AX4E2 | kb. 90°           | diszperziós     | -                        | 4      | 0  | nincs | 14      | szilárd       | -                                         | verseny  | A két nemkötő pár egymással szemben van, ezért síknégyzetes.
+XeF6      | xenon-hexafluorid       | Xe      | -         | -                       | AX6E  | -                 | -               | -                        | 6      | 0  | nincs | 19      | szilárd       | -                                         | verseny  | Hét elektronpár van a xenon körül. Az alakja torzult oktaéder, ezért a téralkatnál kimarad.
+XeO3      | xenon-trioxid           | Xe      | dipólus   | háromszög alapú piramis | AX3E  | 109,5°-nál kisebb | dipólus-dipólus | -                        | 3      | 3  | nincs | 7       | szilárd       | -                                         | verseny  | Robbanékony kristály, vizes oldata gyengén savas.
+XeO4      | xenon-tetraoxid         | Xe      | apoláris  | tetraéder               | AX4   | kb. 109,5°        | diszperziós     | -                        | 4      | 4  | nincs | 8       | -             | -                                         | verseny  | Bomlékony, ezért a halmazállapotnál kimarad.
+XeOF4     | xenon-oxid-tetrafluorid | Xe      | dipólus   | esernyő                 | AX5E  | kb. 90°           | dipólus-dipólus | -                        | 5      | 1  | nincs | 15      | folyékony     | -                                         | verseny  | Olvadáspontja kb. −46 °C.
+XeO2F2    | xenon-dioxid-difluorid  | Xe      | dipólus   | mérleghinta             | AX4E  | 90° és 120°       | dipólus-dipólus | -                        | 4      | 2  | nincs | 11      | szilárd       | -                                         | verseny  | Olvadáspontja kb. 31 °C. A két fluor tengelyállású.
+BF3       | bór-trifluorid          | B       | apoláris  | síkháromszög            | AX3   | kb. 120°          | diszperziós     | savas oldat              | 3      | 0  | nincs | 9       | gáz           | színtelen, szúrós vagy kellemetlen szagú  | bevezető | A bórnak csak 6 vegyértékelektronja van (elektronhiányos).
+BCl3      | bór-triklorid           | B       | apoláris  | síkháromszög            | AX3   | kb. 120°          | diszperziós     | savas oldat              | 3      | 0  | nincs | 9       | gáz           | színtelen, szúrós vagy kellemetlen szagú  | verseny  | Forráspontja kb. 12,5 °C. Vízzel reagál.
+H3BO3     | bórsav                  | B       | apoláris  | síkháromszög            | AX3   | kb. 120°          | hidrogénkötés   | savas oldat              | 6      | 0  | nincs | 6       | szilárd       | színtelen, szagtalan                      | verseny  | Egyszerre apoláris és hidrogénkötéses: a molekula szimmetrikus, de három O–H csoportja van.
+NH3BF3    | ammónia–bór-trifluorid  | -       | dipólus   | -                       | -     | -                 | -               | -                        | 7      | 0  | van   | 9       | szilárd       | -                                         | verseny  | A nitrogén nemkötő párja a bór hiányos elektronhéjára kerül: datív kötés.
+Al2Cl6    | dialumínium-hexaklorid  | -       | apoláris  | -                       | -     | -                 | -               | -                        | 8      | 0  | van   | 16      | -             | -                                         | verseny  | Az AlCl3 dimere (gőzben, olvadékban). Két klórhíd, mindkettőben egy-egy datív kötéssel.
+CH4       | metán                   | C       | apoláris  | tetraéder               | AX4   | kb. 109,5°        | diszperziós     | rosszul vagy nem oldódik | 4      | 0  | nincs | 0       | gáz           | színtelen, szagtalan                      | bevezető | -
+C2H6      | etán                    | -       | apoláris  | -                       | -     | kb. 109,5°        | diszperziós     | rosszul vagy nem oldódik | 7      | 0  | nincs | 0       | gáz           | színtelen, szagtalan                      | bevezető | -
+C2H4      | etén                    | -       | apoláris  | -                       | -     | kb. 120°          | diszperziós     | rosszul vagy nem oldódik | 5      | 1  | nincs | 0       | gáz           | színtelen, édeskés vagy jellegzetes szagú | bevezető | -
+C2H2      | etin                    | -       | apoláris  | lineáris                | -     | 180°              | diszperziós     | rosszul vagy nem oldódik | 3      | 2  | nincs | 0       | gáz           | színtelen, szagtalan                      | bevezető | Lineáris, a hármas kötésben 2 π-kötés van.
+C6H6      | benzol                  | -       | apoláris  | -                       | -     | kb. 120°          | diszperziós     | rosszul vagy nem oldódik | 12     | 3  | nincs | 0       | folyékony     | színtelen, édeskés vagy jellegzetes szagú | bevezető | 6 C–C és 6 C–H σ-kötés, a 3 π-kötés delokalizált.
+C10H8     | naftalin                | -       | apoláris  | -                       | -     | kb. 120°          | diszperziós     | rosszul vagy nem oldódik | 19     | 5  | nincs | 0       | szilárd       | színtelen, szúrós vagy kellemetlen szagú  | bevezető | 11 C–C és 8 C–H σ-kötés, 5 delokalizált π-kötés.
+CH3OH     | metanol                 | -       | dipólus   | -                       | -     | -                 | hidrogénkötés   | semleges oldat           | 5      | 0  | nincs | 2       | folyékony     | színtelen, édeskés vagy jellegzetes szagú | bevezető | -
+C2H5OH    | etanol                  | -       | dipólus   | -                       | -     | -                 | hidrogénkötés   | semleges oldat           | 8      | 0  | nincs | 2       | folyékony     | színtelen, édeskés vagy jellegzetes szagú | bevezető | -
+(CH3)2O   | dimetil-éter            | -       | dipólus   | -                       | -     | -                 | dipólus-dipólus | -                        | 8      | 0  | nincs | 2       | gáz           | színtelen, édeskés vagy jellegzetes szagú | verseny  | Az etanol izomerje, de O–H csoport híján nem alkot egymás között hidrogénkötést, ezért gáz.
+CH2O      | formaldehid             | C       | dipólus   | síkháromszög            | AX3   | kb. 120°          | dipólus-dipólus | semleges oldat           | 3      | 1  | nincs | 2       | gáz           | színtelen, szúrós vagy kellemetlen szagú  | bevezető | Hidrogénje a szénhez kapcsolódik, ezért nincs molekulái között hidrogénkötés.
+CH3CHO    | acetaldehid             | -       | dipólus   | -                       | -     | -                 | dipólus-dipólus | semleges oldat           | 6      | 1  | nincs | 2       | gáz           | színtelen, szúrós vagy kellemetlen szagú  | verseny  | Forráspontja kb. 20 °C, ezért 25 °C-on éppen gáz.
+CH3COCH3  | aceton                  | -       | dipólus   | -                       | -     | -                 | dipólus-dipólus | semleges oldat           | 9      | 1  | nincs | 2       | folyékony     | színtelen, édeskés vagy jellegzetes szagú | bevezető | Vízzel korlátlanul elegyedik, mert a víz hidrogénkötést létesít az oxigénjével.
+HCOOH     | hangyasav               | C       | dipólus   | síkháromszög            | AX3   | kb. 120°          | hidrogénkötés   | savas oldat              | 4      | 1  | nincs | 4       | folyékony     | színtelen, szúrós vagy kellemetlen szagú  | bevezető | -
+CH3COOH   | ecetsav                 | -       | dipólus   | -                       | -     | -                 | hidrogénkötés   | savas oldat              | 7      | 1  | nincs | 4       | folyékony     | színtelen, szúrós vagy kellemetlen szagú  | bevezető | -
+(COOH)2   | oxálsav                 | -       | dipólus   | -                       | -     | -                 | hidrogénkötés   | savas oldat              | 7      | 2  | nincs | 8       | szilárd       | színtelen, szagtalan                      | verseny  | Hidrogénkötésben donor és akceptor is lehet.
+CH3NH2    | metil-amin              | -       | dipólus   | -                       | -     | -                 | hidrogénkötés   | lúgos oldat              | 6      | 0  | nincs | 1       | gáz           | színtelen, szúrós vagy kellemetlen szagú  | bevezető | -
+C5H5N     | piridin                 | -       | dipólus   | -                       | -     | -                 | dipólus-dipólus | lúgos oldat              | 11     | 3  | nincs | 1       | folyékony     | színtelen, szúrós vagy kellemetlen szagú  | bevezető | A nitrogén nemkötő párja nem vesz részt a delokalizációban, ezért bázis.
+CO(NH2)2  | karbamid                | C       | dipólus   | síkháromszög            | AX3   | kb. 120°          | hidrogénkötés   | semleges oldat           | 7      | 1  | nincs | 4       | szilárd       | színtelen, szagtalan                      | bevezető | -
+C6H5OH    | fenol                   | -       | dipólus   | -                       | -     | -                 | hidrogénkötés   | savas oldat              | 13     | 3  | nincs | 2       | szilárd       | színtelen, édeskés vagy jellegzetes szagú | verseny  | Gyenge sav, vízben mérsékelten oldódik.
+CH3CN     | acetonitril             | -       | dipólus   | -                       | -     | -                 | dipólus-dipólus | semleges oldat           | 5      | 2  | nincs | 1       | folyékony     | színtelen, szúrós vagy kellemetlen szagú  | verseny  | -
+CH3NO2    | nitrometán              | -       | dipólus   | -                       | -     | -                 | dipólus-dipólus | -                        | 6      | 1  | van   | 5       | folyékony     | színtelen, édeskés vagy jellegzetes szagú | verseny  | A nitrocsoportban az egyik N–O kötés datív.
+C6H12O6   | szőlőcukor              | -       | dipólus   | -                       | -     | -                 | hidrogénkötés   | semleges oldat           | 24     | 0  | nincs | 12      | szilárd       | színtelen, szagtalan                      | bevezető | A gyűrűs szerkezetet számoljuk.
+`;
+
+/* SZEMPONTOK
+   oszlop:    melyik oszlopot nézze a fenti táblázatban
+   csoportok: ezek lesznek a dobozok, pontosan úgy írva, ahogy a táblázatban.
+              Számoknál "5–6" és "7 vagy több" is lehet.
+   elmelet:   az oldal alján lenyitható összefoglaló pontjai              */
+
+const SZEMPONTOK = [
+  {cim:"Polaritás", oszlop:"polaritás", csoportok:["apoláris","dipólus"], elmelet:[
+    "Két dolog kell a dipólusmolekulához: poláris kötés (vagy nemkötő pár a központi atomon) és olyan alak, amelyben a hatások nem oltják ki egymást.",
+    "Ha a központi atomon nincs nemkötő pár, és minden kapcsolódó atom egyforma (AX2, AX3, AX4, AX5, AX6), a molekula apoláris.",
+    "Nemkötő párral is lehet apoláris: az AX2E3 (XeF2) és az AX4E2 (XeF4) szimmetrikus.",
+    "Ha a kapcsolódó atomok különbözők, a molekula általában dipólus: CHCl3, POCl3, COCl2."]},
+  {cim:"Téralkat", oszlop:"alak", abra:true, csoportok:["lineáris","V-alak","síkháromszög","háromszög alapú piramis","tetraéder","mérleghinta","megtört T-alak","síknégyzet","trigonális bipiramis","esernyő","oktaéder"], elmelet:[
+    "Számold meg a központi atom körüli kapcsolódó atomokat (X) és nemkötő elektronpárokat (E). A többszörös kötés egynek számít.",
+    "X + E adja az elektronpárok elrendeződését: 2 lineáris, 3 síkháromszög, 4 tetraéder, 5 trigonális bipiramis, 6 oktaéder.",
+    "A molekula alakját csak az atomok helye adja meg, a nemkötő párokat nem látjuk bele.",
+    "Savaknál (például H2SO4) a központi atom körüli alakot adjuk meg. Különböző kapcsolódó atomoknál az alak kissé torzul, a neve ugyanaz marad.",
+    "A mérleghintát torzult tetraédernek, az esernyőt (AX5E) négyzetes piramisnak is nevezik.",
+    "Kétatomos molekuláknál nincs központi atom, ezért ennél a szempontnál nem szerepelnek."]},
+  {cim:"VSEPR-típus", oszlop:"vsepr", abra:true, csoportok:["AX2","AX2E","AX2E2","AX2E3","AX3","AX3E","AX3E2","AX4","AX4E","AX4E2","AX5","AX5E","AX6","AX6E"], elmelet:[
+    "A = központi atom, X = kapcsolódó atom, E = nemkötő elektronpár a központi atomon.",
+    "E kiszámítása: a központi atom vegyértékelektronjaiból vond le a kötésekre adott elektronokat, a maradékot oszd kettővel. XeF4: (8 − 4) / 2 = 2, tehát AX4E2.",
+    "Kettős kötésnél kettő, hármasnál három elektront ad a központi atom. XeO3: (8 − 6) / 2 = 1, tehát AX3E.",
+    "Ha datív kötésben a központi atom adja mindkét elektront, kettőt vonj le.",
+    "Taszítás erőssége: nemkötő–nemkötő, majd nemkötő–kötő, majd kötő–kötő. Ezért csökken a kötésszög: CH4 109,5°, NH3 107°, H2O 104,5°.",
+    "Öt elektronpárnál a nemkötő pár mindig az egyenlítői síkba kerül, hat elektronpárnál a második az elsővel szembe.",
+    "Gyököknél (NO2, ClO2) itt a párosítatlan elektron is E-nek számít."]},
+  {cim:"Kötésszög", oszlop:"kötésszög", abra:true, csoportok:["180°","kb. 120°","120°-nál kisebb","kb. 109,5°","109,5°-nál kisebb","90° és 120°","kb. 90°"], elmelet:[
+    "A központi atomnál, a szomszédos kötések között mért szöget keressük, a VSEPR-modell alapján.",
+    "Az alapszöget az összes elektronpár száma (X + E) adja: 2 pár 180°, 3 pár 120°, 4 pár 109,5°, 5 pár 90° és 120°, 6 pár 90°.",
+    "A nemkötő pár nagyobb helyet foglal, összenyomja a kötéseket: AX4 109,5° (CH4), AX3E 107° (NH3), AX2E2 104,5° (H2O).",
+    "Kivétel, amikor a nemkötő párok épp ellensúlyozzák egymást: XeF2 pontosan 180°, XeF4 pontosan 90°.",
+    "Ötpáros molekuláknál (SF4, XeO2F2) a „90° és 120°” csoportban a valódi szögek ennél kisebbek lehetnek. A megtört T-alaknál (ClF3) és az esernyőnél (IF5) a szög kissé kisebb 90°-nál.",
+    "A kettős kötés is több helyet foglal, mint az egyszeres, ezért például a COCl2-ban vagy a H2SO4-ban a szögek kissé eltérnek az ideálistól. Itt az ideálishoz közeli csoportba tartoznak.",
+    "Azonos típusnál a szög csökken, ha a központi atom nagyobb: NH3 107°, PH3 kb. 93°; H2O 104,5°, H2S 92°.",
+    "Kimaradnak, mert eltérnek az egyszerű szabálytól: NO2 (134°, a párosítatlan elektron kevésbé taszít), Cl2O (111°), ClO2 (kb. 117°)."]},
+  {cim:"Legerősebb másodrendű kölcsönhatás", oszlop:"kölcsönhatás", csoportok:["diszperziós","dipólus-dipólus","hidrogénkötés"], elmelet:[
+    "A tiszta anyag molekulái között fellépő legerősebb kölcsönhatást keressük.",
+    "Hidrogénkötéshez F-, O- vagy N-atomhoz kapcsolódó hidrogén és egy másik molekula F-, O- vagy N-atomjának nemkötő párja kell.",
+    "Attól, hogy egy molekulában van O és H, még nem biztos a hidrogénkötés: a CH2O és az aceton hidrogénje szénhez kapcsolódik.",
+    "Diszperziós kölcsönhatás minden molekula között van. Az apolárisaknál ez az egyetlen, kivéve az olyan szimmetrikus, de O–H csoportos molekulát, mint a H3BO3."]},
+  {cim:"Vízoldhatóság és kémhatás", oszlop:"víz", csoportok:["rosszul vagy nem oldódik","savas oldat","semleges oldat","lúgos oldat"], elmelet:[
+    "Ide soroljuk azt is, amikor az anyag a vízzel reagál, és az így kapott oldat savas: SO3, PCl3, SOCl2, SiCl4.",
+    "Rosszul vagy nem oldódnak az apoláris elemek és szénhidrogének, valamint a CO és az NO (közömbös oxidok).",
+    "Lúgos az ammónia, a hidrazin, az aminok és a piridin oldata: a nitrogén nemkötő párja protont vesz fel.",
+    "Az oxosavak annál erősebbek, minél több a központi atomhoz csak kettős kötéssel kapcsolódó oxigén: HClO < HClO2 < HClO3 < HClO4.",
+    "Az alkoholok, az aceton, a karbamid és a szőlőcukor oldata semleges."]},
+  {cim:"σ-kötések száma", oszlop:"szigma", csoportok:["1","2","3","4","5","6","7 vagy több"], elmelet:[
+    "Két összekapcsolt atom között mindig pontosan egy σ-kötés van, akárhányszoros a kötés.",
+    "Gyűrű nélküli molekulában a σ-kötések száma = atomok száma − 1. Minden gyűrű eggyel növeli (benzol: 12 atom, 12 σ-kötés).",
+    "Az O–H és C–H kötéseket is számold: H2SO4-ben 4 + 2 = 6."]},
+  {cim:"π-kötések száma", oszlop:"pi", csoportok:["0","1","2","3 vagy több"], elmelet:[
+    "Kettős kötés: 1 σ + 1 π. Hármas kötés: 1 σ + 2 π.",
+    "A 3. periódustól (P, S, Cl, Xe) a központi atom köré nyolcnál több elektron is kerülhet. A magyar versenykulcsok szerint kettős kötéssel írjuk: SO2 2 π, SO3 3 π, H2SO4 2 π, HClO4 3 π, POCl3 1 π, XeO3 3 π.",
+    "A nitrogén nem lépheti túl az oktettet: HNO3-ban csak 1 π-kötés van, a másik N–O kötés datív."]},
+  {cim:"Datív kötés", oszlop:"datív", csoportok:["van","nincs"], elmelet:[
+    "Datív kötésnél a kötő elektronpár mindkét elektronját ugyanaz az atom adja.",
+    "Típusos példák: CO, HNO3, NO2, N2O4, N2O, O3, a nitrocsoport, az Al2Cl6 klórhídjai, az NH3BF3.",
+    "A S, P, Cl és Xe oxidjainál, oxosavainál kettős kötéssel számolunk, ezért ott nincs datív kötés. Ha a tanárod vagy a feladat oktettes felírást kér, ez másképp alakul."]},
+  {cim:"Nemkötő elektronpárok száma", oszlop:"nemkötő", csoportok:["0","1","2","3","4","5–6","7–9","10 vagy több"], elmelet:[
+    "Az egész molekula összes nemkötő párját számoljuk, nem csak a központi atomét.",
+    "Gyors képlet: (összes vegyértékelektron − 2 · kötések száma) / 2, ahol a σ- és a π-kötés is egy kötés.",
+    "Példa: XeF4 = (8 + 4 · 7 − 2 · 4) / 2 = 14. POCl3 = (5 + 6 + 3 · 7 − 2 · 5) / 2 = 11.",
+    "Gyököknél (NO, NO2, ClO2) egy elektron párosítatlan marad, azt nem számoljuk párnak."]},
+  {cim:"Halmazállapot 25 °C-on", oszlop:"halmazállapot", csoportok:["gáz","folyékony","szilárd"], elmelet:[
+    "Légköri nyomáson értendő.",
+    "Hasonló molekulatömegnél az erősebb másodrendű kölcsönhatás emeli a forráspontot: az etanol folyadék, az izomerje, a dimetil-éter gáz.",
+    "Az azonos típusú apoláris molekuláknál a méret dönt: F2 és Cl2 gáz, Br2 folyadék, I2 szilárd.",
+    "Határesetek: HF (19,5 °C) és CH3CHO (kb. 20 °C) forráspontja alig 25 °C alatti, ezért gázok."]},
+  {cim:"Szín és szag", oszlop:"színszag", csoportok:["színtelen, szagtalan","színtelen, szúrós vagy kellemetlen szagú","színtelen, édeskés vagy jellegzetes szagú","sárga, sárgászöld","vörös, vörösbarna","kék, szürke, lila"], elmelet:[
+    "25 °C-on, tiszta anyagként. A fehér kristályokat a színtelenekhez soroltuk.",
+    "Színes gázok: F2 halványsárga, Cl2 sárgászöld, ClO2 sárga, NO2 vörösbarna, O3 halványkék.",
+    "A hidrogén-halogenidek, az SO2 és az NH3 színtelen és szúrós szagú, a H2S záptojásszagú.",
+    "Édeskés szagú például a N2O és a kloroform, jellegzetes szagú az etanol, az aceton és a benzol.",
+    "Szagtalan és mérgező, ezért különösen veszélyes: CO."]},
+];
+
+/* RAJZOK: atom vegyjele, vízszintes hely, függőleges hely.
+   Amelyik később jön, az van elöl. Rajz nélkül is működik a molekula. */
+const RAJZOK = {
+  "H2":"H -.45 0, H .45 0",
+  "N2":"N -.55 0, N .55 0",
+  "O2":"O -.6 0, O .6 0",
+  "O3":"O -1.07 .61, O 0 0, O 1.07 .61",
+  "F2":"F -.56 0, F .56 0",
+  "Cl2":"Cl -.9 0, Cl .9 0",
+  "Br2":"Br -1 0, Br 1 0",
+  "I2":"I -1.15 0, I 1.15 0",
+  "S8":"S -.8 -1.9, S .8 -1.9, S -1.9 -.8, S 1.9 -.8, S -1.9 .8, S 1.9 .8, S -.8 1.9, S .8 1.9",
+  "P4":"P 0 -1.1, P -1.1 .7, P 1.1 .7, P 0 .2",
+  "HF":"F -.5 0, H .5 0",
+  "HCl":"H 1.05 0, Cl 0 0",
+  "HBr":"Br -.64 0, H .64 0",
+  "HI":"I -.7 0, H .7 0",
+  "H2O":"H -.75 .6, H .75 .6, O 0 0",
+  "H2O2":"O .49 .19, H 1.19 -.32, H -1.19 -.28, O -.49 .41",
+  "H2S":"H -.95 .8, H .95 .8, S 0 0",
+  "CO":"C -.55 0, O .55 0",
+  "CO2":"O -1.15 0, O 1.15 0, C 0 0",
+  "CS2":"S 1.47 0, C 0 0, S -1.47 0",
+  "COCl2":"Cl 1.26 .72, C 0 0, Cl -1.26 .72, O 0 -1.28",
+  "HCN":"C 0 0, N 1.29 0, H -1.1 0",
+  "C2N2":"N 1.93 -.1, C .73 -.04, C -.73 .04, N -1.93 .1",
+  "CF4":"F -.91 .13, F 1.07 .23, C 0 0, F 0 -1.15, F -.16 .77",
+  "CCl4":"Cl 0 -1.5, Cl -1.4 .55, Cl 1.4 .55, C 0 0, Cl .1 .95",
+  "CHCl3":"H 0 -1.1, Cl -1.4 .4, Cl 1.4 .4, C 0 0, Cl 0 .9",
+  "CH2Cl2":"H -.82 .12, Cl 1.27 .28, C 0 0, Cl 0 -1.36, H -.14 .69",
+  "SiH4":"H 0 -1.35, H -1.2 .5, H 1.2 .5, Si 0 0, H .1 .85",
+  "SiF4":"F -1.04 .15, F 1.22 .27, Si 0 0, F 0 -1.32, F -.18 .88",
+  "SiCl4":"Cl -1.21 .18, Cl 1.42 .31, Si 0 0, Cl 0 -1.53, Cl -.21 1.02",
+  "SnCl2 (g)":"Cl 1.5 .86, Sn 0 0, Cl -1.5 .86",
+  "SnCl4":"Cl -1.28 .19, Cl 1.51 .33, Sn 0 0, Cl 0 -1.62, Cl -.22 1.09",
+  "NH3":"H -.85 .4, H .85 .4, N 0 0, H 0 .75",
+  "N2H4":"H 1.19 .43, N .58 -.33, N -.7 .19, H -1.32 -.58, H -.68 .89, H .94 -.6",
+  "NH2OH":"O .66 -.14, H 1.51 -.02, H -.92 .85, N -.32 .08, H -.92 -.78",
+  "NF3":"F 1.05 .43, F -1.05 .43, N 0 0, F 0 .53",
+  "NCl3":"Cl 1.24 .51, Cl -1.24 .51, N 0 0, Cl 0 .63",
+  "N2O":"N 1.26 0, N 0 0, O -1.25 0",
+  "NO":"N -.62 0, O .62 0",
+  "NO2":"O 1.08 .62, N 0 0, O -1.08 .62",
+  "N2O4":"O 1.23 .95, N .65 0, O 1.28 -1.12, O -1.23 1.08, N -.65 .07, O -1.28 -.99",
+  "HNO2":"O -1.08 .62, N 0 0, O 1.08 .62, H -1.02 1.65",
+  "HNO3":"O -1.1 -.6, O 0 1.2, H 1.8 0, O 1.1 -.6, N 0 0",
+  "PH3":"H -1.05 .55, H 1.05 .55, P 0 0, H 0 .95",
+  "PF5":"F -1.08 -.29, F 1.27 -.17, F 0 1.28, P 0 0, F 0 -1.28, F -.19 .46",
+  "PCl3":"Cl -1.4 .6, Cl 1.4 .6, P 0 -.3, Cl 0 1.1",
+  "PCl5":"Cl -1.25 -.33, Cl 1.47 -.2, Cl 0 1.49, P 0 0, Cl 0 -1.49, Cl -.22 .54",
+  "POCl3":"Cl -1.18 .18, Cl 1.39 .3, P 0 0, O 0 -1.34, Cl -.2 1",
+  "H3PO3":"H -.81 .97, O -1.05 .16, H 1.08 .24, P 0 0, O 0 -1.34, O -.18 .89, H .29 1.83",
+  "H3PO4":"H -.81 .97, O -1.05 .16, O 1.24 .27, H 2.01 -.43, P 0 0, O 0 -1.34, O -.18 .89, H .29 1.83",
+  "SO2":"O -1.15 .7, O 1.15 .7, S 0 0",
+  "SO3":"O 0 -1.35, O -1.2 .7, O 1.2 .7, S 0 0",
+  "H2SO4":"H -.81 .97, O -1.05 .16, O 1.24 .27, S 0 0, O 0 -1.34, O -.18 .89, H .29 1.83",
+  "SF4":"F -1.08 -.29, F 0 1.28, S 0 0, F 0 -1.28, F -.19 .46",
+  "SF6":"F -.51 -.43, F 1.27 -.17, F 0 1.28, S 0 0, F 0 -1.28, F -1.27 .17, F .51 .43",
+  "SCl2":"Cl 1.26 .97, S 0 0, Cl -1.26 .97",
+  "SOCl2":"Cl -1.4 .58, O 1.25 .51, S 0 0, Cl 0 .71",
+  "SO2Cl2":"Cl -1.18 .18, O 1.24 .27, S 0 0, O 0 -1.34, Cl -.2 1",
+  "ClO2":"O 1.11 .86, Cl 0 0, O -1.11 .86",
+  "Cl2O":"Cl 1.11 .86, O 0 0, Cl -1.11 .86",
+  "Cl2O7":"O -2.5 -.7, O 2.5 -.7, O -1.5 -1.35, O 1.5 -1.35, Cl -1.3 0, Cl 1.3 0, O 0 .75, O -1.75 1.15, O 1.75 1.15",
+  "HClO":"O 0 0, Cl 1.11 .86, H -.83 .64",
+  "HClO2":"O -1.11 .86, Cl 0 0, O 1.11 .86, H -.91 1.87",
+  "HClO3":"O 1.23 .51, O -1.23 .51, Cl 0 0, O 0 .63, H .86 .82",
+  "HClO4":"H -.8 .97, O -1.04 .15, O 1.22 .27, Cl 0 0, O 0 -1.32, O -.18 .88",
+  "ClF3":"F -1.06 -.28, F 0 1.26, Cl 0 0, F 0 -1.26",
+  "ClF5":"F -.5 -.43, F 1.25 -.17, F 0 1.26, Cl 0 0, F -1.25 .17, F .5 .43",
+  "BrF3":"F -1.11 -.3, F 0 1.33, Br 0 0, F 0 -1.33",
+  "BrF5":"F -.53 -.45, F 1.31 -.18, F 0 1.33, Br 0 0, F -1.31 .18, F .53 .45",
+  "IF5":"F -.57 -.48, F 1.41 -.2, F 0 1.43, I 0 0, F -1.41 .2, F .57 .48",
+  "XeF2":"F 0 1.41, Xe 0 0, F 0 -1.41",
+  "XeF4":"F -.56 -.48, F 1.4 -.19, Xe 0 0, F -1.4 .19, F .56 .48",
+  "XeF6":"F -.56 -.48, F 1.4 -.19, F 0 1.41, Xe 0 0, F -.19 -1.49, F -1.4 .19, F .56 .48",
+  "XeO3":"O 1.37 .57, O -1.37 .57, Xe 0 0, O 0 .7",
+  "XeO4":"O -1.16 .17, O 1.37 .3, Xe 0 0, O 0 -1.47, O -.2 .98",
+  "XeOF4":"F -.56 -.48, O 0 1.47, F 1.4 -.19, Xe 0 0, F -1.4 .19, F .56 .48",
+  "XeO2F2":"O -1.23 -.33, F 0 1.41, Xe 0 0, F 0 -1.41, O -.22 .53",
+  "BF3":"F 0 -1.25, F -1.1 .65, F 1.1 .65, B 0 0",
+  "BCl3":"Cl 0 -1.41, B 0 0, Cl 1.23 .7, Cl -1.23 .7",
+  "H3BO3":"O 0 -1.25, B 0 0, O 1.08 .62, O -1.08 .62, H -.92 -1.71, H 1.94 .05, H -1.02 1.65",
+  "NH3BF3":"F -1.15 -1.05, H 1.15 -.95, B -.7 0, N .6 0, F -1.75 .5, H 1.45 .45, F -.5 1.1, H .65 .85",
+  "Al2Cl6":"Cl -2.6 -1.05, Cl 2.6 -1.05, Cl 0 -1.2, Al -1.35 0, Al 1.35 0, Cl 0 1.2, Cl -2.6 1.05, Cl 2.6 1.05",
+  "CH4":"H 0 -1.1, H -1 .4, H 1 .4, C 0 0, H .1 .65",
+  "C2H6":"H -1.4 -.8, H -1.4 .8, H 1.4 -.8, H 1.4 .8, C -.7 0, C .7 0, H -1.1 .1, H 1.1 .1",
+  "C2H4":"H -1.3 -.8, H -1.3 .8, H 1.3 -.8, H 1.3 .8, C -.65 0, C .65 0",
+  "C2H2":"H -1.6 0, H 1.6 0, C -.6 0, C .6 0",
+  "C6H6":"H 0 -2.3, H 0 2.3, H -2 -1.15, H 2 -1.15, H -2 1.15, H 2 1.15, C 0 -1.35, C -1.17 -.68, C 1.17 -.68, C -1.17 .68, C 1.17 .68, C 0 1.35",
+  "C10H8":"H -1.17 -2.3, H 1.17 -2.3, H -1.17 2.3, H 1.17 2.3, H -3.2 -1.2, H 3.2 -1.2, H -3.2 1.2, H 3.2 1.2, C -1.17 -1.35, C 1.17 -1.35, C -2.34 -.68, C 2.34 -.68, C 0 -.68, C -2.34 .68, C 2.34 .68, C 0 .68, C -1.17 1.35, C 1.17 1.35",
+  "CH3OH":"H -1.3 -.8, H -1.3 .8, H 1.4 .6, C -.6 0, O .7 0, H -1 .15",
+  "C2H5OH":"H -2 -.5, H -1.5 1.1, H -.3 -1.3, H .4 -1.3, H 2 .7, C -1.2 .2, C 0 -.4, O 1.25 .1, H -1.6 .4",
+  "(CH3)2O":"H 1.01 .67, H 1.01 -1.05, H -1.25 .78, C 1.1 -.05, H -1.25 -.94, H 2.08 .06, C -1.08 .07, O .17 .2, H -1.8 .26",
+  "CH2O":"O 0 -1.15, H -.95 .6, H .95 .6, C 0 0",
+  "CH3CHO":"H -1.14 .37, O 1.46 .85, C .82 -.1, H 1.3 -1.05, C -.62 .05, H -1.04 -.91, H -.77 .79",
+  "CH3COCH3":"H 1.62 -.19, H -1.98 0, O 0 1.69, C 1.25 -.22, C 0 .54, H 1.1 -1.25, C -1.25 -.09, H 1.98 .23, H -1.1 -1.13, H -1.62 .41",
+  "HCOOH":"O .71 1.1, C .46 -.08, H 1.25 -.82, H -1.58 .24, O -.83 -.44",
+  "CH3COOH":"H -1.7 -.7, H -1.6 .9, H 2.1 .5, O 1 -1.1, O 1.3 .8, C -.9 0, C .5 0, H -1.4 .15",
+  "(COOH)2":"O .8 1.42, H 2.61 -.3, O 1.71 -.62, C .65 .24, C -.65 -.24, O -1.71 .62, H -2.61 .3, O -.8 -1.42",
+  "CH3NH2":"H -1.4 -.8, H -1.4 .8, H 1.4 -.6, C -.65 0, N .7 0, H 1.2 .6, H -1.1 .15",
+  "C5H5N":"H 0 -2.3, H -2 -1.15, H 2 -1.15, H -2 1.15, H 2 1.15, C 0 -1.35, C -1.17 -.68, C 1.17 -.68, C -1.17 .68, C 1.17 .68, N 0 1.35",
+  "CO(NH2)2":"O 0 -1.2, H -2 .3, H 2 .3, H -1.1 1.6, H 1.1 1.6, N -1.15 .7, N 1.15 .7, C 0 0",
+  "C6H5OH":"H .44 2.23, O 2.34 .46, H 3.02 -.26, C .13 1.26, C 1.04 .23, H -1.88 1.84, C -1.18 1.05, C .63 -1.01, H 1.32 -1.81, C -1.58 -.2, C -.68 -1.23, H -2.6 -.37, H -1 -2.19",
+  "CH3CN":"H -1.06 -.1, N 2.08 -.11, C .95 -.05, C -.48 .02, H -.72 1.01, H -.76 -.78",
+  "CH3NO2":"H -1.12 -.21, O 1.28 1.02, N .77 .04, O 1.45 -1.09, C -.61 .01, H -.94 .96, H -.85 -.73",
+  "C6H12O6":"O -2.5 .1, H -3 .7, O -1.2 2, H -1.9 2.3, O 1.2 2, H 1.9 2.3, O 2.6 .7, H 3.1 .2, C -.9 -2, H -1.5 -2.4, O .3 -2.5, H .9 -2.7, H -1.8 -1.3, H 1.9 -.9, C -.7 -.9, O .7 -.9, C -1.4 .1, C 1.4 .1, C -.7 1, C .7 1, H 0 .4, H -1 .6, H 1 .5",
+};
+
+/* ATOMOK: sugár és szín */
+const ATOMOK = {
+  H:[.62,"#f4f4f4"], C:[.95,"#45454f"], N:[.9,"#3f6df0"], O:[.88,"#e2382c"], F:[.8,"#a6e36b"],
+  Cl:[1.12,"#2fae4c"], Br:[1.22,"#9a3b1d"], I:[1.38,"#7b3fb8"], S:[1.15,"#f5c211"],
+  P:[1.15,"#f0801f"], B:[.9,"#f0a59c"], Si:[1.2,"#c4a274"],
+  Al:[1.2,"#b3b9c4"], Sn:[1.35,"#7f8f99"], Xe:[1.35,"#3fa9b5"],
+};
+
+/* Az alakok neve, kötésszöge és példája az elméleti ábrákhoz */
+const ALAKOK = [
+  ["AX2","lineáris","180°","CO2"], ["AX3","síkháromszög","120°","BF3"], ["AX2E","V-alak","< 120°","SO2"],
+  ["AX4","tetraéder","109,5°","CH4"], ["AX3E","háromszög alapú piramis","< 109,5°","NH3"], ["AX2E2","V-alak","< 109,5°","H2O"],
+  ["AX5","trigonális bipiramis","90° és 120°","PF5"], ["AX4E","mérleghinta","< 90° és < 120°","SF4"],
+  ["AX3E2","megtört T-alak","< 90°","ClF3"], ["AX2E3","lineáris","180°","XeF2"],
+  ["AX6","oktaéder","90°","SF6"], ["AX5E","esernyő","< 90°","IF5"], ["AX4E2","síknégyzet","90°","XeF4"],
+];
+
+/* Ismert kötésszögek: a kötésszög-magyarázatban és az adatlapon jelennek meg */
+const MERT_SZOG = {
+  H2O:"104,5°", H2S:"92°", NH3:"107°", NF3:"102°", PH3:"kb. 93°", PCl3:"kb. 100°", CH4:"109,5°",
+  BF3:"120°", BCl3:"120°", SO3:"120°", O3:"kb. 117°", SO2:"kb. 119°", NO2:"134°", Cl2O:"111°", ClO2:"kb. 117°",
+  SCl2:"kb. 103°", XeO3:"kb. 103°", SF4:"kb. 87° és 102°", ClF3:"kb. 87°", IF5:"kb. 82°",
+  SF6:"90°", XeF4:"90°", XeF2:"180°", CO2:"180°", C6H6:"120°", S8:"kb. 108°",
+};
+
+const SOK_CSOPORT = 8;    // ennél több csoportból körönként csak néhányat tesz ki,
+const KITETT = 7;         // mégpedig ennyit
+
+/* DISZTRAKTOROK: hány félrevezető, üresen maradó csoport legyen egy körben?
+   Két csoportnál nem lehet, mert akkor minden molekula ugyanoda kerülne. */
+const felrevezeto = csoportszam => csoportszam < 3 ? 0 : csoportszam < 6 ? 1 : veletlen([1, 2]);
+
+/* =============================================================
+   2. A JÁTÉK MŰKÖDÉSE
+   ============================================================= */
+const $ = id => document.getElementById(id);
+const tiszta = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+/* Képletekben alsó index: H2O, AX4E2, (CH3)2O */
+const index = s => tiszta(s).replace(/\b(?=[A-Z(])[A-Za-z0-9()]+/g, szo =>
+  /[a-záéíóöőúüű]{3}/.test(szo) ? szo : szo.replace(/([A-Za-z)])(\d+)/g, "$1<sub>$2</sub>"));
+
+/* A szöveges táblázatból molekulák listája lesz */
+const sorok = MOLEKULAK.trim().split("\n").map(s => s.split("|").map(x => x.trim()));
+const fejlec = sorok.shift();
+const molekulak = sorok.map(s => Object.fromEntries(fejlec.map((nev, i) => [nev, s[i] ?? "-"])));
+const keres = keplet => molekulak.find(m => m.képlet === keplet);
+
+/* Melyik csoportba tartozik a molekula? (Számoknál a tartományt is érti.) */
+function csoportja(m, sz) {
+  const ertek = m[sz.oszlop];
+  return sz.csoportok.find(cs => {
+    if (cs === ertek) return true;
+    if (ertek === "-") return false;
+    const tol = cs.match(/^(\d+)–(\d+)$/), felett = cs.match(/^(\d+) vagy több$/);
+    return tol ? +ertek >= +tol[1] && +ertek <= +tol[2] : felett ? +ertek >= +felett[1] : false;
+  });
+}
+
+/* A játék pillanatnyi állapota */
+let all = {v:3, szempont:0, szint:"verseny", rajz:false, mod:"gyakorlas", darab:12,
+  hely:{},          // melyik molekula melyik csoportban van (null = még a tálcán)
+  sor:[],           // a tálca sorrendje
+  csoportok:[],     // a kitett dobozok
+  hibazott:[],      // amit ebben a körben elrontottál
+  valasz:null,      // az utolsó válasz a magyarázathoz
+  valasztott:null, kesz:false, kezdet:null, ido:null};
+
+const szempont = () => SZEMPONTOK[all.szempont];
+const helyes = k => csoportja(keres(k), szempont());
+/* A választott szinten játszó molekulák, és az ott előforduló csoportok */
+const jatszok = () => molekulak.filter(m => (all.szint === "verseny" || m.szint === "bevezető") && csoportja(m, szempont()));
+const lehetseges = () => szempont().csoportok.filter(cs => jatszok().some(m => csoportja(m, szempont()) === cs));
+const talcan = () => all.sor.filter(k => all.hely[k] === null);
+
+/* A böngésző megjegyzi, mit rontottál el. Kétszer kell elsőre eltalálni, hogy lekerüljön. */
+let naplo = {};
+try { naplo = JSON.parse(localStorage.getItem("molekulak-hibak")) || {}; } catch {}
+const kulcs = k => szempont().oszlop + ":" + k;
+function naploz(k, jo) {
+  if (!jo) naplo[kulcs(k)] = 2;
+  else if (naplo[kulcs(k)] && !--naplo[kulcs(k)]) delete naplo[kulcs(k)];
+  try { localStorage.setItem("molekulak-hibak", JSON.stringify(naplo)); } catch {}
+}
+
+const veletlen = l => l[Math.floor(Math.random() * l.length)];
+function kever(lista) {
+  const l = [...lista];
+  for (let i = l.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [l[i], l[j]] = [l[j], l[i]];
+  }
+  return l;
+}
+
+/* Új kör. Ha kapsz egy listát, csak azokkal a molekulákkal indul. */
+function ujKor(lista) {
+  const sz = szempont();
+  const jok = kever(jatszok()), csoportok = lehetseges();
+  all.valasz = null;
+  if (!lista && all.mod === "hibaim") {
+    lista = jok.filter(m => naplo[kulcs(m.képlet)]).slice(0, all.darab).map(m => m.képlet);
+    if (!lista.length) { lista = null; all.valasz = {szoveg:"Ennél a szempontnál nincs feljegyzett hibád, ezért vegyes kört kapsz."}; }
+  }
+  const sok = csoportok.length > SOK_CSOPORT;
+  let kor;
+  if (lista) {
+    kor = lista.map(keres);
+    const kell = new Set(kor.map(m => csoportja(m, sz)));
+    const igazi = kell.size;
+    if (sok) for (const cs of kever(csoportok)) if (kell.size < Math.max(KITETT, igazi + 1)) kell.add(cs);
+    all.csoportok = csoportok.filter(cs => !sok || kell.has(cs));
+  } else {
+    /* Kisorsolja a kitett csoportokat és köztük a félrevezetőket.
+       Ha így túl kevés molekula jutna a körbe, újra sorsol. */
+    let kupacok = [], legtobb = -1;
+    for (let i = 0; i < 40 && legtobb < all.darab; i++) {
+      const kitett = kever(csoportok).slice(0, sok ? KITETT : csoportok.length);
+      const valodi = kitett.slice(felrevezeto(kitett.length));      // az elejük a félrevezető
+      const k = valodi.map(cs => jok.filter(m => csoportja(m, sz) === cs)), db = k.flat().length;
+      if (db > legtobb) { legtobb = db; kupacok = k; all.csoportok = csoportok.filter(cs => kitett.includes(cs)); }
+    }
+    /* Csoportonként külön kupac, és mindig véletlen kupacból húzunk,
+       így a ritka típusok is gyakran előkerülnek. */
+    kor = kupacok.map(k => k.pop()).slice(0, all.darab);
+    while (kor.length < all.darab && kupacok.some(k => k.length)) kor.push(veletlen(kupacok.filter(k => k.length)).pop());
+  }
+  all.sor = kever(kor.map(m => m.képlet));
+  all.hely = Object.fromEntries(all.sor.map(k => [k, null]));
+  all.valasztott = all.sor[0] ?? null;
+  all.hibazott = []; all.kesz = false; all.kezdet = null; all.ido = null;
+  rajzol();
+}
+
+/* Egy molekula áthelyezése (hova = csoport neve, vagy null a tálcához) */
+function tesz(k, hova) {
+  if (all.kesz || !k) return;
+  const gyakorol = all.mod !== "verseny";
+  if (gyakorol && (hova === null || all.hely[k] !== null)) return;
+  all.kezdet ??= Date.now();
+  const elotte = talcan(), kovetkezo = elotte[elotte.indexOf(k) + 1];
+  if (gyakorol) {
+    const jo = hova === helyes(k);
+    if (!all.hibazott.includes(k)) naploz(k, jo);
+    if (jo) all.hely[k] = hova;
+    else {                       // rossz válasz: a sor végére kerül, később újra jön
+      if (!all.hibazott.includes(k)) all.hibazott.push(k);
+      all.sor = [...all.sor.filter(x => x !== k), k];
+    }
+    all.valasz = {k, hova, jo};
+  } else all.hely[k] = hova;
+  const most = talcan();
+  if (hova === null) all.valasztott = k;
+  else if (all.valasztott === k || !most.includes(all.valasztott)) all.valasztott = most.includes(kovetkezo) ? kovetkezo : most[0] ?? null;
+  if (gyakorol && !most.length) lezar();
+  rajzol();
+}
+
+function lezar() {
+  all.kesz = true;
+  all.ido = Math.round((Date.now() - all.kezdet) / 1000);
+}
+
+/* Verseny mód: egyszerre értékel mindent */
+function ellenoriz() {
+  lezar();
+  all.hibazott = all.sor.filter(k => all.hely[k] !== helyes(k));
+  for (const k of all.sor) naploz(k, !all.hibazott.includes(k));
+  rajzol();
+  $("eredmeny").scrollIntoView({block:"nearest"});
+}
+
+/* A most elrontott molekulákkal indít gyakorló kört */
+function javit() {
+  const l = all.hibazott;
+  all.mod = "gyakorlas";
+  ujKor(l);
+  scrollTo(0, 0);
+}
+
+/* ---------- Magyarázat: a táblázat adataiból rakja össze ---------- */
+function miert(k) {
+  const m = keres(k), o = szempont().oszlop, r = [];
+  const x = m.vsepr.match(/^AX(\d)(E?)(\d?)$/);
+  if (x && ["polaritás","alak","vsepr","kötésszög"].includes(o)) {
+    const e = x[2] ? +(x[3] || 1) : 0;
+    r.push(`A központi ${m.központ} körül ${x[1]} kapcsolódó atom és ${e || "nulla"} nemkötő pár van: ${m.vsepr}${m.alak === "-" ? "" : ", " + m.alak}.`);
+  }
+  if (o === "kötésszög" && MERT_SZOG[k]) r.push(`Tényleges kötésszöge: ${MERT_SZOG[k]}.`);
+  if (["szigma","pi","nemkötő"].includes(o))
+    r.push(`${m.szigma} σ-kötés, ${m.pi} π-kötés, ${m.nemkötő} nemkötő elektronpár.`);
+  if (o === "datív" && m.datív === "nincs") r.push("Minden kötésbe mindkét atom ad elektront.");
+  if (["halmazállapot","víz"].includes(o) && m.kölcsönhatás !== "-") r.push(`Legerősebb másodrendű kölcsönhatása: ${m.kölcsönhatás}.`);
+  if (o === "kölcsönhatás" && m.polaritás !== "-") r.push(`A molekula ${m.polaritás === "dipólus" ? "dipólus" : "apoláris"}.`);
+  if (m.megjegyzés !== "-") r.push(m.megjegyzés);
+  return index(r.join(" "));
+}
+
+/* ---------- Kalottmodell a RAJZOK adataiból ---------- */
+function kep(k) {
+  if (!RAJZOK[k]) return "";
+  const atomok = RAJZOK[k].split(",").map(a => {
+    const [jel, x, y] = a.trim().split(/\s+/);
+    return {jel, x:+x, y:+y, r:ATOMOK[jel][0]};
+  });
+  const min = t => Math.min(...atomok.map(a => a[t] - a.r)), max = t => Math.max(...atomok.map(a => a[t] + a.r));
+  const sz = Math.max(4.4, max("x") - min("x") + .2), m = Math.max(3.6, max("y") - min("y") + .2);
+  return `<svg viewBox="${(min("x") + max("x") - sz) / 2} ${(min("y") + max("y") - m) / 2} ${sz} ${m}" aria-hidden="true">` + atomok.map(a =>
+    `<circle cx="${a.x}" cy="${a.y}" r="${a.r}" fill="url(#atom-${a.jel})" stroke="#0006" stroke-width=".05"/>`).join("") + "</svg>";
+}
+
+/* ---------- Ábra: a térbeli irányokat síkba vetíti ---------- */
+const fok = Math.PI / 180, kor3 = [0, 120, 240].map(f => [Math.cos(f * fok), 0, Math.sin(f * fok)]);
+const IRANYOK = {
+  2:[[1,0,0],[-1,0,0]], 3:[[0,1,0],[.87,-.5,0],[-.87,-.5,0]],
+  4:[[0,1,0],[.94,-.33,0],[-.47,-.33,.82],[-.47,-.33,-.82]],
+  5:[...kor3,[0,1,0],[0,-1,0]], 6:[[0,1,0],[0,-1,0],[1,0,0],[0,0,1],[-1,0,0],[0,0,-1]],
+};
+function abra(tipus, kozep) {
+  const x = tipus.match(/^AX(\d)(E?)(\d?)$/);
+  if (!x) return "";
+  const e = x[2] ? +(x[3] || 1) : 0, irany = IRANYOK[+x[1] + e];
+  if (!irany) return "";
+  const a = irany.length === 3 || irany.length === 2 ? 0 : 28 * fok, b = irany.length < 4 ? 0 : 18 * fok;
+  const pontok = irany.map(([x, y, z], i) => {
+    const X = x * Math.cos(a) + z * Math.sin(a), Z = -x * Math.sin(a) + z * Math.cos(a);
+    return {par:i < e, x:X * 1.5, y:-(y * Math.cos(b) - Z * Math.sin(b)) * 1.5, z:y * Math.sin(b) + Z * Math.cos(b)};
+  }).sort((p, q) => p.z - q.z);
+  const rajz = p => p.par
+    ? `<ellipse class="par" rx=".55" ry=".27" transform="translate(${p.x * .55} ${p.y * .55}) rotate(${Math.atan2(p.y, p.x) / fok})"/>`
+    : `<line class="vonal" x1="0" y1="0" x2="${p.x}" y2="${p.y}"/><circle class="lig" cx="${p.x}" cy="${p.y}" r="${.29 + p.z * .05}"/>`;
+  return `<svg viewBox="-2 -2 4 4" role="img" aria-label="${tiszta(tipus)} térbeli vázlata">${pontok.filter(p => p.z < 0).map(rajz).join("")}<circle class="kozp" r=".42"/>` +
+    pontok.filter(p => p.z >= 0).map(rajz).join("") +
+    (kozep ? `<circle class="kozp" r=".3" style="stroke:none"/><text text-anchor="middle" y=".15" font-size=".42" font-weight="700" fill="#1d1a12">${tiszta(kozep)}</text>` : "") + "</svg>";
+}
+
+/* Adatlap: minden, amit a táblázat tud egy molekuláról */
+function adatlap(k) {
+  const m = keres(k), nev = {alak:"téralkat", vsepr:"VSEPR-típus", víz:"vízben", szigma:"σ-kötések", pi:"π-kötések", datív:"datív kötés", nemkötő:"nemkötő párok", színszag:"szín, szag", központ:"központi atom"};
+  $("adatok").innerHTML = `<h2>${index(k)}</h2><p>${tiszta(m.név)}</p><div class="abrak">${kep(k)}${abra(m.vsepr, m.központ)}</div><dl>` +
+    fejlec.slice(2, -1).filter(f => f !== "szint" && m[f] !== "-").map(f => `<dt>${nev[f] || f}</dt><dd>${index(m[f])}${f === "kötésszög" && MERT_SZOG[k] && MERT_SZOG[k] !== m[f] ? ` (tényleges: ${MERT_SZOG[k]})` : ""}</dd>`).join("") +
+    `</dl>${m.megjegyzés === "-" ? "" : `<p>${index(m.megjegyzés)}</p>`}<br>`;
+  $("adatlap").showModal();
+}
+
+/* ---------- Kirajzolás: az állapotból mindig újraépíti az oldalt ---------- */
+const ertekelt = k => all.kesz || (all.mod !== "verseny" && all.hely[k] !== null);
+function kartya(k) {
+  const jo = all.hely[k] === helyes(k) && !(all.kesz && all.mod !== "verseny" && all.hibazott.includes(k));
+  const osztaly = ertekelt(k) ? (all.hely[k] === helyes(k) ? "jo" : "rossz") : k === all.valasztott ? "valasztott" : "";
+  const jel = !all.kesz ? "" : jo ? "<em>✓ elsőre</em>" : all.hely[k] === helyes(k) ? "<em>javítva</em>" : `<em>✗ ${index(helyes(k))}</em>`;
+  return `<button class="mol ${osztaly}" data-k="${tiszta(k)}">${all.rajz ? kep(k) : ""}<b${k.length > 6 ? ' class="hosszu"' : ""}>${index(k)}</b><span>${tiszta(keres(k).név)}</span>${jel}</button>`;
+}
+
+/* A kör végén megmutatja, melyik csoport volt félrevezető, és mi tartozna oda */
+function csapda(cs) {
+  if (!all.kesz || all.sor.some(k => helyes(k) === cs)) return "";
+  const pelda = kever(jatszok().filter(m => csoportja(m, szempont()) === cs)).slice(0, 3).map(m => index(m.képlet));
+  return `<p class="csapda"><b>Félrevezető csoport.</b> Most egyik sem való ide. Ide tartozna például: ${pelda.join(", ")}.</p>`;
+}
+
+function rajzol() {
+  const sz = szempont(), van = talcan(), n = all.sor.length, verseny = all.mod === "verseny", v = all.valasz;
+  $("szempont").value = all.szempont; $("szint").value = all.szint; $("rajz").checked = all.rajz; $("mod").value = all.mod; $("darab").value = all.darab;
+  $("ureslehet").hidden = lehetseges().length < 3;
+  const gorg = $("talca").scrollLeft;
+  $("talca").innerHTML = van.map(kartya).join("") ||
+    `<p class="ures">${all.kesz ? "Kész, lent látod az eredményt." : "Mind a helyén van. Jöhet az ellenőrzés!"}</p>`;
+  $("talca").scrollLeft = gorg;
+  $("valasz").innerHTML = verseny ? (all.kesz ? "" : "Verseny mód: a végén derül ki, mi volt jó. Addig bármit áttehetsz.")
+    : v?.k ? `<b>${v.jo ? "✓ Jó" : "✗ Nem jó"}: ${index(v.k)} → ${index(helyes(v.k))}.</b> ${miert(v.k)}`
+    : tiszta(v?.szoveg ?? "Gyakorlás: minden válasz után megkapod a magyarázatot. Amit elrontasz, a sor végén újra jön.");
+  $("csoportok").innerHTML = all.csoportok.map((cs, i) =>
+    `<div class="csoport" data-cs="${i}"><button data-cim="1">${index(cs)}</button><div>${all.sor.filter(k => all.hely[k] === cs).map(kartya).join("")}</div>${csapda(cs)}</div>`).join("");
+  $("ellenoriz").hidden = all.kesz || !verseny;
+  $("ellenoriz").disabled = van.length > 0;
+  $("javit").hidden = !all.kesz || !all.hibazott.length;
+  $("allas").textContent = all.kesz ? "" : `${n - van.length} / ${n} ${verseny ? "besorolva" : "kész"}`;
+  $("eredmeny").innerHTML = !all.kesz ? "" :
+    `<strong>${n - all.hibazott.length} / ${n} elsőre jó</strong>
+     <p>Idő: ${Math.floor(all.ido / 60)} perc ${all.ido % 60} másodperc. Bármelyik molekulára koppintva megnyílik az adatlapja.</p>` +
+    (all.hibazott.length ? `<ul>${all.hibazott.map(k => `<li><b>${index(k)}: ${index(helyes(k))}.</b> ${miert(k)}</li>`).join("")}</ul>` : "");
+  $("pontok").innerHTML = sz.elmelet.map(p => `<li>${index(p)}</li>`).join("");
+  $("alakok").innerHTML = sz.abra ? ALAKOK.map(([t, nev, szog, pelda]) =>
+    `<div>${abra(t)}<b>${index(t)}</b><p>${nev}</p><small>${tiszta(szog)}, például ${index(pelda)}</small></div>`).join("") : "";
+  const kij = $("talca").querySelector(".valasztott");
+  if (kij) {
+    const t = $("talca"), a = kij.getBoundingClientRect(), b = t.getBoundingClientRect();
+    if (a.left < b.left || a.right > b.right) t.scrollLeft += a.left - b.left;
+  }
+}
+
+/* ---------- Kattintás, húzás, billentyűk ---------- */
+let huzas = null, huztunk = false;
+document.addEventListener("click", e => {
+  if (huztunk) { huztunk = false; return; }
+  const m = e.target.closest(".mol"), cs = e.target.closest(".csoport"), k = m?.dataset.k;
+  if (m && ertekelt(k)) adatlap(k);
+  else if (all.kesz) return;
+  else if (m && all.hely[k] === null) { all.valasztott = k; rajzol(); }
+  else if (m) tesz(k, null);
+  else if (cs) tesz(all.valasztott, all.csoportok[cs.dataset.cs]);
+});
+document.addEventListener("pointerdown", e => {
+  huztunk = false;
+  const m = e.target.closest(".mol");
+  if (!m || e.button || ertekelt(m.dataset.k)) return;
+  if (e.pointerType === "touch" && getComputedStyle(m).touchAction !== "none") return;
+  huzas = {k:m.dataset.k, elem:m, x:e.clientX, y:e.clientY, masolat:null};
+});
+const alatta = e => document.elementFromPoint(e.clientX, e.clientY);
+document.addEventListener("pointermove", e => {
+  if (!huzas) return;
+  if (!huzas.masolat) {
+    if (Math.hypot(e.clientX - huzas.x, e.clientY - huzas.y) < 7) return;
+    huzas.masolat = huzas.elem.cloneNode(true);
+    huzas.masolat.classList.add("repul");
+    huzas.masolat.style.width = huzas.elem.offsetWidth + "px";
+    document.body.append(huzas.masolat);
+    huzas.elem.style.opacity = .3;
+  }
+  huzas.masolat.style.left = e.clientX - huzas.elem.offsetWidth / 2 + "px";
+  huzas.masolat.style.top = e.clientY - 40 + "px";
+  const cel = alatta(e)?.closest(".csoport");
+  document.querySelectorAll(".csoport").forEach(c => c.classList.toggle("folotte", c === cel));
+});
+function elenged(e) {
+  const h = huzas; huzas = null;
+  if (!h?.masolat) return;
+  h.masolat.remove();
+  huztunk = true; setTimeout(() => huztunk = false, 0);
+  const cel = e.type === "pointerup" && alatta(e), cs = cel && cel.closest(".csoport");
+  if (cs) tesz(h.k, all.csoportok[cs.dataset.cs]);
+  else if (cel && cel.closest(".felso")) tesz(h.k, null);
+  rajzol();
+}
+document.addEventListener("pointerup", elenged);
+document.addEventListener("pointercancel", elenged);
+document.addEventListener("keydown", e => {
+  if (e.target.matches("select") || e.ctrlKey || e.metaKey || e.altKey || $("adatlap").open) return;
+  const cs = all.csoportok[e.key - 1];
+  if (cs) tesz(all.valasztott, cs);
+});
+function beallit() {
+  all.rajz = $("rajz").checked;
+  all.szempont = +$("szempont").value; all.szint = $("szint").value; all.mod = $("mod").value; all.darab = +$("darab").value;
+  megjegyez();
+  ujKor();
+}
+function megjegyez() {
+  try { localStorage.setItem("molekulak-2", JSON.stringify([szempont().oszlop, all.mod, all.darab, all.szint, all.rajz])); } catch {}
+}
+/* A jelölőnégyzet csak a rajzokat kapcsolja, a kör megy tovább */
+$("rajz").onchange = e => { all.rajz = e.target.checked; megjegyez(); rajzol(); };
+$("szint").onchange = $("szempont").onchange = $("mod").onchange = $("darab").onchange = beallit;
+$("uj").onclick = () => ujKor();
+$("ellenoriz").onclick = ellenoriz;
+$("javit").onclick = javit;
+$("bezar").onclick = () => $("adatlap").close();
+
+/* ---------- Indulás ---------- */
+/* Elírás-ellenőrzés: szól, ha a táblázatban olyan szó van, amihez nincs csoport */
+const hibak = [];
+sorok.forEach((s, i) => { if (s.length !== fejlec.length) hibak.push(`A(z) ${i + 1}. molekula (${s[0]}) sorában ${s.length} oszlop van ${fejlec.length} helyett.`); });
+for (const sz of SZEMPONTOK) for (const m of molekulak)
+  if (m[sz.oszlop] !== "-" && !csoportja(m, sz)) hibak.push(`${m.képlet}: a(z) „${m[sz.oszlop]}” nem szerepel a(z) „${sz.cim}” csoportjai között.`);
+$("hiba").textContent = hibak.slice(0, 3).join(" ");
+$("szinek").innerHTML = Object.entries(ATOMOK).map(([jel, [, szin]]) =>
+  `<radialGradient id="atom-${jel}" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="color-mix(in srgb,${szin} 55%,white)"/><stop offset=".45" stop-color="${szin}"/><stop offset="1" stop-color="color-mix(in srgb,${szin} 65%,black)"/></radialGradient>`).join("");
+$("szempont").innerHTML = SZEMPONTOK.map((s, i) => `<option value="${i}">${tiszta(s.cim)}</option>`).join("");
+
+/* A korábbi változat a szempont sorszámát mentette el, ebben a sorrendben */
+const REGI = ["polaritás","alak","vsepr","kölcsönhatás","víz","szigma","pi","datív","nemkötő","halmazállapot","színszag"];
+function indul(mentett) {
+  const a = mentett?.all;
+  if (a?.v === 3) {   // a kör folytatásához név szerint keresi meg a szempontot
+    a.szempont = SZEMPONTOK.findIndex(sz => sz.oszlop === (mentett.oszlop ?? REGI[a.szempont]));
+  }
+  if (a?.v === 3 && SZEMPONTOK[a.szempont] && a.sor.every(keres) && a.csoportok.every(c => SZEMPONTOK[a.szempont].csoportok.includes(c))) { all = {rajz:false, ...a}; rajzol(); return; }
+  try {
+    const [s, mod, d, szint, rajz] = JSON.parse(localStorage.getItem("molekulak-2"));
+    all.rajz = rajz === true;
+    if (szint === "bevezető") all.szint = szint;
+    const hol = SZEMPONTOK.findIndex(sz => sz.oszlop === (REGI[s] ?? s));   // korábban sorszámot mentett
+    if (hol >= 0) all.szempont = hol;
+    if (["gyakorlas", "hibaim", "verseny"].includes(mod)) all.mod = mod;
+    if ([8, 12, 16, 24].includes(d)) all.darab = d;
+  } catch {}
+  ujKor();
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({all, oszlop:szempont().oszlop}));
+if (hot?.ready) hot.ready(indul); else indul(hot?.data);
+}
+</script>
+</body>
+</html>
