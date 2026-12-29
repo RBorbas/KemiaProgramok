@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Oxidok</title>
+<meta name="claude:search" content="Magyar nyelvű kémiai gyakorlóprogram az oxidokról, közép- és versenyszinten. A játékos oxidokat csoportosít, megkeresi az anhidridhez tartozó savat vagy bázist (és fordítva) kártyával vagy begépelve, kirakja az oxidok összefoglaló táblázatát, és tesztet tölt ki tippekkel. Gyakorló és verseny mód, elmélet, adatlapok. Vasoxidvörös fejléc. Chemistry oxide sorting quiz.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;700&display=swap">
+
+<!-- ============================================================
+     A PROGRAM HÁROM RÉSZBŐL ÁLL
+       1. <style>  : hogyan néz ki (színek, méretek)
+       2. <body>   : mi van az oldalon (címek, gombok)
+       3. <script> : mit csinál (adatok és játékszabály)
+     Az ADATOK a <script> elején vannak: OXIDOK és KERDESEK.
+     ============================================================ -->
+
+<style>
+/* SZÍNEK: az első érték a világos, a második a sötét téma színe */
+:root{color-scheme:light dark;
+  --mezo:light-dark(#8f2f1a,#4a170c);
+  --mezoszoveg:#fff6f0;
+  --lap:light-dark(#ffffff,#171212);
+  --doboz:light-dark(#f4edea,#2a2120);
+  --kartya:light-dark(#ffffff,#3a2f2d);
+  --tinta:light-dark(#211512,#fbeee9);
+  --halvany:light-dark(#66534d,#cbb4ac);
+  --rossz:light-dark(#b3172c,#ff929d);
+  --jo:light-dark(#0c6b43,#7fdcae);
+  --gomb:light-dark(#211512,#ffd9c9);
+  --gombszoveg:light-dark(#ffffff,#211512);
+  --kijelolt:#ffc93c}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--lap);color:var(--tinta);font:16px/1.5 Lexend,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.sav{padding:22px max(16px,4vw)}
+.sav>*{max-width:1240px;margin-inline:auto}
+.felso{background:var(--mezo);color:var(--mezoszoveg)}
+h1{font-size:clamp(32px,4.5vw,46px);line-height:1.05;margin:0 auto 14px}
+h2{font-size:20px;line-height:1.3;margin:0}
+p{margin:0}
+sub{line-height:0}
+button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:10px}
+button,select{cursor:pointer}
+:focus-visible{outline:3px solid var(--kijelolt);outline-offset:2px}
+.lap :focus-visible{outline-color:var(--rossz)}
+.beallit{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+label{display:grid;gap:4px;font-size:14px;max-width:100%}
+select{border:0;background:var(--kartya);color:var(--tinta);padding:0 12px;font-size:16px;max-width:100%}
+.fo{border:0;background:var(--gomb);color:var(--gombszoveg);font-weight:600;padding:0 20px}
+.fo:disabled{opacity:.45;cursor:default}
+.mellek{border:2px solid currentColor;background:transparent;font-weight:600;padding:0 18px}
+.sorban{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#fulek{gap:8px;margin-bottom:16px}
+#fulek button{border:2px solid var(--mezoszoveg);background:transparent;font-weight:600;padding:0 16px}
+#fulek [aria-pressed=true]{background:var(--mezoszoveg);color:#7a2412}
+#utasitas{margin-block:18px 10px}
+#talca{display:flex;flex-wrap:wrap;gap:10px;min-height:112px}
+.ox{display:grid;justify-items:center;align-content:center;width:116px;padding:10px 6px;gap:2px;border:3px solid transparent;border-radius:14px;background:var(--kartya);color:var(--tinta);line-height:1.2;user-select:none;-webkit-user-select:none}
+.ox svg{width:58px;height:34px}
+.ox b{font-size:21px;font-weight:600;overflow-wrap:anywhere}
+.ox b.hosszu{font-size:16px}
+.ox span{font-size:13px;color:var(--halvany)}
+.ox.valasztott{border-color:var(--kijelolt);box-shadow:0 0 0 2px #211512}
+.ox.jo{border-color:var(--jo)}
+.ox.rossz{border-color:var(--rossz);border-style:dashed}
+.ox em{font-style:normal;font-size:13px;font-weight:600}
+.ox.jo em{color:var(--jo)}.ox.rossz em{color:var(--rossz)}
+.ures{align-self:center;font-weight:600;font-size:18px}
+#valasz{margin-top:14px;min-height:76px}
+#csoportok{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.csoport{background:var(--doboz);border-radius:16px;padding:10px;min-height:150px;cursor:pointer;border:3px solid transparent}
+.csoport.folotte{border-color:var(--rossz)}
+.csoport>button{display:block;width:100%;text-align:left;border:0;background:none;padding:4px 6px;font-weight:700;font-size:18px;line-height:1.25}
+.csoport>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.csoport .ox{flex:1 1 92px;max-width:132px;padding:6px 4px}.csoport .ox b{font-size:17px}.csoport .ox svg{width:44px;height:26px}
+.csapda{font-size:14px;line-height:1.4;padding:8px 6px 4px;color:var(--halvany)}
+.also{margin-top:18px}
+#eredmeny:not(:empty){margin-top:20px;display:grid;gap:8px}
+#eredmeny strong{font-size:28px;line-height:1.1}
+#eredmeny ul,#pontok{margin:0;padding-left:20px;display:grid;gap:8px;max-width:75ch}
+#hiba{color:var(--rossz);font-weight:600}
+#fulek small{display:block;font-size:12px;font-weight:400;line-height:1.2}
+#fulek button{padding-block:5px;line-height:1.25}
+/* táblázat kirakása */
+#szurok{gap:8px;margin-bottom:10px}
+#szurok button{border:2px solid var(--mezoszoveg);background:transparent;padding:0 14px}
+#szurok [aria-pressed=true]{background:var(--mezoszoveg);color:#7a2412;font-weight:600}
+.tablas #ragad{position:sticky;top:0;z-index:3;background:var(--mezo);padding-block:8px}
+.tablas.kesz #ragad{position:static}
+.tablas #talca{max-height:26vh;overflow-y:auto;min-height:52px;padding:4px;gap:8px;align-content:start}
+.tablas #valasz{margin-top:6px;min-height:0;font-size:15px}
+.lapka{border:3px solid transparent;border-radius:10px;background:var(--kartya);color:var(--tinta);padding:6px 12px;font-size:15px;line-height:1.25;text-align:left;user-select:none;-webkit-user-select:none}
+.lapka.valasztott{border-color:var(--kijelolt);box-shadow:0 0 0 2px #211512}
+.lapka.jo{border-color:var(--jo)}.lapka.rossz{border-color:var(--rossz);border-style:dashed}
+#tablazat{overflow-x:auto;color:var(--tinta);margin-top:8px}
+#racs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;min-width:820px;background:var(--tinta);border:3px solid var(--tinta);border-radius:14px;overflow:hidden}
+#racs>*{background:var(--kartya);padding:8px}
+#racs .fej{background:var(--mezo);color:var(--mezoszoveg);font-weight:700;font-size:19px;text-align:center}
+#racs .alfej{background:var(--doboz);font-weight:600;text-align:center}
+#racs .ketto{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:3px;background:var(--tinta);padding:0}
+#racs .ketto>*{padding:8px}#racs .ketto .cella{background:var(--kartya)}
+#racs .nincs{background:var(--doboz)}
+.cella{cursor:pointer;display:flex;flex-wrap:wrap;gap:6px;align-content:start;align-items:center;font-size:15px}
+.cella>span{font-weight:600}.cella .fel{flex-basis:100%}
+.cella.kozep{justify-content:center}
+.cella .lapka{max-width:100%;overflow-wrap:anywhere;background:var(--doboz)}
+.hely{border:2px dashed var(--halvany);border-radius:10px;min-height:40px;min-width:76px;flex:0 1 auto}
+.hely.kicsi{min-width:58px}
+.sor .hely,.hely.szeles{flex:1 1 100%}
+.cella.folotte{background:var(--doboz);outline:3px solid var(--rossz);outline-offset:-3px}
+/* teszt */
+#kerdes{display:grid;gap:14px;max-width:820px;margin-inline:0}
+#kerdes h2{font-size:clamp(21px,2.6vw,28px)}
+#valaszok{display:grid;gap:10px}
+#valaszok button{text-align:left;border:3px solid transparent;background:var(--doboz);padding:10px 16px;font-size:17px;min-height:54px}
+#valaszok [aria-pressed=true]{border-color:var(--tinta)}
+#valaszok .jo{border-color:var(--jo)}#valaszok .rossz{border-color:var(--rossz);border-style:dashed}
+#valaszok button:disabled{cursor:default}
+#pottyok{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+#pottyok button{width:44px;border:2px solid var(--mezoszoveg);background:transparent;padding:0}
+#pottyok .kitoltott{background:var(--mezoszoveg);color:#7a2412}
+#pottyok [aria-current]{outline:3px solid var(--kijelolt);outline-offset:1px}
+.tipp{background:light-dark(#fff0c2,#4a3a10);border-radius:12px;padding:10px 14px}
+.magyarazat{display:grid;gap:4px}
+.magyarazat b.jo{color:var(--jo)}.magyarazat b.rossz{color:var(--rossz)}
+#beiras{display:grid;gap:8px;max-width:420px}
+#keplet{border:3px solid var(--tinta);background:var(--kartya);padding:0 14px;font-size:22px;min-height:56px;width:100%}
+#keplet:disabled{opacity:1;-webkit-text-fill-color:currentColor}
+#keplet.jo{border-color:var(--jo)}#keplet.rossz{border-color:var(--rossz);border-style:dashed}
+#figyelem:empty{display:none}
+#elonezet{font-size:26px;font-weight:600;min-height:40px}
+/* elmélet, oxidtábla, adatlap */
+.elmelet{background:var(--doboz)}
+details+details{margin-top:8px}
+summary{font-weight:700;font-size:20px;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:10px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font-size:26px;width:20px}[open]>summary::before{content:"–"}
+#kereso{border:2px solid var(--tinta);background:var(--kartya);padding:0 12px;width:min(340px,100%)}
+#tabla{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#tabla .ox{cursor:pointer}
+dialog{border:0;border-radius:18px;background:var(--lap);color:var(--tinta);width:min(560px,calc(100% - 24px));padding:20px;max-height:90%}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:28px}
+dialog dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:6px 12px;margin:14px 0}
+dialog dt{color:var(--halvany)}dialog dd{margin:0;font-weight:600}
+dialog p{margin-bottom:14px}
+@media(max-width:700px){
+  .huzas{display:none}
+  #fulek{gap:6px}#fulek button{padding:0 10px;font-size:15px}
+  #talca{flex-wrap:nowrap;overflow-x:auto;padding:4px 4px 8px}
+  #talca .ox,#talca .lapka{flex:none;max-width:78vw}
+  #talca .ox{max-width:none}
+  #csoportok{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .csoport{min-height:110px;padding:6px}.csoport>button{font-size:16px}
+  .csoport .ox{flex:none;width:100%;max-width:none}
+}
+</style>
+</head>
+
+<body>
+<main>
+<section class="sav felso">
+  <h1>Oxidok</h1>
+  <div class="sorban" id="fulek" role="group" aria-label="Feladat">
+    <button data-f="csoport">Csoportosítás</button>
+    <button data-f="par"><small>Az anhidrid és a hozzá tartozó sav vagy bázis:</small> kártyával</button>
+    <button data-f="gepel"><small>Az anhidrid és a hozzá tartozó sav vagy bázis:</small> begépelve</button>
+    <button data-f="tabla">Táblázat kirakása</button>
+    <button data-f="teszt">Teszt</button>
+  </div>
+  <div class="beallit">
+    <label for="szint">Szint <select id="szint"><option value="közép">Közép szint</option><option value="verseny">Verseny szint</option></select></label>
+    <label for="szempont" id="szempontcimke">Szempont <select id="szempont"></select></label>
+    <label for="irany" id="iranycimke">Irány <select id="irany"><option value="vegyes">Vegyesen</option><option value="oda">Oxidból a sav vagy bázis</option><option value="vissza">Savból, bázisból az anhidrid</option></select></label>
+    <label for="mod">Mód
+      <select id="mod"><option value="gyakorlas">Gyakorlás</option><option value="hibaim">Hibáim gyakorlása</option><option value="verseny">Verseny</option></select></label>
+    <label for="darab"><span id="darabcimke">Oxidok száma</span>
+      <select id="darab"><option>8</option><option>12</option><option>16</option><option>24</option></select></label>
+    <button class="mellek" id="uj">Új kör</button>
+  </div>
+  <p id="utasitas"></p>
+  <div id="ragad">
+  <div class="sorban" id="szurok" role="group" aria-label="Kártyák fajtája"></div>
+  <div id="talca" aria-label="Besorolásra váró oxidok"></div>
+  <div id="pottyok" aria-label="Kérdések"></div>
+  <p id="valasz" aria-live="polite"></p>
+  </div>
+  <div id="tablazat"><div id="racs"></div></div>
+</section>
+<section class="sav lap">
+  <p id="hiba" role="alert"></p>
+  <div id="csoportok"></div>
+  <div id="kerdes"></div>
+  <div class="sorban also">
+    <button class="fo" id="ellenoriz">Ellenőrzés</button>
+    <button class="mellek" id="tipp">Tipp</button>
+    <button class="mellek" id="javit">Hibásak gyakorlása</button>
+    <span id="allas"></span><span id="ora"></span>
+  </div>
+  <div id="eredmeny" aria-live="polite"></div>
+</section>
+<section class="sav elmelet lap">
+  <details id="elmelet"><summary>Elmélet</summary><ul id="pontok"></ul></details>
+  <details id="oxidtabla"><summary>Az összes oxid adatlapja</summary>
+    <p id="zarva">Verseny közben zárva. A kiértékelés után újra megnyílik.</p>
+    <div id="tablaresz"><label for="kereso">Keresés képletre vagy névre <input id="kereso" autocomplete="off"></label><div id="tabla"></div></div>
+  </details>
+</section>
+</main>
+<dialog id="adatlap"><div id="adatok"></div><button class="fo" id="bezar">Bezárás</button></dialog>
+
+<script>
+{
+/* =============================================================
+   1. ADATOK: EZT ÍRHATOD ÁT A LEGKÖNNYEBBEN
+   =============================================================
+   Olyan ez, mint QuickBasicben a DATA sorok.
+   Egy sor egy oxid, az oszlopokat | jel választja el.
+   A kötőjel (-) azt jelenti: ennél a szempontnál ne szerepeljen,
+   mert nem egyértelmű.
+   szint: alap (a tananyagban szereplő oxidok) vagy verseny.
+   pár:   az a sav vagy hidroxid, amelynek az oxid az anhidridje.
+   szín:  az anyag színe a kártyán (webes színkód).
+   A reakcióknál több egyenletet szóköz ; szóköz választ el.      */
+
+const OXIDOK = `
+képlet | név                  | szint   | anhidrid      | jelleg   | kötés         | rács         | víz                                                                              | kémhatás           | pár           | reakció                                                  | szín    | megjegyzés
+Li2O   | lítium-oxid          | közép   | bázisanhidrid | bázisos  | tisztán ionos | ionrács      | az oxidból vízzel hidroxid képződik                                              | lúgos              | LiOH          | Li2O + H2O = 2 LiOH                                      | #f6f3ea | -
+Na2O   | nátrium-oxid         | közép   | bázisanhidrid | bázisos  | tisztán ionos | ionrács      | az oxidból vízzel hidroxid képződik                                              | lúgos              | NaOH          | Na2O + H2O = 2 NaOH                                      | #f6f3ea | A nátrium égésekor nem ez, hanem főleg nátrium-peroxid (Na2O2) keletkezik.
+K2O    | kálium-oxid          | közép   | bázisanhidrid | bázisos  | tisztán ionos | ionrács      | az oxidból vízzel hidroxid képződik                                              | lúgos              | KOH           | K2O + H2O = 2 KOH                                        | #f3e9a8 | Kálium égésekor nem az oxid, hanem a szuperoxid (KO2) képződik.
+Rb2O   | rubídium-oxid        | közép   | bázisanhidrid | bázisos  | tisztán ionos | ionrács      | az oxidból vízzel hidroxid képződik                                              | lúgos              | RbOH          | Rb2O + H2O = 2 RbOH                                      | #efd23c | -
+Cs2O   | cézium-oxid          | közép   | bázisanhidrid | bázisos  | tisztán ionos | ionrács      | az oxidból vízzel hidroxid képződik                                              | lúgos              | CsOH          | Cs2O + H2O = 2 CsOH                                      | #e8812a | -
+BeO    | berillium-oxid       | verseny | bázisanhidrid | amfoter  | átmeneti      | -            | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Be(OH)2       | Be(OH)2 = BeO + H2O ; Be(OH)2 + 2 NaOH = Na2[Be(OH)4]    | #f6f3ea | Kivétel a II. A csoportban: a kis méretű Be²⁺ erősen polarizál, ezért az oxidja és a hidroxidja amfoter.
+MgO    | magnézium-oxid       | közép   | bázisanhidrid | bázisos  | átmeneti      | ionrács      | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | lúgos              | Mg(OH)2       | Mg(OH)2 = MgO + H2O                                      | #f6f3ea | Határeset: vízben rosszul oldódik, de forró vízzel lassan reagál. A tananyag a rosszul oldódó, átmeneti típusú oxidokhoz sorolja. Az a kevés, ami feloldódik belőle, gyengén lúgossá teszi a vizet.
+CaO    | kalcium-oxid         | közép   | bázisanhidrid | bázisos  | tisztán ionos | ionrács      | az oxidból vízzel hidroxid képződik                                              | lúgos              | Ca(OH)2       | CaO + H2O = Ca(OH)2 ; Ca(OH)2 = CaO + H2O                | #f6f3ea | Égetett mész. A vízzel hevesen, hőfejlődéssel reagál (mészoltás).
+SrO    | stroncium-oxid       | közép   | bázisanhidrid | bázisos  | tisztán ionos | ionrács      | az oxidból vízzel hidroxid képződik                                              | lúgos              | Sr(OH)2       | SrO + H2O = Sr(OH)2                                      | #f6f3ea | -
+BaO    | bárium-oxid          | közép   | bázisanhidrid | bázisos  | tisztán ionos | ionrács      | az oxidból vízzel hidroxid képződik                                              | lúgos              | Ba(OH)2       | BaO + H2O = Ba(OH)2                                      | #f6f3ea | -
+RaO    | rádium-oxid          | verseny | bázisanhidrid | bázisos  | tisztán ionos | ionrács      | az oxidból vízzel hidroxid képződik                                              | lúgos              | Ra(OH)2       | RaO + H2O = Ra(OH)2                                      | #f6f3ea | -
+Al2O3  | alumínium-oxid       | közép   | bázisanhidrid | amfoter  | átmeneti      | -            | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Al(OH)3       | 2 Al(OH)3 = Al2O3 + 3 H2O ; Al(OH)3 + NaOH = Na[Al(OH)4] | #f6f3ea | A rácsa nem egyértelmű: a korundot az atomrácsosok között is szokták említeni, a kötése ionos és kovalens között van.
+Ga2O3  | gallium(III)-oxid    | verseny | bázisanhidrid | amfoter  | átmeneti      | -            | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Ga(OH)3       | 2 Ga(OH)3 = Ga2O3 + 3 H2O                                | #f6f3ea | -
+SnO    | ón(II)-oxid          | közép   | bázisanhidrid | amfoter  | átmeneti      | -            | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Sn(OH)2       | Sn(OH)2 = SnO + H2O                                      | #33343c | -
+SnO2   | ón(IV)-oxid          | közép   | bázisanhidrid | amfoter  | átmeneti      | -            | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Sn(OH)4       | Sn(OH)4 = SnO2 + 2 H2O                                   | #f6f3ea | -
+PbO    | ólom(II)-oxid        | közép   | bázisanhidrid | amfoter  | átmeneti      | -            | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Pb(OH)2       | Pb(OH)2 = PbO + H2O                                      | #edc22e | -
+PbO2   | ólom(IV)-oxid        | verseny | -             | amfoter  | átmeneti      | -            | -                                                                                | vízben nem oldódik | -             | PbO2 + 4 HCl = PbCl2 + Cl2 + 2 H2O                       | #4b2b1c | Erős oxidálószer, az ólomakkumulátor pozitív elektródja.
+Bi2O3  | bizmut(III)-oxid     | verseny | bázisanhidrid | bázisos  | átmeneti      | -            | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Bi(OH)3       | 2 Bi(OH)3 = Bi2O3 + 3 H2O                                | #f0db5a | Az V. A csoportban lefelé nő a bázisos jelleg: N és P oxidjai savasak, a Bi2O3 már bázisos.
+ZnO    | cink-oxid            | közép   | bázisanhidrid | amfoter  | átmeneti      | ionrács      | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Zn(OH)2       | Zn(OH)2 = ZnO + H2O ; Zn(OH)2 + 2 NaOH = Na2[Zn(OH)4]    | #f6f3ea | -
+CdO    | kadmium-oxid         | verseny | bázisanhidrid | bázisos  | átmeneti      | ionrács      | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Cd(OH)2       | Cd(OH)2 = CdO + H2O                                      | #8a4a22 | A cinkkel egy csoportban van, de a CdO már bázisos.
+HgO    | higany(II)-oxid      | verseny | bázisanhidrid | bázisos  | átmeneti      | -            | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Hg(OH)2       | Hg²⁺ + 2 OH⁻ = HgO + H2O                                 | #e2571f | A Hg(OH)2 gyakorlatilag nem létezik: lúg hatására rögtön HgO válik ki.
+Cu2O   | réz(I)-oxid          | verseny | bázisanhidrid | bázisos  | átmeneti      | ionrács      | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | CuOH          | 2 CuOH = Cu2O + H2O                                      | #b5341f | A CuOH nem stabil. A Cu2O a pozitív Fehling-próba vörös csapadéka.
+CuO    | réz(II)-oxid         | közép   | bázisanhidrid | bázisos  | átmeneti      | ionrács      | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Cu(OH)2       | Cu(OH)2 = CuO + H2O ; CuO + 2 HCl = CuCl2 + H2O          | #26252a | Vízben nem, savban viszont oldódik.
+Ag2O   | ezüst-oxid           | közép   | bázisanhidrid | bázisos  | átmeneti      | ionrács      | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | AgOH          | 2 Ag⁺ + 2 OH⁻ = Ag2O + H2O                               | #4a3a2c | Az AgOH a képződése pillanatában elbomlik.
+TiO2   | titán(IV)-oxid       | verseny | bázisanhidrid | amfoter  | átmeneti      | -            | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Ti(OH)4       | Ti(OH)4 = TiO2 + 2 H2O                                   | #f6f3ea | A legfontosabb fehér festék (titánfehér).
+V2O5   | vanádium(V)-oxid     | verseny | savanhidrid   | amfoter  | -             | -            | -                                                                                | -                  | HVO3          | 2 HVO3 = V2O5 + H2O                                      | #e08a1e | A kénsavgyártás katalizátora.
+CrO    | króm(II)-oxid        | verseny | bázisanhidrid | bázisos  | átmeneti      | ionrács      | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Cr(OH)2       | Cr(OH)2 = CrO + H2O                                      | #26252a | A króm oxidjai: CrO bázisos, Cr2O3 amfoter, CrO3 savas.
+Cr2O3  | króm(III)-oxid       | verseny | bázisanhidrid | amfoter  | átmeneti      | ionrács      | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Cr(OH)3       | 2 Cr(OH)3 = Cr2O3 + 3 H2O                                | #3c7d43 | A króm oxidjai: CrO bázisos, Cr2O3 amfoter, CrO3 savas.
+CrO3   | króm(VI)-oxid        | verseny | savanhidrid   | savas    | kovalens      | -            | az oxidból vízzel oxosav képződik                                                | savas              | H2CrO4        | CrO3 + H2O = H2CrO4                                      | #8f1622 | Fém-oxid, mégis savanhidrid: a +6-os oxidációs szám miatt a Cr–O kötés kovalens jellegű.
+MoO3   | molibdén(VI)-oxid    | verseny | savanhidrid   | savas    | -             | -            | oxosavból a savanhidrid származtatható, de az oxidból vízzel nem képződik oxosav | -                  | H2MoO4        | H2MoO4 = MoO3 + H2O                                      | #eef0e4 | -
+WO3    | volfrám(VI)-oxid     | verseny | savanhidrid   | savas    | -             | -            | oxosavból a savanhidrid származtatható, de az oxidból vízzel nem képződik oxosav | vízben nem oldódik | H2WO4         | H2WO4 = WO3 + H2O ; WO3 + 2 NaOH = Na2WO4 + H2O          | #e9dc4a | -
+MnO    | mangán(II)-oxid      | verseny | bázisanhidrid | bázisos  | átmeneti      | ionrács      | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Mn(OH)2       | Mn(OH)2 = MnO + H2O                                      | #7f9a63 | A mangán oxidjai: MnO bázisos, MnO2 amfoter, Mn2O7 savas.
+MnO2   | mangán(IV)-oxid      | verseny | -             | amfoter  | átmeneti      | -            | -                                                                                | vízben nem oldódik | -             | MnO2 + 4 HCl = MnCl2 + Cl2 + 2 H2O                       | #26252a | Barnakő. A mangán oxidjai: MnO bázisos, MnO2 amfoter, Mn2O7 savas.
+Mn2O7  | mangán(VII)-oxid     | verseny | savanhidrid   | savas    | kovalens      | molekularács | az oxidból vízzel oxosav képződik                                                | savas              | HMnO4         | Mn2O7 + H2O = 2 HMnO4                                    | #3a4a22 | Fém-oxid, mégis molekulákból áll: zöldes, olajszerű, robbanékony folyadék.
+FeO    | vas(II)-oxid         | közép   | bázisanhidrid | bázisos  | átmeneti      | ionrács      | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Fe(OH)2       | Fe(OH)2 = FeO + H2O                                      | #26252a | Csak levegőtől elzárva állítható elő így, mert a Fe(OH)2 könnyen oxidálódik.
+Fe2O3  | vas(III)-oxid        | közép   | bázisanhidrid | bázisos  | átmeneti      | ionrács      | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Fe(OH)3       | 2 Fe(OH)3 = Fe2O3 + 3 H2O                                | #a03a22 | -
+Fe3O4  | vas(II,III)-oxid     | verseny | bázisanhidrid | bázisos  | átmeneti      | ionrács      | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | -             | Fe3O4 + 8 HCl = FeCl2 + 2 FeCl3 + 4 H2O                  | #26252a | Magnetit, FeO és Fe2O3 együtt. Két hidroxid, a Fe(OH)2 és a Fe(OH)3 tartozik hozzá.
+CoO    | kobalt(II)-oxid      | verseny | bázisanhidrid | bázisos  | átmeneti      | ionrács      | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Co(OH)2       | Co(OH)2 = CoO + H2O                                      | #5b6046 | -
+NiO    | nikkel(II)-oxid      | közép   | bázisanhidrid | bázisos  | átmeneti      | ionrács      | hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid   | vízben nem oldódik | Ni(OH)2       | Ni(OH)2 = NiO + H2O                                      | #4f9a5a | -
+B2O3   | bór-trioxid          | közép   | savanhidrid   | savas    | kovalens      | atomrács     | -                                                                                | -                  | H3BO3         | 2 H3BO3 = B2O3 + 3 H2O                                   | #f6f3ea | A tananyag az oldhatatlan atomrácsosok közé sorolja, a valóságban vízzel lassan bórsavat ad. Ezért a vízzel kapcsolatos szempontoknál nem szerepel.
+CO     | szén-monoxid         | közép   | savanhidrid   | közömbös | kovalens      | molekularács | oxosavból a savanhidrid származtatható, de az oxidból vízzel nem képződik oxosav | vízben nem oldódik | HCOOH         | HCOOH = CO + H2O ; CO + NaOH = HCOONa                    | #eef4f6 | A hangyasavból tömény kénsav vonja el a vizet. Visszafelé csak nagy nyomáson, lúg hatására megy, ezért szokásos körülmények között közömbös oxid.
+CO2    | szén-dioxid          | közép   | savanhidrid   | savas    | kovalens      | molekularács | az oxidból vízzel oxosav képződik                                                | savas              | H2CO3         | CO2 + H2O ⇌ H2CO3                                        | #eef4f6 | Megfordítható: melegítésre a szénsav CO2-ra és vízre bomlik.
+C3O2   | szén-szuboxid        | verseny | savanhidrid   | savas    | kovalens      | molekularács | az oxidból vízzel oxosav képződik                                                | savas              | CH2(COOH)2    | C3O2 + 2 H2O = CH2(COOH)2                                | #eef4f6 | A malonsav (propándisav) anhidridje, két víz elvonásával.
+SiO2   | szilícium-dioxid     | közép   | savanhidrid   | savas    | kovalens      | atomrács     | oxosavból a savanhidrid származtatható, de az oxidból vízzel nem képződik oxosav | vízben nem oldódik | H2SiO3        | H2SiO3 = SiO2 + H2O ; SiO2 + 2 NaOH = Na2SiO3 + H2O      | #f3efe2 | Az ortokovasavból (H4SiO4) is levezethető. Csak tömény NaOH-oldat vagy NaOH-ömledék alakítja szilikáttá.
+GeO2   | germánium-dioxid     | verseny | -             | amfoter  | kovalens      | atomrács     | -                                                                                | -                  | -             | GeO2 + 2 NaOH = Na2GeO3 + H2O                            | #f6f3ea | A IV. A csoportban lefelé: CO2 és SiO2 savas, GeO2, SnO2 és PbO2 már amfoter.
+N2O    | dinitrogén-oxid      | verseny | savanhidrid   | közömbös | kovalens      | molekularács | oxosavból a savanhidrid származtatható, de az oxidból vízzel nem képződik oxosav | -                  | H2N2O2        | H2N2O2 = N2O + H2O                                       | #eef4f6 | Csak formálisan a dihidrogén-hiponitrit (hiposalétromossav, H2N2O2) anhidridje: vízzel nem ad savat.
+NO     | nitrogén-monoxid     | közép   | savanhidrid   | közömbös | kovalens      | molekularács | oxosavból a savanhidrid származtatható, de az oxidból vízzel nem képződik oxosav | vízben nem oldódik | -             | 3 HNO2 = HNO3 + 2 NO + H2O                               | #eef4f6 | A vízben nem oldódó savanhidridek közé is sorolható, de nincs közismert savpárja. A salétromossav bomlásakor keletkezik. Közömbös oxid.
+N2O3   | dinitrogén-trioxid   | közép   | savanhidrid   | savas    | kovalens      | molekularács | az oxidból vízzel oxosav képződik                                                | savas              | HNO2          | N2O3 + H2O = 2 HNO2                                      | #4a78c8 | -
+NO2    | nitrogén-dioxid      | közép   | savanhidrid   | savas    | kovalens      | molekularács | az oxidból vízzel oxosav képződik                                                | savas              | HNO2 + HNO3   | 2 NO2 + H2O = HNO2 + HNO3                                | #9a3f1c | Vegyes savanhidrid: két sav keletkezik belőle, mert a +4-es nitrogén +3-asra és +5-ösre diszproporcionál.
+N2O4   | dinitrogén-tetraoxid | verseny | savanhidrid   | savas    | kovalens      | molekularács | az oxidból vízzel oxosav képződik                                                | savas              | HNO2 + HNO3   | N2O4 + H2O = HNO2 + HNO3                                 | #eef4f6 | A NO2 színtelen dimerje, vegyes savanhidrid.
+N2O5   | dinitrogén-pentaoxid | közép   | savanhidrid   | savas    | kovalens      | -            | az oxidból vízzel oxosav képződik                                                | savas              | HNO3          | N2O5 + H2O = 2 HNO3                                      | #f6f3ea | Szilárdan NO2⁺ és NO3⁻ ionokból áll, ezért a rácstípusnál nem szerepel.
+P2O3   | foszfor(III)-oxid    | verseny | savanhidrid   | savas    | kovalens      | molekularács | az oxidból vízzel oxosav képződik                                                | savas              | H3PO3         | P2O3 + 3 H2O = 2 H3PO3                                   | #f6f3ea | Valódi molekulája P4O6.
+P2O5   | foszfor(V)-oxid      | közép   | savanhidrid   | savas    | kovalens      | molekularács | az oxidból vízzel oxosav képződik                                                | savas              | H3PO4         | P2O5 + 3 H2O = 2 H3PO4                                   | #f6f3ea | Valódi molekulája P4O10. Kitűnő vízelvonó szer.
+As2O3  | arzén(III)-oxid      | verseny | savanhidrid   | amfoter  | kovalens      | -            | -                                                                                | -                  | H3AsO3        | As2O3 + 3 H2O ⇌ 2 H3AsO3                                 | #f6f3ea | Arzenik. Vízben kevéssé oldódik.
+As2O5  | arzén(V)-oxid        | verseny | savanhidrid   | savas    | kovalens      | -            | az oxidból vízzel oxosav képződik                                                | savas              | H3AsO4        | As2O5 + 3 H2O = 2 H3AsO4                                 | #f6f3ea | -
+Sb2O3  | antimon(III)-oxid    | verseny | -             | amfoter  | -             | -            | -                                                                                | vízben nem oldódik | -             | Sb2O3 + 6 HCl = 2 SbCl3 + 3 H2O                          | #f6f3ea | Az V. A csoport közepén, a savas és a bázisos oxidok határán van.
+SO2    | kén-dioxid           | közép   | savanhidrid   | savas    | kovalens      | molekularács | az oxidból vízzel oxosav képződik                                                | savas              | H2SO3         | SO2 + H2O ⇌ H2SO3                                        | #eef4f6 | -
+SO3    | kén-trioxid          | közép   | savanhidrid   | savas    | kovalens      | molekularács | az oxidból vízzel oxosav képződik                                                | savas              | H2SO4         | SO3 + H2O = H2SO4                                        | #f6f3ea | -
+SeO2   | szelén-dioxid        | verseny | savanhidrid   | savas    | kovalens      | -            | az oxidból vízzel oxosav képződik                                                | savas              | H2SeO3        | SeO2 + H2O = H2SeO3                                      | #f6f3ea | -
+SeO3   | szelén-trioxid       | verseny | savanhidrid   | savas    | kovalens      | molekularács | az oxidból vízzel oxosav képződik                                                | savas              | H2SeO4        | SeO3 + H2O = H2SeO4                                      | #f6f3ea | -
+TeO2   | tellúr-dioxid        | verseny | savanhidrid   | amfoter  | kovalens      | -            | oxosavból a savanhidrid származtatható, de az oxidból vízzel nem képződik oxosav | vízben nem oldódik | H2TeO3        | H2TeO3 = TeO2 + H2O                                      | #f6f3ea | -
+Cl2O   | diklór-oxid          | verseny | savanhidrid   | savas    | kovalens      | molekularács | az oxidból vízzel oxosav képződik                                                | savas              | HClO          | Cl2O + H2O ⇌ 2 HClO                                      | #c98a2a | -
+ClO2   | klór-dioxid          | verseny | savanhidrid   | savas    | kovalens      | molekularács | -                                                                                | -                  | HClO2 + HClO3 | 2 ClO2 + 2 NaOH = NaClO2 + NaClO3 + H2O                  | #e4d53a | Vegyes savanhidrid, a NO2-hoz hasonlóan diszproporcionál. Tiszta vízben főleg molekulásan oldódik.
+Cl2O6  | diklór-hexaoxid      | verseny | savanhidrid   | savas    | kovalens      | -            | az oxidból vízzel oxosav képződik                                                | savas              | HClO3 + HClO4 | Cl2O6 + H2O = HClO3 + HClO4                              | #a5281e | Vegyes savanhidrid: a +6-os klór +5-ösre és +7-esre diszproporcionál.
+Cl2O7  | diklór-heptaoxid     | közép   | savanhidrid   | savas    | kovalens      | molekularács | az oxidból vízzel oxosav képződik                                                | savas              | HClO4         | Cl2O7 + H2O = 2 HClO4                                    | #eef4f6 | -
+Br2O   | dibróm-oxid          | verseny | savanhidrid   | savas    | kovalens      | molekularács | az oxidból vízzel oxosav képződik                                                | savas              | HBrO          | Br2O + H2O ⇌ 2 HBrO                                      | #5a2c18 | -
+I2O5   | dijód-pentaoxid      | verseny | savanhidrid   | savas    | kovalens      | molekularács | az oxidból vízzel oxosav képződik                                                | savas              | HIO3          | I2O5 + H2O = 2 HIO3 ; I2O5 + 5 CO = I2 + 5 CO2           | #f6f3ea | A CO kimutatására is használható.
+XeO3   | xenon-trioxid        | verseny | savanhidrid   | savas    | kovalens      | molekularács | -                                                                                | -                  | H2XeO4        | XeO3 + H2O ⇌ H2XeO4                                      | #f6f3ea | Robbanékony. Vizes oldatában főleg XeO3-molekulák vannak.
+H2O    | víz                  | közép   | egyik sem     | -        | kovalens      | molekularács | -                                                                                | -                  | -             | H2O + H2O ⇌ H3O⁺ + OH⁻                                   | #eef4f6 | Oxid, de nem anhidrid: éppen a víz az, amit a savból vagy a hidroxidból elvonunk.
+H2O2   | hidrogén-peroxid     | verseny | egyik sem     | -        | kovalens      | molekularács | -                                                                                | -                  | -             | 2 H2O2 = 2 H2O + O2                                      | #eef4f6 | Nem oxid, hanem peroxid: az oxigén oxidációs száma −1.
+Na2O2  | nátrium-peroxid      | verseny | egyik sem     | -        | -             | ionrács      | -                                                                                | lúgos              | -             | Na2O2 + 2 H2O = 2 NaOH + H2O2                            | #f3e9a8 | Nem oxid, hanem peroxid: O2²⁻ ionokat tartalmaz, az oxigén oxidációs száma −1. A nátrium-oxid képlete Na2O.
+BaO2   | bárium-peroxid       | verseny | egyik sem     | -        | -             | ionrács      | -                                                                                | -                  | -             | BaO2 + H2SO4 = BaSO4 + H2O2                              | #eeeae0 | Nem oxid, hanem peroxid: az oxigén oxidációs száma −1, a báriumé +2, nem +4.
+KO2    | kálium-szuperoxid    | verseny | egyik sem     | -        | -             | ionrács      | -                                                                                | lúgos              | -             | 4 KO2 + 2 CO2 = 2 K2CO3 + 3 O2                           | #eda52a | Nem oxid, hanem szuperoxid: O2⁻ ionokat tartalmaz. A kálium oxidációs száma +1.
+OF2    | oxigén-difluorid     | verseny | egyik sem     | -        | kovalens      | molekularács | -                                                                                | -                  | -             | OF2 + H2O = O2 + 2 HF                                    | #f0ead0 | Nem oxid: a fluor a nagyobb elektronegativitású, ezért az oxigén oxidációs száma +2.
+`;
+
+/* A teszt kérdései. Oszlopok:
+   kérdés | HELYES válasz | rossz | rossz | rossz | tipp | magyarázat
+   A válaszokat a program összekeveri. Ezek mellé az OXIDOK
+   táblázatából is készít kérdéseket.                              */
+
+const KERDESEK = `
+Melyik oxid ad vízzel lúgos oldatot? | CaO | CuO | Al2O3 | SO2 | Az I. A és a legtöbb II. A fém oxidja tisztán ionos. | CaO + H2O = Ca(OH)2. A CuO és az Al2O3 vízben nem oldódik, az SO2 savas oldatot ad.
+Melyik állítás igaz a réz(II)-oxidra? | Hidroxidjából hevítéssel előállítható, de vízből nem kapjuk vissza a hidroxidot. | Vízben oldva Cu(OH)2 keletkezik belőle. | Lúgban oldódik, savban nem. | Molekularácsos savanhidrid. | Átmeneti típusú fém-oxid. | Cu(OH)2 = CuO + H2O. Ez nem fordítható meg: a CuO vízben nem, csak savban oldódik.
+Mi keletkezik, ha ezüstionokat tartalmazó oldathoz NaOH-oldatot adunk? | Ag2O-csapadék | AgOH-oldat | Ag2O2-csapadék | fémezüst | Nagyon erős az Ag⁺ polarizáló hatása: mi történik a hidroxiddal? | 2 Ag⁺ + 2 OH⁻ = Ag2O + H2O. Az AgOH a képződésekor azonnal elbomlik.
+Mi válik ki, ha higany(II)-só oldatához lúgot adunk? | HgO | Hg(OH)2 | Hg2O | HgH2 | Gondolj az ezüstionok hasonló viselkedésére. | Hg²⁺ + 2 OH⁻ = HgO + H2O. A Hg(OH)2 gyakorlatilag nem létezik.
+Melyik sav vízelvonásával állítható elő a szén-monoxid? | hangyasav | szénsav | ecetsav | oxálsav, de csak CO keletkezik | A CO-ban a szén oxidációs száma +2. Melyik savban ugyanennyi? | HCOOH = CO + H2O, tömény kénsav hatására. A szénsav anhidridje a CO2. Az oxálsavból CO és CO2 együtt keletkezik.
+Milyen körülmények között alakul a CO vissza a hangyasav sójává? | nagy nyomáson, NaOH-dal | híg sósavval, szobahőmérsékleten | hideg vízzel rázva | tömény kénsavval melegítve | A CO szokásos körülmények között közömbös, de formálisan savanhidrid. | CO + NaOH = HCOONa, csak nagy nyomáson, lúg hatására.
+Melyik sorban van csak savanhidrid? | CO2, SO3, P2O5 | CO2, CaO, SO2 | NO2, NiO, SO3 | SiO2, MgO, B2O3 | Keresd a fém-oxidokat, azok rontják el a sort. | A CO2, az SO3 és a P2O5 oxosavak anhidridje. A CaO, a NiO és a MgO bázisanhidrid.
+Melyik sorban van csak bázisanhidrid? | Li2O, FeO, BaO | Li2O, SiO2, BaO | CuO, CO, SrO | NiO, NO2, CaO | Alacsony oxidációs számú fémek oxidjait keresd. | A Li2O, a FeO és a BaO hidroxidokból származtatható. A SiO2, a CO és a NO2 nemfém-oxid.
+Melyik oxid atomrácsos? | SiO2 | CO2 | CaO | SO2 | Kemény, magas olvadáspontú, gyakorlatilag nincs oldószere. | A SiO2 atomrácsos, a CO2 és az SO2 molekularácsos, a CaO ionrácsos.
+Miért savas a SiO2, ha vízben nem oldódik? | Mert tömény NaOH-dal vagy NaOH-ömledékkel szilikáttá alakul. | Mert vizes oldata a lakmuszt pirosra színezi. | Mert sósavval szilícium-kloriddá alakul. | Mert hevítéskor protont ad le. | A savas jelleget a lúggal való reakció is jelzi. | SiO2 + 2 NaOH = Na2SiO3 + H2O.
+Mi a kovasav (H2SiO3) és az ortokovasav, Si(OH)4 kapcsolata? | Az ortokovasavból egy vízmolekula elvonásával kapjuk a H2SiO3-at. | A H2SiO3-ból egy vízmolekula elvonásával kapjuk az ortokovasavat. | Az ortokovasav a H2SiO3 oxidált alakja. | Ugyanannak a savnak két izomerje. | Számold össze a hidrogén- és oxigénatomokat. | Si(OH)4 = H2SiO3 + H2O, további vízvesztéssel polikovasavak, végül SiO2 keletkezik.
+Hány vízmolekulát kell elvonni a formális S(OH)6-ból, hogy kénsavat kapjunk? | 2 | 1 | 3 | 4 | A kénsavban négy oxigénatom van. | S(OH)6 − 2 H2O = H2SO4.
+Hány vízmolekulát kell elvonni a formális Cl(OH)7-ből, hogy perklórsavat kapjunk? | 3 | 1 | 2 | 4 | A perklórsav képlete HClO4. | Cl(OH)7 − 3 H2O = HClO4.
+Melyik sav keletkezik a formális P(OH)5-ből egy víz elvonásával? | H3PO4 | H3PO3 | HPO3 | H4P2O7 | A foszfor oxidációs száma +5 marad. | P(OH)5 − H2O = H3PO4, ortofoszforsav. A HPO3-hoz két vizet kellene elvonni.
+Melyik sor mutatja helyesen a savak növekvő erősségét? | Si(OH)4, H3PO4, H2SO4, HClO4 | HClO4, H2SO4, H3PO4, Si(OH)4 | H3PO4, Si(OH)4, HClO4, H2SO4 | Si(OH)4, H2SO4, H3PO4, HClO4 | A 3. periódusban balról jobbra nő a központi atom elektronegativitása és oxidációs száma. | A kovasav igen gyenge, a foszforsav középerős, a kénsav erős, a perklórsav a legerősebb.
+Miért erősebb sav a H2SO4, mint a H2SO3? | Mert a kén oxidációs száma nagyobb, ezért jobban polarizálja az O–H kötést. | Mert több hidrogénatomot tartalmaz. | Mert a kén elektronegativitása kisebb benne. | Mert a H2SO4 ionrácsos. | Ugyanaz a központi atom, más az oxidációs száma. | A +6-os kén erősebben vonzza az S–O kötés elektronjait, mint a +4-es, ezért könnyebben szakad le a proton.
+Melyik a legerősebb sav? | HClO4 | HClO3 | HClO2 | HClO | Azonos központi atomnál az oxidációs szám dönt. | A klór oxidációs száma a HClO4-ben a legnagyobb (+7).
+Melyik hidroxid amfoter? | Zn(OH)2 | Ba(OH)2 | Mg(OH)2 | Fe(OH)2 | Savban és lúgoldatban egyaránt oldódik. | A Zn(OH)2 mellett ilyen az Al(OH)3, a Sn(OH)2 és a Sn(OH)4 is.
+Melyik sorban van csak amfoter hidroxid? | Al(OH)3, Sn(OH)2, Zn(OH)2 | Al(OH)3, Ca(OH)2, Zn(OH)2 | Mg(OH)2, Sn(OH)4, Zn(OH)2 | KOH, Al(OH)3, Sn(OH)4 | Az I. A és a II. A csoport hidroxidjai (a Be kivételével) nem amfoterek. | A tananyag amfoter példái: Al(OH)3, Sn(OH)2, Sn(OH)4, Zn(OH)2.
+Hogyan változik az A–O kötés ionos jellege, ha a fémion mérete csökken és töltése nő? | Csökken, és vele az oldhatóság is. | Nő, és vele az oldhatóság is. | Nő, de az oldhatóság csökken. | Nem változik. | A kis méretű, nagy töltésű ion erősen polarizál. | Ezért a NaOH jól oldódó erős bázis, a Mg(OH)2 gyenge, az Al(OH)3 pedig amfoter.
+Milyen az A–O kötés, ha a központi atom elektronegativitása kicsi? | ionos jellegű, a vegyület lúgosan disszociál | kovalens, a vegyület protont ad le | fémes, a vegyület nem disszociál | datív, a vegyület amfoter | Példa rá a NaOH és a KOH. | Aⁿ⁺ és OH⁻ ionok kerülnek az oldatba, a kémhatás lúgos.
+Mi történik az O–H kötéssel, ha a központi atom elektronegativitása nagy? | Polárisabb lesz, ezért könnyebben leszakad a proton. | Apolárisabb lesz, ezért nehezebben szakad fel. | Ionos lesz, ezért OH⁻-ion válik le. | Nem változik, csak az A–O kötés erősödik. | A savak protont adnak le. | A központi atom elszívja az oxigén elektronjait, az oxigén pedig még erősebben vonzza az O–H kötés elektronpárját.
+Melyik oxid vegyes savanhidrid? | NO2 | N2O5 | N2O3 | SO3 | Vízzel két különböző savat ad. | 2 NO2 + H2O = HNO2 + HNO3.
+Melyik oxidban ugyanakkora a központi atom oxidációs száma, mint a HNO3-ban? | N2O5 | NO2 | N2O3 | N2O | A nem vegyes anhidridben a központi atom oxidációs száma ugyanaz, mint a savban. | Mindkettőben +5. Ezért a N2O5 a salétromsav anhidridje.
+Melyik fém-oxid savanhidrid? | CrO3 | Cr2O3 | CrO | Fe2O3 | Minél nagyobb a fém oxidációs száma, annál savasabb az oxidja. | A CrO3-ban a króm +6-os: CrO3 + H2O = H2CrO4.
+Melyik sor mutatja helyesen: bázisos, amfoter, savas? | MnO, MnO2, Mn2O7 | Mn2O7, MnO2, MnO | MnO2, MnO, Mn2O7 | MnO, Mn2O7, MnO2 | Növekvő oxidációs számmal nő a savas jelleg. | A mangán oxidációs száma sorban +2, +4 és +7.
+Melyik NEM oxid a szó szoros értelmében? | Na2O2 | Na2O | Cl2O7 | Ag2O | Az oxidokban az oxigén oxidációs száma −2. | A Na2O2 peroxid, benne az oxigén oxidációs száma −1.
+Mi keletkezik, ha CO2-t mészvízbe vezetünk? | CaCO3-csapadék | CaO-csapadék | CaC2-oldat | Ca(OH)2-csapadék | A hidroxidok és az oxosavak sót adnak. | Ca(OH)2 + H2CO3 = CaCO3 + 2 H2O. A sóképződés itt csapadékképződés is.
+Mi keletkezik egy hidroxid és egy oxosav reakciójában? | só és víz | két oxid | oxid és hidrogén | só és oxigén | Semlegesítés. | A só a fémiont és az oxosav savmaradékát tartalmazza.
+Melyik oxid közömbös szokásos körülmények között? | NO | NO2 | SO2 | ZnO | Vízzel, savval és lúggal sem reagál. | A NO, a N2O és a CO közömbös. A NO2 és az SO2 savas, a ZnO amfoter.
+Melyik oxid oldódik sósavban és NaOH-oldatban is? | ZnO | CaO | CuO | SO3 | Amfoter oxidot keress. | ZnO + 2 HCl = ZnCl2 + H2O, lúgban pedig Na2[Zn(OH)4] keletkezik.
+Melyik állítás HAMIS? | Minden savanhidrid oldódik vízben. | A legtöbb nemfém-oxid molekularácsos. | A legtöbb fém-oxid bázisanhidrid. | A MgO vízben rosszul oldódik. | Gondolj a CO-ra és a SiO2-ra. | A CO és a SiO2 is savanhidrid, oxosavból származtatható, vízzel mégsem képződik belőle oxosav.
+Melyik állítás HAMIS? | A bázisanhidridek mindegyike lúgos oldatot ad vízzel. | A CaO vízzel hidroxidot ad. | Az Al2O3 hidroxidja amfoter. | A Cu(OH)2 melegítésre elbomlik. | Nézd meg az átmeneti típusú oxidokat. | A CuO, a FeO vagy a NiO is bázisanhidrid, de vízben nem oldódik.
+Miért van zárójelben a MgO a vízben oldódó bázisanhidridek mellett? | Mert vízzel csak lassan reagál, és rosszul oldódik. | Mert savanhidrid is lehet. | Mert molekularácsos. | Mert nincs hidroxidja. | A II. A csoportba tartozik, de átmeneti típusú. | A Mg(OH)2 hevítéssel MgO-ra bomlik, a visszaalakulás viszont nehezebb, mint a CaO-nál.
+Hány gramm égetett mész (CaO) kell 74 g oltott mészhez? (Ca: 40, O: 16, H: 1) | 56 g | 74 g | 40 g | 18 g | Írd fel a mészoltás egyenletét. | CaO + H2O = Ca(OH)2. 74 g éppen 1 mol, ehhez 1 mol, azaz 56 g CaO kell.
+Egy fém MeO összetételű oxidja 71,4 tömegszázalék fémet tartalmaz. Melyik bázis anhidridje ez az oxid? (O: 16, Mg: 24, Ca: 40, Fe: 56, Cu: 63,5) | Ca(OH)2 | Mg(OH)2 | Fe(OH)2 | Cu(OH)2 | Az oxid 28,6 százaléka oxigén, ez 16 g mólonként. | 16 / 0,286 = 56 g/mol az oxid moláris tömege, a fémé 40 g/mol: ez a kalcium.
+Melyik oxid tartozik a H3PO3 savhoz? | P2O3 | P2O5 | PH3 | P4O10 | Számítsd ki a foszfor oxidációs számát a savban. | A foszfor +3-as mindkettőben: P2O3 + 3 H2O = 2 H3PO3.
+Melyik gáz oldata színezi pirosra a metilnaracs indikátort? | SO2 | CO | NH3 | N2O | Olyan savanhidridet keress, amely vízzel savat ad. | SO2 + H2O ⇌ H2SO3. A CO és a N2O közömbös, az ammónia oldata lúgos.
+`;
+
+/* SZEMPONTOK: oszlop = melyik oszlopot nézze az OXIDOK táblázatban,
+   csoportok = a dobozok, pontosan úgy írva, ahogy a táblázatban.   */
+
+const SZEMPONTOK = [
+  {cim:"Milyen anhidrid?", oszlop:"anhidrid", csoportok:["bázisanhidrid","savanhidrid","egyik sem"],
+   tipp:"Hidroxidból vagy oxosavból lehet levezetni vízelvonással? Alacsony oxidációs számú fémnél hidroxidból, nemfémnél és nagy oxidációs számú fémnél (+6, +7) oxosavból.", elmelet:[
+    "Bázisanhidrid: hidroxidból vízelvonással származtatható oxid. Ilyen a legtöbb fém-oxid.",
+    "Savanhidrid: oxosavból vízelvonással származtatható oxid. Ilyen a legtöbb nemfém-oxid.",
+    "Az anhidridben a központi atom oxidációs száma ugyanaz, mint a savban vagy a hidroxidban. Így lehet a hozzá tartozó savat vagy bázist megtalálni.",
+    "Attól, hogy anhidrid, még nem biztos, hogy vízben oldódik: a CuO bázisanhidrid, a CO és a SiO2 savanhidrid, de vízzel egyik sem reagál.",
+    "Az amfoter oxidokat (Al2O3, ZnO) itt a bázisanhidridekhez soroljuk, mert hidroxidból vezetjük le őket.",
+    "A nagy oxidációs számú fémek oxidjai már savanhidridek: CrO3, Mn2O7.",
+    "Egyik sem: a víz, valamint a peroxidok, a szuperoxidok és az OF2, amelyekben az oxigén oxidációs száma nem −2."]},
+  {cim:"Savas, bázisos vagy amfoter?", oszlop:"jelleg", csoportok:["bázisos","amfoter","savas","közömbös"],
+   segit:"Savas: savként viselkedik bázissal szemben. Bázisos: savval reagál. Amfoter: savval és bázissal is reagál. Közömbös: szokásos körülmények között egyikkel sem reagál.",
+   tipp:"Savas, mert savként viselkedik bázissal szemben. Bázisos, mert savval reagál. Amfoter, mert savval és bázissal is reagál. Közömbös, mert szokásos körülmények között egyikkel sem.", elmelet:[
+    "A bázisos oxid savval, a savas oxid lúggal, az amfoter oxid mindkettővel sót ad.",
+    "Amfoter többek között: Al2O3, ZnO, SnO, SnO2, PbO, BeO, Cr2O3.",
+    "Közömbös a CO, a NO és a N2O. A CO csak nagy nyomáson, lúggal alakul formiáttá.",
+    "Azonos elemnél a nagyobb oxidációs szám savasabb oxidot jelent: CrO bázisos, Cr2O3 amfoter, CrO3 savas; MnO bázisos, MnO2 amfoter, Mn2O7 savas.",
+    "A periódusban balról jobbra nő a savas jelleg, a főcsoportokban lefelé a bázisos jelleg.",
+    "Magyarázat: minél kisebb és nagyobb töltésű a központi atomtörzs, annál kovalensebb az A–O kötés, és annál könnyebben szakad le a proton az O–H csoportról."]},
+  {cim:"Milyen a kötés az oxigénnel?", oszlop:"kötés", csoportok:["tisztán ionos","átmeneti","kovalens"],
+   tipp:"Tisztán ionos az I. A és a legtöbb II. A fém oxidja. A többi fém-oxid átmeneti, a nemfém-oxidok kötése kovalens.", elmelet:[
+    "Tisztán ionos: az I. A és a legtöbb II. A fém oxidja (kis elektronegativitású, nagy atomtörzs, kis töltés).",
+    "Átmeneti (ionos és kovalens között): a legtöbb többi fém-oxid, a MgO és a BeO is.",
+    "Kovalens: a nemfém-oxidok, továbbá a nagy oxidációs számú fémek oxidjai (CrO3, Mn2O7).",
+    "Ha a fémion mérete csökken és töltése nő, erősebben polarizál, ezért csökken a kötés ionos jellege."]},
+  {cim:"Szilárd halmazállapotban milyen kristályrácsban fordul elő?", oszlop:"rács", csoportok:["ionrács","atomrács","molekularács"],
+   tipp:"A fém-oxidok nagy része ionrácsos, a nemfém-oxidok nagy része molekularácsos. Atomrácsos csak néhány kemény, oldhatatlan oxid.", elmelet:[
+    "Ionrácsos: a fém-oxidok nagy része.",
+    "Atomrácsos: SiO2, B2O3. Szilárdak, kemények, magas olvadáspontúak, csak erélyes körülmények között reagálnak.",
+    "Molekularácsos: a nemfém-oxidok nagy része. A halmazállapot 25 °C-on lehet gáz, folyékony vagy szilárd, a kérdés a szilárd halmaz rácsa.",
+    "Az Al2O3 kimarad: ionrácsosként és (korundként) atomrácsosként is említik."]},
+  {cim:"Vízzel való reakció", oszlop:"víz", csoportok:["az oxidból vízzel hidroxid képződik","az oxidból vízzel oxosav képződik","hidroxidból az oxid származtatható, de az oxidból vízzel nem képződik hidroxid","oxosavból a savanhidrid származtatható, de az oxidból vízzel nem képződik oxosav"],
+   tipp:"Két lépésben gondolkodj: bázis- vagy savanhidrid? Aztán: reagál-e vízzel? Fém-oxidnál csak a tisztán ionosak, nemfém-oxidnál a CO, a NO, a N2O és a SiO2 kivételével szinte mind.", elmelet:[
+    "Hidroxid képződik: a tisztán ionos oxidokból, például CaO + H2O = Ca(OH)2.",
+    "Hidroxidból származtathatók, de vízzel nem adnak hidroxidot: az átmeneti típusú fém-oxidok. A hidroxid hevítésre elbomlik, de a folyamat vízzel nem fordítható meg: Cu(OH)2 = CuO + H2O.",
+    "Az AgOH és a Hg(OH)2 már a képződésekor oxidra és vízre bomlik.",
+    "Oxosav képződik: a legtöbb nemfém-oxidból, például SO3 + H2O = H2SO4.",
+    "Oxosavból származtathatók, de vízzel nem adnak oxosavat: CO (hangyasavból), SiO2 (kovasavból), NO, N2O.",
+    "A MgO határeset: forró vízzel lassan reagál, de rosszul oldódik, ezért itt a vízzel hidroxidot nem adók közé tartozik."]},
+  {cim:"Vizes oldatának kémhatása", oszlop:"kémhatás", csoportok:["lúgos","savas","vízben nem oldódik"],
+   tipp:"Ha vízzel hidroxid képződik, az oldat lúgos, ha oxosav, akkor savas. A rosszul oldódó MgO vizes oldata is gyengén lúgos, a többi fém-oxid vízben nem oldódik.", elmelet:[
+    "Lúgos: az I. A és a legtöbb II. A fém oxidjának vizes oldata, mert OH⁻-ionok kerülnek az oldatba.",
+    "Savas: a legtöbb nemfém-oxid és a nagy oxidációs számú fémek oxidjainak (CrO3, Mn2O7) vizes oldata.",
+    "Vízben nem oldódik: az átmeneti típusú fém-oxidok, a SiO2, a CO és a NO.",
+    "A Na2O2 és a KO2 nem oxid, de vízzel ezekből is lúgos oldat lesz.",
+    "A MgO rosszul oldódik, de a kevés oldott része miatt a vizes oldata gyengén lúgos. A N2O kimarad, mert oldódik ugyan, de az oldata semleges."]},
+];
+
+const PAR = {cim:"Az anhidrid és a hozzá tartozó sav vagy bázis", oszlop:"pár",
+  tipp:"A párban a központi atom oxidációs száma ugyanaz, mint az oxidban.", elmelet:[
+    "Fém-oxidhoz Me(OH)n tartozik, ahol n a fém oxidációs száma: Fe2O3-hoz Fe(OH)3, FeO-hoz Fe(OH)2.",
+    "Nemfém-oxidnál a formális X(OH)n képletből vizet vonunk el: P(OH)5 − H2O = H3PO4, S(OH)6 − 2 H2O = H2SO4, Cl(OH)7 − 3 H2O = HClO4.",
+    "Ellenőrzés: a központi atom oxidációs száma nem változik. N2O5-ben és HNO3-ban +5, N2O3-ban és HNO2-ben +3.",
+    "Vegyes anhidrid: a NO2, a ClO2 és a Cl2O6 két savat ad, mert a központi atom diszproporcionál.",
+    "Néhány hidroxid nem stabil (AgOH, CuOH, Hg(OH)2), ezeket csak formálisan írjuk fel.",
+    "A CO a hangyasav (HCOOH) anhidridje, a szén mindkettőben +2-es."]};
+
+/* Begépelésnél a táblázatbeli páron kívül ezeket is elfogadja */
+const ELFOGAD_OXID = {P2O5:["P4O10"], P2O3:["P4O6"], As2O3:["As4O6"]};
+const ELFOGAD = {SiO2:["H4SiO4"], P2O5:["HPO3","H4P2O7"], B2O3:["HBO2"], CrO3:["H2Cr2O7"], V2O5:["H3VO4"], As2O3:["HAsO2"]};
+
+const TESZT_ELMELET = [
+    "A hidroxidok és az oxosavak közös alapképlete A–O–H. Hogy bázis vagy sav, az az A atomtól függ.",
+    "Kis elektronegativitású, nagy méretű, kis töltésű A: az A–O kötés ionos, OH⁻-ion válik le, a vegyület bázis (NaOH, KOH, Ba(OH)2).",
+    "Kisebb, nagyobb töltésű fémion: gyengébb, rosszul oldódó bázis (Mg(OH)2), majd amfoter hidroxid (Al(OH)3, Zn(OH)2, Sn(OH)2, Sn(OH)4).",
+    "Nagy elektronegativitású A: az A–O kötés kovalens, az O–H kötés erősen poláris, proton válik le, a vegyület sav.",
+    "A 3. periódusban a savak erőssége nő: Si(OH)4, H3PO4, H2SO4, HClO4.",
+    "Azonos központi atomnál a nagyobb oxidációs szám erősebb savat jelent: H2SO4 > H2SO3, HNO3 > HNO2, HClO4 > HClO3 > HClO2 > HClO.",
+    "Hidroxid + oxosav = só + víz."];
+
+/* Az elemek neve és helye a tippekhez */
+const ELEMEK = {Li:"lítium: fém, I. A csoport",Na:"nátrium: fém, I. A csoport",K:"kálium: fém, I. A csoport",Rb:"rubídium: fém, I. A csoport",Cs:"cézium: fém, I. A csoport",
+  Be:"berillium: fém, a II. A csoport legkisebb atomja",Mg:"magnézium: fém, II. A csoport, kis méretű ion",Ca:"kalcium: fém, II. A csoport",Sr:"stroncium: fém, II. A csoport",Ba:"bárium: fém, II. A csoport",Ra:"rádium: fém, II. A csoport",
+  Al:"alumínium: fém, III. A csoport",Ga:"gallium: fém, III. A csoport",Sn:"ón: fém, IV. A csoport",Pb:"ólom: fém, IV. A csoport",Bi:"bizmut: fém, V. A csoport alja",
+  Zn:"cink: d-mező féme",Cd:"kadmium: d-mező féme",Hg:"higany: d-mező féme",Cu:"réz: d-mező féme",Ag:"ezüst: d-mező féme",Ti:"titán: d-mező féme",V:"vanádium: d-mező féme",Cr:"króm: d-mező féme",Mo:"molibdén: d-mező féme",W:"volfrám: d-mező féme",Mn:"mangán: d-mező féme",Fe:"vas: d-mező féme",Co:"kobalt: d-mező féme",Ni:"nikkel: d-mező féme",
+  B:"bór: félfém, III. A csoport",C:"szén: nemfém, IV. A csoport",Si:"szilícium: félfém, IV. A csoport",Ge:"germánium: félfém, IV. A csoport",N:"nitrogén: nemfém, V. A csoport",P:"foszfor: nemfém, V. A csoport",As:"arzén: félfém, V. A csoport",Sb:"antimon: félfém, V. A csoport",
+  S:"kén: nemfém, VI. A csoport",Se:"szelén: nemfém, VI. A csoport",Te:"tellúr: félfém, VI. A csoport",Cl:"klór: nemfém, VII. A csoport",Br:"bróm: nemfém, VII. A csoport",I:"jód: nemfém, VII. A csoport",Xe:"xenon: nemesgáz",H:"hidrogén: nemfém",F:"fluor: az oxigénnél is nagyobb elektronegativitású"};
+
+const TIPP_LEVONAS = 0.5;       // verseny módban ennyi pontba kerül egy tipp
+const PAR_JO = 6;               // a kártyás párosításban ennyi kártya játszik,
+const PAR_CSAPDA = 4;           // és ennyi félrevezető, üresen maradó doboz van
+
+/* FÉLREVEZETŐ SAVAK, BÁZISOK elemenként. A program kihagyja közülük azt, amelyik éppen jó válasz.
+   Az itt nem szereplő fémekhez maga készít hibás összetételű hidroxidot, például CaOH. */
+const TREFA = {
+  C:["H2CO3","HCOOH","HCOOH + H2CO3","CH3COOH"], Si:["H2SiO2","H2SiF6"], B:["H3BO2","HBF4"],
+  N:["HNO2","HNO3","HNO2 + HNO3","H2N2O2"], P:["H3PO3","H3PO4","H3PO3 + H3PO4","H3PO2"], As:["H3AsO3","H3AsO4","H3AsO3 + H3AsO4"],
+  S:["H2SO3","H2SO4","H2SO3 + H2SO4","H2S"], Se:["H2SeO3","H2SeO4","H2SeO3 + H2SeO4","H2Se"], Te:["H2TeO3","H2TeO4","H2TeO3 + H2TeO4"],
+  Cl:["HClO","HClO2","HClO3","HClO4","HClO2 + HClO3","HClO3 + HClO4","HCl"], Br:["HBrO","HBrO3","HBrO + HBrO3","HBr"], I:["HIO","HIO4","HIO3 + HIO4","HI"], Xe:["H4XeO6"],
+  Cr:["Cr(OH)2","Cr(OH)3","H2CrO4","Cr(OH)2 + Cr(OH)3"], Mn:["Mn(OH)2","H2MnO4","HMnO4","H2MnO4 + HMnO4"], Mo:["H2MoO3"], W:["H2WO3"], V:["V(OH)3","HVO2"],
+  Fe:["Fe(OH)2","Fe(OH)3","Fe(OH)2 + Fe(OH)3"], Cu:["CuOH","Cu(OH)2","CuOH + Cu(OH)2"], Sn:["Sn(OH)2","Sn(OH)4","Sn(OH)2 + Sn(OH)4"], Pb:["PbOH","Pb(OH)4","Pb(OH)2 + Pb(OH)4"]};
+
+/* =============================================================
+   2. SEGÉDEK
+   ============================================================= */
+const $ = id => document.getElementById(id);
+const tiszta = s => String(s).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+/* Képletekben alsó index: H2O, Ca(OH)2, Na2[Zn(OH)4] */
+const index = s => tiszta(s).replace(/(^|[^A-Za-zÀ-ž0-9;&#])([A-Z(\[][A-Za-z0-9()\[\]]*)/g, (_, e, szo) =>
+  e + szo.replace(/([A-Za-z)\]])(\d+)/g, "$1<sub>$2</sub>").replace(/\)n$/, ")<sub>n</sub>"));
+const nagy = s => s[0].toUpperCase() + s.slice(1);
+const veletlen = l => l[Math.floor(Math.random() * l.length)];
+function kever(lista) {
+  const l = [...lista];
+  for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+  return l;
+}
+const tablazat = s => s.trim().split("\n").map(x => x.split("|").map(y => y.trim()));
+
+const sorok = tablazat(OXIDOK), fejlec = sorok.shift();
+const oxidok = sorok.map(s => Object.fromEntries(fejlec.map((n, i) => [n, s[i] ?? "-"])));
+const keres = k => oxidok.find(o => o.képlet === k);
+const kerdesek = tablazat(KERDESEK);
+
+/* A nem oxigén atom, és az oxidációs száma, ha az oxigéné −2 */
+const eleme = o => (o.képlet.match(/[A-Z][a-z]?/g) || []).find(x => x !== "O");
+function oxszam(o) {
+  const db = e => { const m = o.képlet.match(new RegExp(e + "(?![a-z])(\\d*)")); return +(m[1] || 1); };
+  const x = 2 * db("O") / db(eleme(o));
+  return o.anhidrid === "egyik sem" || o.képlet === "Fe3O4" || x % 1 ? null : x;
+}
+const festek = szin => `<svg viewBox="0 0 58 34" aria-hidden="true"><path d="M3 29C10 27 14 20 19 13S28 2 33 5s7 12 12 17 9 5 10 7-4 4-26 4S1 31 3 29Z" fill="${tiszta(szin)}" stroke="#6d5a52" stroke-width="1.2"/><path d="M33 5c5 3 7 12 12 17s9 5 10 7-4 4-20 4c4-8 3-19-2-28Z" fill="#000" opacity=".14"/></svg>`;
+
+/* =============================================================
+   3. JÁTÉKÁLLAPOT ÉS HIBANAPLÓ
+   ============================================================= */
+let all = {v:3, db:{}, irany:"vegyes", forditott:false, lapkak:{}, szuro:"fogalom", feladat:"csoport", szempont:0, szint:"verseny", mod:"gyakorlas", darab:12,
+  hely:{}, sor:[], csoportok:[], hibazott:[], valasz:null, valasztott:null, tippek:[],
+  kerdesek:[], most:0, kesz:false, kezdet:null, ido:null};
+
+const gepel = () => all.feladat === "gepel";
+const teszt = () => all.feladat === "teszt" || gepel();      // mindkettő kérdésenként halad
+const versenyez = () => all.mod === "verseny";
+const szempont = () => all.feladat === "par" || gepel() ? PAR : SZEMPONTOK[all.szempont];
+const szinten = () => oxidok.filter(o => all.szint === "verseny" || o.szint === "közép");
+const jatszok = (sz = szempont()) => szinten().filter(o => o[sz.oszlop] !== "-");
+const tablas = () => all.feladat === "tabla";
+const fordul = () => all.feladat === "par" && all.forditott;           // ilyenkor a kártyán a sav vagy bázis van
+const helyes = k => fordul() ? k : keres(k)[szempont().oszlop];
+const joHely = (k, hova) => tablas() ? all.lapkak[k].jo.includes(hova) : hova === helyes(k);
+const felirat = k => fordul() ? keres(k).pár : k;
+const talcan = () => all.sor.filter(k => all.hely[k] === null);
+
+/* A böngésző megjegyzi, mit rontottál el. Kétszer kell elsőre eltalálni, hogy lekerüljön. */
+let naplo = {};
+try { naplo = JSON.parse(localStorage.getItem("oxidok-hibak")) || {}; } catch {}
+const kulcs = k => (fordul() ? "anhidridje" : szempont().oszlop) + ":" + k;
+function naploz(kul, jo) {
+  if (!jo) naplo[kul] = 2;
+  else if (naplo[kul] && !--naplo[kul]) delete naplo[kul];
+  try { localStorage.setItem("oxidok-hibak", JSON.stringify(naplo)); } catch {}
+}
+
+function ujKor(lista) {
+  Object.assign(all, {hely:{}, sor:[], csoportok:[], hibazott:[], valasz:null, valasztott:null, tippek:[],
+    kerdesek:[], most:0, kesz:false, kezdet:null, ido:null, figyelem:null});
+  tablas() ? ujTablazat() : teszt() ? ujTeszt(lista) : ujCsoport(lista);
+  rajzol();
+}
+const nincsHiba = "Itt nincs feljegyzett hibád, ezért vegyes kört kapsz.";
+
+/* =============================================================
+   4. CSOPORTOSÍTÁS ÉS KÁRTYÁS PÁROSÍTÁS
+   ============================================================= */
+/* Egy oxidhoz félrevezető savak, bázisok */
+function hamisParok(o) {
+  const e = eleme(o), n = oxszam(o);
+  const l = TREFA[e] || [1, 2, 3, 4].filter(x => Math.abs(x - n) < 3).map(x => x === 1 ? e + "OH" : `${e}(OH)${x}`);
+  return l.filter(p => p !== o.pár && !(ELFOGAD[o.képlet] || []).includes(p));
+}
+/* Egy savhoz, bázishoz félrevezető oxidok: ugyanaz az elem más oxidációs számmal */
+function hamisOxidok(o) {
+  const e = eleme(o), n = oxszam(o);
+  const valodi = oxidok.filter(x => x !== o && x.anhidrid !== "egyik sem" && eleme(x) === e && x.pár !== o.pár).map(x => x.képlet);
+  const kep = {1:e + "2O", 2:e + "O", 3:e + "2O3", 4:e + "O2", 5:e + "2O5", 6:e + "O3", 7:e + "2O7"};
+  const gyartott = n ? [n + 1, n - 1, n + 2].filter(x => kep[x]).map(x => kep[x]) : [];
+  const l = [...new Set([...valodi, ...gyartott])].filter(k => k !== o.képlet);
+  return l.length ? [...l, `${o.képlet} + ${l[0]}`] : l;
+}
+function ujCsoport(lista) {
+  const sz = szempont();
+  if (all.feladat === "par") {
+    all.forditott = all.irany === "vissza" || all.irany === "vegyes" && Math.random() < .5;
+    /* Hibák gyakorlásánál abba az irányba megy, amelyikben van feljegyzett hiba. */
+    const van = () => jatszok().some(o => naplo[kulcs(o.képlet)]);
+    if (!lista && all.mod === "hibaim" && all.irany === "vegyes" && !van()) all.forditott = !all.forditott;
+    if (lista && all.regiIrany !== undefined) all.forditott = all.regiIrany;
+  }
+  const jok = kever(jatszok());
+  if (!lista && all.mod === "hibaim") {
+    lista = jok.filter(o => naplo[kulcs(o.képlet)]).map(o => o.képlet);
+    if (!lista.length) { lista = null; all.valasz = {szoveg:nincsHiba}; }
+  }
+  let kor = [];
+  if (all.feladat === "par") {
+    for (const o of lista ? lista.map(keres) : jok)
+      if (kor.length < PAR_JO && !(fordul() && kor.some(x => x.pár === o.pár))) kor.push(o);
+    const valodi = [...new Set(kor.map(o => helyes(o.képlet)))], csapda = [];
+    const kupacok = kever(kor).map(o => kever((fordul() ? hamisOxidok : hamisParok)(o)));
+    for (let i = 0; csapda.length < PAR_CSAPDA && i < 60; i++) {
+      const c = kupacok[i % kupacok.length].pop();
+      /* Fordított irányban a NO2 mellé ne kerüljön N2O4: az is jó volna. */
+      if (c && !valodi.includes(c) && !csapda.includes(c) && !(fordul() && kor.some(o => o.pár === keres(c)?.pár))) csapda.push(c);
+    }
+    all.csoportok = kever([...valodi, ...csapda]);
+  } else {
+    all.csoportok = sz.csoportok.filter(cs => jok.some(o => o[sz.oszlop] === cs));
+    if (lista) kor = lista.slice(0, all.darab).map(keres);
+    else {
+      /* Mindig véletlen csoportból húz, így a ritka csoportok is gyakran előkerülnek. */
+      const kupacok = all.csoportok.map(cs => jok.filter(o => o[sz.oszlop] === cs));
+      while (kor.length < all.darab && kupacok.some(k => k.length)) kor.push(veletlen(kupacok.filter(k => k.length)).pop());
+    }
+  }
+  all.sor = kever(kor.map(o => o.képlet));
+  all.hely = Object.fromEntries(all.sor.map(k => [k, null]));
+  all.valasztott = all.sor[0] ?? null;
+}
+
+/* Egy oxid áthelyezése (hova = csoport neve, vagy null a tálcához) */
+function tesz(k, hova) {
+  if (all.kesz || !(k in all.hely)) return;
+  if (!versenyez() && (hova === null || all.hely[k] !== null)) return;
+  if (tablas() && hova !== null && all.sor.some(x => x !== k && all.hely[x] === hova && all.lapkak[x].t === all.lapkak[k].t)) {
+    all.valasz = {szoveg:"Ilyen kártya itt már van, ez egy másik helyre való."};
+    return rajzol();
+  }
+  if (tablas() && hova !== null && all.hely[k] !== hova && all.sor.filter(x => all.hely[x] === hova).length >= ferohely(hova)) {
+    all.valasz = {szoveg:"Ez a hely már betelt."};
+    return rajzol();
+  }
+  indul();
+  if (tablas()) all.valasz = null;
+  const elotte = tablas() ? szurt() : talcan(), kovetkezo = elotte[elotte.indexOf(k) + 1];
+  if (versenyez()) all.hely[k] = hova;
+  else {
+    const jo = joHely(k, hova);
+    if (!tablas() && !all.hibazott.includes(k)) naploz(kulcs(k), jo && !all.tippek.includes(k));
+    if (jo) all.hely[k] = hova;
+    else {                       // rossz válasz: a sor végére kerül, később újra jön
+      if (!all.hibazott.includes(k)) all.hibazott.push(k);
+      all.sor = [...all.sor.filter(x => x !== k), k];
+    }
+    all.valasz = {k, hova, jo};
+  }
+  const most = tablas() ? szurt() : talcan();
+  if (hova === null) all.valasztott = k;
+  else if (all.valasztott === k || !most.includes(all.valasztott)) all.valasztott = most.includes(kovetkezo) ? kovetkezo : most[0] ?? null;
+  if (tablas() && hova !== null) kovetkezoFajta();
+  if (!versenyez() && !(tablas() ? talcan().some(x => all.lapkak[x].jo.length) : most.length)) lezar();
+  rajzol();
+}
+const indul = () => { all.kezdet ??= Date.now(); };
+function lezar() {
+  all.kesz = true;
+  all.ido = Math.round((Date.now() - (all.kezdet ?? Date.now())) / 1000);
+}
+
+/* Magyarázat egy oxidhoz a szempont szerint */
+function miert(o, oszlop) {
+  const x = oxszam(o), r = [];
+  if (oszlop === "anhidrid" && o.pár !== "-") r.push(`A hozzá tartozó ${savas(o) ? "sav" : "bázis"}: ${o.pár}.`);
+  if (oszlop === "pár" && x) r.push(`Az oxidációs szám az oxidban +${x}${o.pár.includes(" + ") ? ", a két savban eggyel kisebb és eggyel nagyobb" : ", és a hozzá tartozó " + (savas(o) ? "savban" : "bázisban") + " is +" + x}.`);
+  if (oszlop === "kötés" || oszlop === "rács") r.push(nagy(ELEMEK[eleme(o)]) + ".");
+  else r.push(o.reakció.split(" ; ").join(", illetve ") + ".");
+  if (o.megjegyzés !== "-") r.push(o.megjegyzés);
+  return r.join(" ");
+}
+function tippSzoveg(k) {
+  if (tablas()) return `${all.lapkak[k].t}: ${all.lapkak[k].tipp}`;
+  const o = keres(k), x = oxszam(o);
+  if (fordul()) return `${o.pár}: ${ELEMEK[eleme(o)]}. ${x ? `A központi atom oxidációs száma ${o.pár.includes(" + ") ? "átlagosan " : ""}+${x}.` : ""} Az anhidridben is ennyi, az oxigéné −2.`;
+  return `${k}: ${ELEMEK[eleme(o)]}${x ? `, oxidációs száma +${x}` : ""}. ${szempont().tipp}`;
+}
+
+/* =============================================================
+   5. TESZT
+   Minden kérdésnek van kulcsa, ebből bármikor újra összeállítható:
+   "k:a kérdés első szavai…" a KERDESEK-ből, "p:…", "f:…", "s:…", "g:…", "h:…" a táblázatból.
+   A "g" és a "h" kérdésnél nincs mit választani, a képletet be kell gépelni.
+   ============================================================= */
+/* Rossz válaszok: lehetőleg azonos elem vegyületei */
+function rosszak(lista, joErtek, elem, ertek) {
+  const l = kever(lista).sort((a, b) => (eleme(b) === elem) - (eleme(a) === elem)), ki = [];
+  for (const o of l) { const e = ertek(o); if (e !== joErtek && !ki.includes(e) && ki.length < 3) ki.push(e); }
+  return ki;
+}
+const savas = o => o.anhidrid === "savanhidrid";
+function kerdes(kul) {
+  const [t, ...r] = kul.split(":"), a = r.join(":");
+  let k;
+  if (t === "k") {
+    const s = kerdesek.find(s => s[0] + s[1] === a);
+    if (!s) return null;
+    k = {szoveg:s[0], jo:s[1], rosszak:s.slice(2, 5), tipp:s[5], miert:s[6]};
+  } else if (t === "g" || t === "h") {      // g: oxidból a sav vagy bázis, h: visszafelé
+    const o = keres(a);
+    if (!o || o.pár === "-") return null;
+    const ket = o.pár.includes(" + "), x = oxszam(o), vissza = t === "h", bs = savas(o) ? "sav" : "bázis";
+    const mas = vissza ? [...(ELFOGAD_OXID[a] || []), ...oxidok.filter(p => p !== o && p.pár === o.pár).map(p => p.képlet)] : ELFOGAD[a] || [];
+    k = {gepelt:a, vissza, beirt:"", rosszak:[], jo:vissza ? a : o.pár, elfogad:[vissza ? a : o.pár, ...mas], sav:!vissza && savas(o),
+      szoveg:vissza ? `${o.pár}: melyik oxid ${ket ? "a közös (vegyes) anhidridjük" : "az anhidridje"}?` : `${a} (${o.név}): melyik sav vagy bázis anhidridje?${ket ? " Két savat írj be, + jellel elválasztva." : ""}`,
+      tipp:vissza ? `${nagy(ELEMEK[eleme(o)])}. ${x ? `A központi atom oxidációs száma ${ket ? "átlagosan " : ""}+${x}, az anhidridben is ennyi, az oxigéné −2.` : "Vonj el annyi vizet, hogy ne maradjon hidrogén."}`
+        : `${nagy(ELEMEK[eleme(o)])}. ${savas(o) ? "Savanhidrid, tehát savat keresünk" : "Bázisanhidrid, tehát hidroxidot keresünk"}. ${x ? `A központi atom oxidációs száma az oxidban +${x}, ${ket ? "a két savban eggyel kisebb és eggyel nagyobb" : `és a ${bs}ban is ennyi`}.` : PAR.tipp}`,
+      miert:miert(o, "pár") + (mas.length ? ` Elfogadott még: ${mas.join(", ")}.` : "")};
+  } else if (t === "p" || t === "f") {
+    const o = keres(a);
+    if (!o || o.pár === "-") return null;
+    const rokonok = oxidok.filter(x => x.pár !== "-" && savas(x) === savas(o));
+    /* Előbb ugyanannak az elemnek a félrevezető vegyületei, ha kevés, mások is. */
+    const harom = (hamis, tobbi) => [...new Set([...kever(hamis), ...tobbi])].slice(0, 3);
+    const tipp = `A központi atom oxidációs száma ${oxszam(o) ? "az oxidban +" + oxszam(o) + ". A savban vagy bázisban is ennyi" : "ugyanaz az oxidban és a hozzá tartozó savban vagy bázisban"}${o.pár.includes(" + ") ? " átlagosan: két sav keletkezik" : ""}.`;
+    k = t === "p"
+      ? {szoveg:`${a} (${o.név}): melyik ${savas(o) ? "sav vagy savak" : "bázis"} anhidridje?`,
+         jo:o.pár, rosszak:harom(hamisParok(o), rosszak(rokonok, o.pár, eleme(o), x => x.pár)), tipp, miert:miert(o, "pár")}
+      : {szoveg:`Melyik oxid az anhidridje ennek: ${o.pár}?`, jo:a,
+         rosszak:harom(hamisOxidok(o), rosszak(rokonok.filter(x => x.pár !== o.pár), a, eleme(o), x => x.képlet)),
+         tipp:"Számold ki a központi atom oxidációs számát, és keresd azt az oxidot, amelyben ugyanannyi.", miert:miert(o, "pár")};
+  } else {
+    const [oszlop, kep] = a.split("/"), o = keres(kep), sz = SZEMPONTOK.find(s => s.oszlop === oszlop);
+    if (!o || !sz || o[oszlop] === "-") return null;
+    const mit = {anhidrid:o.anhidrid === "egyik sem" ? "Melyik nem savanhidrid és nem is bázisanhidrid?" : `Melyik ${o.anhidrid}?`, jelleg:`Melyik oxid ${o.jelleg}?`, kötés:`Melyikben ${o.kötés} jellegű a kötés az oxigén és a másik elem között?`,
+      rács:`Melyik fordul elő szilárd halmazállapotban ${o.rács}ban?`, víz:`Melyikre igaz: ${o.víz}?`, kémhatás:o.kémhatás === "vízben nem oldódik" ? "Melyik nem oldódik vízben?" : `Melyiknek ${o.kémhatás} kémhatású a vizes oldata?`}[oszlop].replace("tisztán ionos jellegű", "tisztán ionos").replace("átmeneti jellegű", "átmeneti (ionos és kovalens közötti)");
+    const mas = kever(szinten().filter(x => x[oszlop] !== "-" && x[oszlop] !== o[oszlop]));
+    k = {szoveg:mit, jo:kep, rosszak:mas.slice(0, 3).map(x => x.képlet), tipp:sz.tipp, miert:miert(o, oszlop), tobbi:oszlop};
+    k.miert += " A többi: " + k.rosszak.map(x => `${x} – ${keres(x)[oszlop]}`).join("; ") + ".";
+  }
+  return {kul, ...k, valaszok:kever([k.jo, ...k.rosszak]), adott:null, tippelt:false};
+}
+/* ---------- Begépelt képlet ellenőrzése ---------- */
+const ALSO = "₀₁₂₃₄₅₆₇₈₉";
+const egyszeru = s => s.replace(/[₀-₉]/g, c => ALSO.indexOf(c)).replace(/[\s·.\-–−]/g, "").replace(/\[/g, "(").replace(/\]/g, ")");
+/* Atomok száma: "HOCl" és "HClO" ugyanaz. Hibás képletnél null. */
+function atomok(f) {
+  const verem = [{}];
+  const jelek = f.match(/[A-Z][a-z]?\d*|\(|\)\d*|./g) || [];
+  for (const j of jelek) {
+    if (j === "(") verem.push({});
+    else if (j[0] === ")") {
+      if (verem.length < 2) return null;
+      const b = verem.pop(), n = +(j.slice(1) || 1);
+      for (const e in b) verem.at(-1)[e] = (verem.at(-1)[e] || 0) + b[e] * n;
+    } else {
+      const m = j.match(/^([A-Z][a-z]?)(\d*)$/);
+      if (!m) return null;
+      verem.at(-1)[m[1]] = (verem.at(-1)[m[1]] || 0) + +(m[2] || 1);
+    }
+  }
+  return verem.length === 1 ? Object.keys(verem[0]).sort().map(e => e + verem[0][e]).join(" ") : null;
+}
+/* Savnál az atomok száma dönt (HClO = HOCl), hidroxidnál a képlet alakja is: Ca(OH)2, nem H2CaO2 */
+function egyezik(be, jo, sav) {
+  if (be === jo) return true;
+  return sav && /^H|OH/.test(be) && atomok(be) !== null && atomok(be) === atomok(jo);
+}
+function joKeplet(k, szoveg) {
+  const be = egyszeru(szoveg).split(/\+|,|;|és/).filter(Boolean), jo = k.jo.split(" + ");
+  if (jo.length === 2) return be.length === 2 && [be, [be[1], be[0]]].some(p => p.every((b, i) => egyezik(b, jo[i], true)));
+  return be.length === 1 && k.elfogad.some(j => egyezik(be[0], j, k.sav));
+}
+/* Csak a kis- és nagybetűk rosszak? */
+const csakBetu = (k, szoveg) => k.elfogad.some(j => egyszeru(j).toLowerCase() === egyszeru(szoveg).toLowerCase());
+
+function gepelve(szoveg) {      // minden leütésnél megjegyzi, mit írtál
+  const k = all.kerdesek[all.most];
+  k.beirt = szoveg; all.figyelem = null;
+  if (szoveg.trim()) indul();
+  if (versenyez()) k.adott = !szoveg.trim() ? null : joKeplet(k, szoveg) ? k.jo : szoveg;
+  $("elonezet").innerHTML = index(egyszeru(szoveg).replace(/\+/g, " + "));
+  $("figyelem").textContent = "";
+  gombok();
+}
+
+function ujTeszt(lista) {
+  let kulcsok = lista;
+  if (!lista && all.mod === "hibaim") {
+    kulcsok = kever(Object.keys(naplo).filter(k => (gepel() ? /^[gh]:/ : /^[kpfs]:/).test(k)));
+    if (!kulcsok.length) { kulcsok = null; all.valasz = {szoveg:nincsHiba}; }
+  }
+  if (!kulcsok && gepel()) {
+    const volt = new Set();         // visszafelé egy sav csak egyszer szerepeljen
+    kulcsok = kever(szinten().filter(o => o.pár !== "-")).map(o => {
+      const vissza = all.irany === "vissza" || all.irany === "vegyes" && Math.random() < .5;
+      if (vissza && volt.has(o.pár)) return null;
+      if (vissza) volt.add(o.pár);
+      return (vissza ? "h:" : "g:") + o.képlet;
+    }).filter(Boolean);
+  }
+  if (!kulcsok) {
+    /* A kérdések fele kézzel írt, a másik fele a táblázatból készül. Egy oxid csak egyszer a helyes válasz. */
+    const irott = kever(kerdesek).slice(0, Math.ceil(all.darab / 2)).map(s => "k:" + s[0] + s[1]);
+    const parosak = kever(szinten().filter(o => o.pár !== "-"));
+    const oszlopok = kever(SZEMPONTOK.map(s => s.oszlop)), volt = new Set(), keszult = [];
+    for (let i = 0; keszult.length < all.darab - irott.length; i++) {
+      if (i % 3 < 2) {
+        const o = parosak.find(o => !volt.has(o.képlet) && (i % 3 === 0 || !o.pár.includes(" + ") && oxidok.filter(x => x.pár === o.pár).length === 1));
+        volt.add(o.képlet); keszult.push((i % 3 ? "f:" : "p:") + o.képlet);
+      } else {
+        const oszlop = oszlopok[(i - 2) / 3 % oszlopok.length], j = kever(jatszok({oszlop})), cs = veletlen([...new Set(j.map(o => o[oszlop]))]);
+        const o = j.find(o => o[oszlop] === cs && !volt.has(o.képlet));
+        if (o) { volt.add(o.képlet); keszult.push(`s:${oszlop}/${o.képlet}`); }
+      }
+    }
+    kulcsok = kever([...irott, ...keszult]);
+  }
+  all.kerdesek = kulcsok.slice(0, all.darab).map(kerdes).filter(Boolean);
+}
+function valaszol(i) {
+  const k = all.kerdesek[all.most];
+  if (all.kesz || !k || (!versenyez() && k.adott !== null)) return;
+  if (k.gepelt) {
+    if (!k.beirt.trim()) return;
+    const jo = joKeplet(k, k.beirt);
+    if (!jo && csakBetu(k, k.beirt)) {      // ezt nem számolja hibának
+      all.figyelem = "Majdnem: a kis- és nagybetűk nem stimmelnek. Javítsd ki, és ellenőrizd újra.";
+      return rajzol();
+    }
+    k.adott = jo ? k.jo : k.beirt;
+  } else k.adott = k.valaszok[i];
+  indul();
+  if (!versenyez()) {
+    const jo = k.adott === k.jo;
+    if (!k.ismetles) naploz(k.kul, jo && !k.tippelt);
+    if (!jo && !k.ismetles) { const u = kerdes(k.kul); if (u) all.kerdesek.push({...u, ismetles:true}); }   // a végén újra jön
+  }
+  rajzol();
+}
+const pont = k => k.adott !== k.jo ? 0 : k.tippelt ? 1 - TIPP_LEVONAS : 1;
+
+/* =============================================================
+   5/B. A TÁBLÁZAT KIRAKÁSA
+   CELLAK: név = a hely neve a magyarázatban, db = hány kártya fér bele.
+   LAPKAK: melyik kártya hová való. A példákat a program sorsolja.
+   ============================================================= */
+const O1 = "ionrácsos, tisztán ionos oxidok", O2 = "ionrácsos, átmeneti típusú oxidok", O3 = "atomrácsos oxidok", O4 = "molekularácsos, vízben oldódó oxidok", O5 = "molekularácsos, vízben nem oldódó oxidok";
+const CELLAK = {
+  racsI:{nev:"az első rácstípus", db:1}, racsA:{nev:"a középső rácstípus", db:1}, racsM:{nev:"a harmadik rácstípus", db:1},
+  melyI:{nev:"ionrácsos vegyületek", db:1}, melyM:{nev:"molekularácsos vegyületek", db:1},
+  kot1:{nev:O1, db:1}, kot2:{nev:O2, db:1}, kot3:{nev:O3, db:1}, kot4:{nev:"molekularácsos oxidok", db:1},
+  tul1:{nev:O1, db:4}, tul2:{nev:O2, db:3}, tul3:{nev:O3, db:3}, tul4:{nev:O4, db:3}, tul5:{nev:O5, db:1},
+  anhB:{nev:"ionrácsos oxidok", db:1}, anhS:{nev:"molekularácsos oxidok", db:1},
+  pel1:{nev:O1}, pel2:{nev:O2}, pel3:{nev:O3}, pel4:{nev:O4}, pel5:{nev:O5},
+  tulH:{nev:"hidroxidok", db:3}, tulO:{nev:"oxosavak", db:3}, pelH:{nev:"hidroxidok", db:3}, pelO:{nev:"oxosavak", db:3},
+  tulS:{nev:"sók", db:2}, pelS:{nev:"sók", db:3}};
+/* Hány bázisanhidrid-példa kerüljön egy-egy oszlopba a két szinten. */
+const BAZIS_PELDA = {közép:4, verseny:5};
+/* Ezek a savanhidridek mindkét szinten mindig szerepelnek, verseny szinten még ennyi egyéb is, sorsolva. */
+const SAV_PELDA = ["NO","CO","SO2","SO3","P2O5","NO2","CO2","SiO2"];
+const SAV_EGYEB = {közép:0, verseny:3};
+const ferohely = c => all.db[c] ?? CELLAK[c].db;
+/* fajta | felirat | hová való (vesszővel több is lehet) | tipp */
+const LAPKAK = `
+fogalom | ion | racsI | Ez alatt a rács alatt vannak a fém-oxidok, bal oldalon.
+fogalom | atom | racsA | Csak néhány kemény, oldhatatlan oxidnak van ilyen rácsa.
+fogalom | molekula | racsM | A CO2 és az SO2 is ilyen rácsú.
+fogalom | a fém-oxidok nagy része | melyI | Kis elektronegativitású elemek oxidjai: milyen részecskék vannak bennük?
+fogalom | a nemfém-oxidok nagy része | melyM | Gondolj a CO2-ra és az SO2-ra.
+fogalom | tisztán ionos | kot1 | Az I. A és a legtöbb II. A fém oxidjának kötése.
+fogalom | átmeneti (ionos és kovalens közötti) | kot2 | A legtöbb többi fém-oxid kötése, a MgO-é is.
+fogalom | kovalens | kot3,kot4 | Két helyre is való ilyen kártya: ahol nincsenek ionok.
+fogalom | kovalens | kot3,kot4 | Két helyre is való ilyen kártya: ahol nincsenek ionok.
+fogalom | bázisanhidridek | anhB | Hidroxidokból vezethetők le.
+fogalom | savanhidridek | anhS | Oxosavakból vezethetők le.
+tulajdonság | vízben jól oldódnak | tul1 | Fém-oxidok, amelyek vízzel reagálnak.
+tulajdonság | vizes oldatuk lúgos kémhatású | tul1 | OH⁻-ionok kerülnek az oldatba.
+tulajdonság | vízzel hidroxid képződik belőlük | tul1 | Például CaO + H2O = Ca(OH)2.
+tulajdonság | vízben rosszul oldódnak | tul2 | Fém-oxidok, például a CuO és a MgO.
+tulajdonság | hidroxidok hevítésével előállíthatók, de vízzel nem adnak hidroxidot | tul2 | Például Cu(OH)2 = CuO + H2O.
+tulajdonság | kemények, magas olvadáspontúak | tul3 | Az egész kristályt kovalens kötések tartják össze.
+tulajdonság | gyakorlatilag nincs oldószerük | tul3 | A kvarcra gondolj.
+tulajdonság | csak erélyes körülmények között lépnek reakcióba | tul3 | A SiO2 például csak tömény vagy ömledék NaOH-dal reagál.
+tulajdonság | vizes oldatuk savas kémhatású | tul4 | Például SO2 + H2O ⇌ H2SO3.
+tulajdonság | vízzel oxosav képződik belőlük | tul4 | Például SO3 + H2O = H2SO4.
+tulajdonság | oxosavból vízelvonással előállíthatók, de vízzel nem adnak oxosavat | tul5 | Például HCOOH = CO + H2O.
+tulajdonság | általános képletük Me(OH)n, ahol n a fém oxidációs száma | tulH | Me: fém.
+tulajdonság | vízben fémionra és hidroxidionra disszociálhatnak | tulH | Az oldat lúgos lesz.
+tulajdonság | formálisan az X(OH)n képletből vízelvonással származtathatók | tulO | X: nemfém.
+tulajdonság | O–H kötésük erősen poláris, protonleadásra képesek | tulO | Az X elektronegativitása nagy.
+tulajdonság | savval sót képeznek | tul1,tul2,tulH | Három helyre is való ilyen kártya: a bázisanhidridekhez és a hidroxidokhoz.
+tulajdonság | savval sót képeznek | tul1,tul2,tulH | Három helyre is való ilyen kártya: a bázisanhidridekhez és a hidroxidokhoz.
+tulajdonság | savval sót képeznek | tul1,tul2,tulH | Három helyre is való ilyen kártya: a bázisanhidridekhez és a hidroxidokhoz.
+tulajdonság | bázissal sót képeznek | tul4,tulO | Két helyre is való ilyen kártya: az oxosavakhoz és a vízben oldódó savanhidridekhez. (A SiO2 csak tömény vagy ömledék NaOH-dal, a CO csak nagy nyomáson ad sót.)
+tulajdonság | bázissal sót képeznek | tul4,tulO | Két helyre is való ilyen kártya: az oxosavakhoz és a vízben oldódó savanhidridekhez. (A SiO2 csak tömény vagy ömledék NaOH-dal, a CO csak nagy nyomáson ad sót.)
+tulajdonság | hidroxidok és oxosavak reakciójában képződnek | tulS | Közben víz is keletkezik.
+tulajdonság | fém- vagy ammóniumiont és savmaradékiont tartalmaznak | tulS | Például a CaCO3.
+`;
+const TOVABBI_PELDAK = {
+  pelH:["NaOH","KOH","Ca(OH)2","Mg(OH)2","Al(OH)3","Fe(OH)3","Cu(OH)2","Zn(OH)2"],
+  pelO:["H2SO4","H2SO3","HNO3","HNO2","H3PO4","H2CO3","HClO4","H2SiO3"],
+  pelS:["CaCO3","Na2SO4","NH4NO3","K3PO4","FeSO4","Al2(SO4)3","(NH4)2CO3","KClO4"]};
+/* Verseny szinten ezek is a kártyák között vannak, de sehová sem valók */
+const KAKUKK = [["fogalom","fém","Az oxidok között nincs fémrácsos."],["példa","Na2O2","Peroxid, nem oxid: az oxigén oxidációs száma −1."],["példa","HCl","Sav, de nincs benne oxigén, ezért nem oxosav."]];
+const FAJTAK = {fogalom:"Fogalmak", tulajdonság:"Tulajdonságok", példa:"Példák"};
+
+const szurt = () => talcan().filter(k => all.lapkak[k].fajta === all.szuro);
+function ujTablazat() {
+  const l = tablazat(LAPKAK).map(([fajta, t, jo, tipp]) => ({fajta, t, jo:jo.split(","), tipp}));
+  const ko = (jo, o) => {
+    const x = oxszam(o);
+    l.push({fajta:"példa", t:o.képlet, jo, tipp:`${ELEMEK[eleme(o)]}${x ? `, oxidációs száma +${x}` : ""}. Milyen a rácsa, és reagál-e vízzel?`});
+  };
+  const bazis = igaz => kever(szinten().filter(igaz)).slice(0, BAZIS_PELDA[all.szint]);
+  bazis(o => o.kötés === "tisztán ionos").forEach(o => ko(["pel1"], o));
+  bazis(o => o.kötés === "átmeneti" && o.rács === "ionrács").forEach(o => ko(["pel2"], o));
+  /* Az egyebek közé csak olyan nemfém-oxid kerülhet, amelynek a rácsa és a vízzel való viselkedése is egyértelmű. */
+  const egyeb = kever(szinten().filter(o => savas(o) && !/: fém|d-mező/.test(ELEMEK[eleme(o)]) && !SAV_PELDA.includes(o.képlet)
+    && (o.rács === "atomrács" || o.rács === "molekularács" && o.kémhatás === "savas"))).slice(0, SAV_EGYEB[all.szint]);
+  for (const o of [...SAV_PELDA.map(keres), ...egyeb]) ko([o.rács === "atomrács" ? "pel3" : o.kémhatás === "savas" ? "pel4" : "pel5"], o);
+  all.db = {};
+  for (const c of ["pel1", "pel2", "pel3", "pel4", "pel5"]) all.db[c] = l.filter(x => x.jo.includes(c)).length;
+  for (const c in TOVABBI_PELDAK) for (const t of kever(TOVABBI_PELDAK[c]).slice(0, CELLAK[c].db))
+    l.push({fajta:"példa", t, jo:[c], tipp:"Oxid, hidroxid, oxosav vagy só? Nézd meg, van-e benne OH-csoport, savas hidrogén vagy fémion savmaradékkal."});
+  if (all.szint === "verseny") for (const [fajta, t, m] of KAKUKK) l.push({fajta, t, jo:[], tipp:"Lehet, hogy sehová sem való.", m});
+  all.lapkak = Object.fromEntries(l.map((x, i) => ["t" + i, x]));
+  all.sor = kever(Object.keys(all.lapkak));
+  all.hely = Object.fromEntries(all.sor.map(k => [k, null]));
+  all.szuro = "fogalom";
+  all.valasztott = szurt()[0];
+}
+/* Ha egy fajtából elfogyott a kártya, jöhet a következő */
+function kovetkezoFajta() {
+  const van = f => talcan().some(k => all.lapkak[k].fajta === f && (versenyez() || all.lapkak[k].jo.length));
+  const f = van(all.szuro) ? null : Object.keys(FAJTAK).find(van);
+  if (f) { all.szuro = f; all.valasztott = szurt()[0]; }
+}
+const lapka = k => {
+  const jo = !all.hibazott.includes(k) || !versenyez();
+  return `<button class="lapka ${all.kesz ? jo ? "jo" : "rossz" : k === all.valasztott ? "valasztott" : ""}" data-k="${k}" draggable="${!all.kesz && (all.hely[k] === null || versenyez())}">${index(all.lapkak[k].t)}</button>`;
+};
+/* Hová való a kártya, szövegesen */
+const hovaValo = l => !l.jo.length ? `sehová sem való. ${l.m}` : [...new Set(l.jo.map(c => CELLAK[c].nev))].join(", illetve ") + (/^racs/.test(l.jo[0]) ? "" : l.fajta === "példa" ? ", példák" : l.fajta === "tulajdonság" ? ", tulajdonságok" : "");
+function rajzolTablazat() {
+  $("utasitas").innerHTML = all.kesz ? "" : `Tedd a kártyákat a táblázat üres helyeire: válassz ki egyet, és koppints a helyére. <span class="huzas">Húzni is lehet.</span>${all.szint === "verseny" ? ` ${KAKUKK.length} kártya sehová sem való.` : ""}`;
+  $("szurok").innerHTML = all.kesz ? "" : Object.entries(FAJTAK).map(([f, n]) => `<button data-s="${f}" aria-pressed="${f === all.szuro}">${n} (${talcan().filter(k => all.lapkak[k].fajta === f).length})</button>`).join("");
+  $("talca").innerHTML = all.kesz ? `<p class="ures">Kész a táblázat.</p>` : szurt().map(lapka).join("") || `<p class="ures">Ebből a fajtából minden kártya a helyén van.</p>`;
+  const cella = (c, cim, szel = 1, utana = "") => {
+    const benne = all.sor.filter(k => all.hely[k] === c), tul = c.startsWith("tul");
+    return `<div class="cella ${utana ? "kozep" : ""}" data-c="${c}" style="grid-column:span ${szel}">${cim ? `<span class="${utana ? "" : "fel"}">${cim}</span>` : ""}${benne.map(lapka).join("")}${`<div class="hely ${tul ? "szeles" : c.startsWith("pel") ? "kicsi" : ""}"></div>`.repeat(all.kesz ? 0 : Math.max(0, ferohely(c) - benne.length))}${utana ? `<span>${utana}</span>` : ""}</div>`;
+  };
+  const fej = (t, szel, oszt = "fej") => `<div class="${oszt}" style="grid-column:span ${szel}">${t}</div>`;
+  const R = "rácsos vegyületek", K = "Kötés típusa:", P = "Példák:", U = "Tulajdonságok:";
+  $("racs").innerHTML = fej("Oxidok", 5)
+    + cella("racsI", "", 2, R) + cella("racsA", "", 1, R) + cella("racsM", "", 2, R)
+    + cella("melyI", "Mely oxidok tartoznak ide?", 2) + fej("", 1, "nincs") + cella("melyM", "Mely oxidok tartoznak ide?", 2)
+    + cella("kot1", K) + cella("kot2", K) + cella("kot3", K) + cella("kot4", K, 2)
+    + fej("", 3, "nincs") + fej("vízben oldódnak", 1, "alfej") + fej("vízben nem oldódnak", 1, "alfej")
+    + [1, 2, 3, 4, 5].map(i => cella("tul" + i, U)).join("")
+    + cella("anhB", "Milyen anhidridek?", 2) + fej("", 1, "nincs") + cella("anhS", "Milyen anhidridek?", 2)
+    + [1, 2, 3, 4, 5].map(i => cella("pel" + i, P)).join("")
+    + `<div class="ketto">${fej("Hidroxidok", 1) + fej("Oxosavak", 1) + cella("tulH", U) + cella("tulO", U) + cella("pelH", P) + cella("pelO", P)}</div>`
+    + fej("Sók", 5) + cella("tulS", U, 3) + cella("pelS", P, 2);
+  const v = all.valasz;
+  $("valasz").hidden = !v;
+  $("valasz").innerHTML = !v ? "" : v.szoveg ? index(v.szoveg) : v.jo ? "<b>Jó helyre került.</b>"
+    : `<b>Nem ide való: ${index(all.lapkak[v.k].t)}.</b> ${all.lapkak[v.k].jo.length ? "Tipp: " + index(all.lapkak[v.k].tipp) : index(all.lapkak[v.k].m)}`;
+  const n = all.sor.length, ki = all.sor.filter(k => all.lapkak[k].jo.length).length, kint = n - talcan().length;
+  $("ellenoriz").hidden = !versenyez() || all.kesz;
+  $("ellenoriz").disabled = !kint;
+  $("ellenoriz").textContent = "Ellenőrzés";
+  $("allas").textContent = all.kesz ? "" : `${kint} / ${ki} hely kitöltve`;
+  if (all.kesz) {
+    const jo = n - all.hibazott.length, t = all.tippek.filter(k => !all.hibazott.includes(k)).length;
+    $("eredmeny").innerHTML = `<strong>${versenyez() ? szam(jo - t * TIPP_LEVONAS) + " / " + n + " pont" : jo + " / " + n + " elsőre jó"}</strong><p>Idő: ${idoSzoveg(all.ido)}.${all.tippek.length ? ` Felhasznált tipp: ${all.tippek.length}.` : ""}</p>`
+      + (versenyez() && all.hibazott.length ? `<ul>${all.hibazott.map(k => `<li><b>${index(all.lapkak[k].t)}</b> – ${index(hovaValo(all.lapkak[k]))}${all.hely[k] === null ? " (kimaradt)" : ""}</li>`).join("")}</ul>` : "");
+  }
+}
+
+/* =============================================================
+   6. GOMBOK MŰKÖDÉSE
+   ============================================================= */
+function fogomb() {             // Ellenőrzés / Következő / Kiértékelés
+  if (gepel() && !versenyez() && all.kerdesek[all.most].adott === null) return valaszol();
+  if (teszt() && !versenyez()) {
+    if (all.most < all.kerdesek.length - 1) all.most++;
+    else { lezar(); all.hibazott = all.kerdesek.filter(k => !k.ismetles && k.adott !== k.jo).map(k => k.kul); }
+    return rajzol();
+  }
+  if (teszt()) {
+    if (all.kerdesek.some(k => k.adott === null) && all.most < all.kerdesek.length - 1) { all.most++; return rajzol(); }
+    lezar();
+    for (const k of all.kerdesek) naploz(k.kul, k.adott === k.jo && !k.tippelt);
+    all.hibazott = all.kerdesek.filter(k => k.adott !== k.jo).map(k => k.kul);
+  } else {
+    lezar();
+    all.hibazott = all.sor.filter(k => all.hely[k] === null ? !tablas() || all.lapkak[k].jo.length : !joHely(k, all.hely[k]));
+    if (!tablas()) for (const k of all.sor) naploz(kulcs(k), !all.hibazott.includes(k) && !all.tippek.includes(k));
+  }
+  rajzol();
+  $("eredmeny").scrollIntoView({block:"nearest"});
+}
+function tippet() {
+  if (all.kesz) return;
+  indul();
+  if (teszt()) all.kerdesek[all.most].tippelt = true;
+  else {
+    const k = all.valasztott;
+    if (!k) return;
+    if (!all.tippek.includes(k)) all.tippek.push(k);
+    all.valasz = {szoveg:tippSzoveg(k)};
+  }
+  rajzol();
+}
+
+/* =============================================================
+   7. RAJZOLÁS
+   ============================================================= */
+function kartya(k, cimke = "") {
+  const o = keres(k), hol = all.hely[k];
+  let oszt = "", jel = "";
+  if (all.kesz && !cimke) { const jo = !(versenyez() && all.hibazott.includes(k)); oszt = jo ? "jo" : "rossz"; jel = `<em>${jo ? "jó" : helyes(k).length > 25 ? "hibás, lásd lent" : "helyesen: " + index(helyes(k))}</em>`; }
+  else if (k === all.valasztott && !cimke) oszt = "valasztott";
+  return `<button class="ox ${oszt}" data-k="${tiszta(k)}" draggable="${!all.kesz && !cimke && (hol === null || versenyez())}">${cimke || !fordul() ? `${festek(o.szín)}<b>${index(k)}</b><span>${tiszta(o.név)}</span>` : `<b${o.pár.length > 8 ? ' class="hosszu"' : ""}>${index(o.pár)}</b><span>${savas(o) ? o.pár.includes(" + ") ? "két sav" : "sav" : "bázis"}</span>`}${jel}</button>`;
+}
+const idoSzoveg = s => s < 60 ? s + " mp" : Math.floor(s / 60) + " perc " + s % 60 + " mp";
+const szam = x => String(x).replace(".", ",");
+
+function rajzolCsoport() {
+  const maradt = talcan(), sz = szempont();
+  $("utasitas").innerHTML = all.kesz ? "Koppints egy oxidra, és megnyílik az adatlapja."
+    : (all.feladat === "par" ? (fordul() ? "Melyik oxid a sav vagy a bázis anhidridje?" : "Melyik sav vagy bázis anhidridje az oxid?") + ` Koppints a megfelelő dobozra. ${PAR_CSAPDA} doboz félrevezető, azok üresen maradnak.`
+      : `${tiszta(sz.cim)}${sz.segit ? `<br><b>Segítség:</b> ${tiszta(sz.segit)}<br>` : ""} Koppints a megfelelő csoportra, és a kijelölt oxid odakerül. Lehet csoport, amelybe most semmi sem való.`)
+      + ' <span class="huzas">Húzni is lehet, vagy a számbillentyűkkel sorolni.</span>';
+  $("talca").innerHTML = maradt.map(k => kartya(k)).join("") || `<p class="ures">${all.kesz ? "Kész a kör." : "Minden oxid a helyén. Ellenőrizheted, vagy még áthelyezhetsz."}</p>`;
+  $("csoportok").innerHTML = all.csoportok.map((cs, i) => {
+    const benne = all.sor.filter(k => all.hely[k] === cs);
+    const ures = all.kesz && !all.sor.some(k => helyes(k) === cs);
+    const ide = ures && !fordul() ? jatszok().filter(o => o[sz.oszlop] === cs).slice(0, 3).map(o => o.képlet).join(", ") : "";
+    return `<div class="csoport" data-cs="${i}"><button data-cs="${i}">${index(nagy(cs))}</button><div>${benne.map(k => kartya(k)).join("")}</div>${ures ? `<p class="csapda">Félrevezető doboz volt. ${ide ? `Ide tartozna például: ${index(ide)}.` : "Itt egyik kártyához sem jó."}</p>` : ""}</div>`;
+  }).join("");
+  const v = all.valasz;
+  $("valasz").hidden = false;
+  $("valasz").innerHTML = !v ? "" : v.szoveg ? index(v.szoveg)
+    : v.jo ? `<b>Jó. ${index(felirat(v.k))}: ${index(helyes(v.k))}.</b> ${index(miert(keres(v.k), sz.oszlop))}`
+    : `<b>Nem jó. ${index(felirat(v.k))}, helyesen: ${index(helyes(v.k))}.</b> ${index(miert(keres(v.k), sz.oszlop))} Később újra jön.`;
+  $("ellenoriz").hidden = !versenyez() || all.kesz;
+  $("ellenoriz").disabled = maradt.length > 0;
+  $("ellenoriz").textContent = "Ellenőrzés";
+  $("allas").textContent = all.kesz ? "" : `${all.sor.length - maradt.length} / ${all.sor.length} besorolva`;
+  if (all.kesz) {
+    const n = all.sor.length, jo = n - all.hibazott.length, t = all.tippek.filter(k => !all.hibazott.includes(k)).length;
+    $("eredmeny").innerHTML = `<strong>${versenyez() ? szam(jo - t * TIPP_LEVONAS) + " / " + n + " pont" : jo + " / " + n + " elsőre jó"}</strong><p>Idő: ${idoSzoveg(all.ido)}.${all.tippek.length ? ` Felhasznált tipp: ${all.tippek.length}.` : ""}</p>`
+      + (versenyez() && all.hibazott.length ? `<ul>${all.hibazott.map(k => `<li><b>${index(felirat(k))}: ${index(helyes(k))}.</b> ${index(miert(keres(k), sz.oszlop))}</li>`).join("")}</ul>` : "");
+  }
+}
+function beiras(k, mutat) {
+  return `<div id="beiras"><label for="keplet">${k.vissza ? "Az oxid képlete" : "A sav vagy a bázis képlete"} <input id="keplet" value="${tiszta(k.beirt)}" class="${mutat ? k.adott === k.jo ? "jo" : "rossz" : ""}" ${mutat ? "disabled" : ""} autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"></label>
+    <div id="elonezet" aria-hidden="true">${index(egyszeru(k.beirt).replace(/\+/g, " + "))}</div><p id="figyelem" class="tipp" role="alert">${tiszta(all.figyelem ?? "")}</p></div>`;
+}
+/* A fő gomb felirata és a számláló a kérdésenként haladó feladatoknál */
+function gombok() {
+  const k = all.kerdesek[all.most], n = all.kerdesek.length, f = $("ellenoriz"), utolso = all.most === n - 1;
+  const felelt = all.kerdesek.filter(q => q.adott !== null).length, ir = k.gepelt && !versenyez() && k.adott === null;
+  f.hidden = all.kesz;
+  f.disabled = ir ? !k.beirt.trim() : !versenyez() && k.adott === null;
+  f.textContent = ir ? "Ellenőrzés" : versenyez() ? felelt === n || utolso ? "Kiértékelés" : "Következő" : utolso ? "Eredmény" : "Következő";
+  $("allas").textContent = all.kesz ? "" : `${felelt} / ${n} megválaszolva`;
+}
+function rajzolTeszt() {
+  const k = all.kerdesek[all.most], n = all.kerdesek.length;
+  const mutat = all.kesz || (!versenyez() && k.adott !== null);
+  $("utasitas").textContent = all.kesz ? "A számokra koppintva minden kérdést visszanézhetsz." : versenyez()
+    ? `Minden jó válasz 1 pont, tippel ${szam(1 - TIPP_LEVONAS)} pont. A válaszaidat a kiértékelésig módosíthatod.${gepel() ? " Írásmód: például Al2(SO4)3. A kis- és nagybetű is számít." : ""}` : gepel() ? "Írd be a hiányzó képletet. A számokat és a zárójelet simán írd, ahogy például itt: Al2(SO4)3, a kis- és nagybetűre figyelj. Az elrontott a végén újra jön." : "Válaszolj, és rögtön látod a magyarázatot. Az elrontott kérdés a végén újra jön.";
+  $("pottyok").innerHTML = all.kerdesek.map((q, i) => {
+    const kesz = versenyez() && !all.kesz ? "" : q.adott === null ? "" : q.adott === q.jo ? " jó" : " rossz";
+    return `<button data-q="${i}" class="${q.adott !== null ? "kitoltott" : ""}" ${i === all.most ? 'aria-current="true"' : ""} aria-label="${i + 1}. kérdés${kesz}" ${!versenyez() && !all.kesz && q.adott === null && i !== all.most ? "disabled" : ""}>${i + 1}${kesz === " jó" ? "✓" : kesz ? "✗" : ""}</button>`;
+  }).join("");
+  $("valasz").textContent = all.valasz?.szoveg ?? "";
+  $("valasz").hidden = !all.valasz;
+  $("kerdes").innerHTML = `<h2>${all.most + 1}. ${index(k.szoveg)}</h2>${k.gepelt ? beiras(k, mutat) : `<div id="valaszok">${k.valaszok.map((v, i) =>
+      `<button data-v="${i}" aria-pressed="${v === k.adott}" class="${mutat ? v === k.jo ? "jo" : v === k.adott ? "rossz" : "" : ""}" ${mutat ? "disabled" : ""}>${index(v)}</button>`).join("")}</div>`}`
+    + (k.tippelt ? `<p class="tipp"><b>Tipp:</b> ${index(k.tipp)}</p>` : "")
+    + (mutat ? `<div class="magyarazat" role="status"><b class="${k.adott === k.jo ? "jo" : "rossz"}">${k.adott === k.jo ? "Jó válasz." : k.adott === null ? "Nem válaszoltál." : "Nem jó."}${k.gepelt && k.adott !== k.jo ? " Helyesen: " + index(k.jo) + "." : ""}</b><p>${index(k.miert)}</p></div>` : "");
+  gombok();
+  if (k.gepelt && !all.kesz) (mutat ? $("ellenoriz") : $("keplet")).focus({preventScroll:true});
+  if (all.kesz) {
+    const l = all.kerdesek.filter(q => !q.ismetles), p = l.reduce((s, q) => s + pont(q), 0);
+    $("eredmeny").innerHTML = `<strong>${versenyez() ? `${szam(p)} / ${l.length} pont (${Math.round(100 * p / l.length)}%)` : `${l.filter(q => q.adott === q.jo).length} / ${l.length} elsőre jó`}</strong><p>Idő: ${idoSzoveg(all.ido)}. Felhasznált tipp: ${l.filter(q => q.tippelt).length}.</p>`;
+  }
+}
+function rajzol() {
+  const t = teszt();
+  for (const b of $("fulek").children) b.setAttribute("aria-pressed", b.dataset.f === all.feladat);
+  for (const id of ["szint", "szempont", "irany", "mod", "darab"]) $(id).value = all[id];
+  document.body.classList.toggle("tablas", tablas());
+  document.body.classList.toggle("kesz", all.kesz);
+  $("iranycimke").hidden = all.feladat !== "par" && !gepel();
+  $("mod").options[1].disabled = tablas();
+  for (const id of ["szurok", "tablazat"]) $(id).hidden = !tablas();
+  $("szempontcimke").hidden = all.feladat !== "csoport";
+  $("darabcimke").parentNode.hidden = all.feladat === "par" || tablas();
+  $("darabcimke").textContent = t ? "Kérdések száma" : "Oxidok száma";
+  $("talca").hidden = t; $("csoportok").hidden = t || tablas();
+  for (const id of ["pottyok", "kerdes"]) $(id).hidden = !t;
+  $("eredmeny").innerHTML = "";
+  tablas() ? rajzolTablazat() : t ? rajzolTeszt() : rajzolCsoport();
+  const q = all.kerdesek[all.most];
+  $("tipp").hidden = all.kesz || (t ? q.tippelt || (!versenyez() && q.adott !== null) : !all.valasztott);
+  $("tipp").textContent = versenyez() ? `Tipp (−${szam(TIPP_LEVONAS)} pont)` : "Tipp";
+  $("javit").hidden = tablas() || !all.kesz || !all.hibazott.length;
+  $("pontok").innerHTML = (tablas() || t && !gepel() ? TESZT_ELMELET : szempont().elmelet).map(s => `<li>${index(s)}</li>`).join("");
+  const zar = versenyez() && !all.kesz;
+  $("zarva").hidden = !zar; $("tablaresz").hidden = zar;
+  ora();
+}
+function ora() {
+  $("ora").textContent = versenyez() && all.kezdet && !all.kesz ? "Idő: " + idoSzoveg(Math.round((Date.now() - all.kezdet) / 1000)) : "";
+}
+function rajzolTabla() {
+  const mit = $("kereso").value.trim().toLowerCase();
+  $("tabla").innerHTML = oxidok.filter(o => (o.képlet + " " + o.név).toLowerCase().includes(mit)).map(o => kartya(o.képlet, "tabla")).join("") || "<p>Nincs ilyen oxid a listában.</p>";
+}
+function adatlap(k) {
+  const o = keres(k), x = oxszam(o);
+  const sor = (n, e) => e && e !== "-" ? `<dt>${n}</dt><dd>${index(e)}</dd>` : "";
+  $("adatok").innerHTML = `<h2>${index(k)}</h2><p>${tiszta(o.név)}</p><dl>${sor("Anhidrid", o.anhidrid)}${sor("Jelleg", o.jelleg)}${sor("Kötés az oxigénnel", o.kötés)}${sor("Rács", o.rács)}${sor("Vízzel való reakció", o.víz)}${sor("Vizes oldatának kémhatása", o.kémhatás)}${sor(savas(o) ? "A hozzá tartozó sav" : "A hozzá tartozó bázis", o.pár)}${sor("Oxidációs szám", x && `${eleme(o)}: +${x}`)}${sor("Reakció", o.reakció.split(" ; ").join(", illetve "))}</dl>${o.megjegyzés !== "-" ? `<p>${index(o.megjegyzés)}</p>` : ""}`;
+  $("adatlap").showModal();
+}
+
+/* =============================================================
+   8. ESEMÉNYEK: mi történjen kattintáskor, húzáskor
+   ============================================================= */
+$("szempont").innerHTML = SZEMPONTOK.map((s, i) => `<option value="${i}">${tiszta(s.cim)}</option>`).join("");
+$("fulek").onclick = e => { const f = e.target.closest("[data-f]")?.dataset.f; if (f) { all.feladat = f; if (tablas() && all.mod === "hibaim") all.mod = "gyakorlas"; ujKor(); } };
+for (const id of ["szint", "szempont", "irany", "mod", "darab"]) $(id).onchange = e => { all[id] = id === "szempont" || id === "darab" ? +e.target.value : e.target.value; ujKor(); };
+$("uj").onclick = () => ujKor();
+$("ellenoriz").onclick = fogomb;
+$("tipp").onclick = tippet;
+$("javit").onclick = () => { all.mod = "gyakorlas"; all.regiIrany = all.forditott; ujKor(all.hibazott); delete all.regiIrany; scrollTo(0, 0); };
+$("bezar").onclick = () => $("adatlap").close();
+$("kereso").oninput = rajzolTabla;
+$("tabla").onclick = e => { const b = e.target.closest("[data-k]"); if (b) adatlap(b.dataset.k); };
+$("pottyok").onclick = e => { const b = e.target.closest("[data-q]"); if (b) { all.most = +b.dataset.q; rajzol(); } };
+$("kerdes").onclick = e => { const b = e.target.closest("[data-v]"); if (b) valaszol(+b.dataset.v); };
+$("kerdes").oninput = e => { if (e.target.id === "keplet") gepelve(e.target.value); };
+$("kerdes").onkeydown = e => { if (e.target.id === "keplet" && e.key === "Enter" && !e.isComposing) { e.preventDefault(); if (!$("ellenoriz").disabled) fogomb(); } };
+
+function kartyara(k) {
+  if (tablas() && (all.kesz || !versenyez() && all.hely[k] !== null)) return;
+  if (all.kesz || (!versenyez() && all.hely[k] !== null)) return adatlap(k);
+  all.valasztott = k; rajzol();
+}
+$("talca").onclick = e => { const b = e.target.closest("[data-k]"); if (b) kartyara(b.dataset.k); };
+$("csoportok").onclick = e => {
+  const b = e.target.closest("[data-k]"), cs = e.target.closest("[data-cs]");
+  if (b) kartyara(b.dataset.k);
+  else if (cs && all.valasztott) tesz(all.valasztott, all.csoportok[cs.dataset.cs]);
+};
+$("racs").onclick = e => {
+  const b = e.target.closest("[data-k]"), c = e.target.closest("[data-c]");
+  if (b && all.hely[b.dataset.k] !== null && versenyez()) kartyara(b.dataset.k);
+  else if (c && all.valasztott) tesz(all.valasztott, c.dataset.c);
+};
+$("szurok").onclick = e => { const b = e.target.closest("[data-s]"); if (b) { all.szuro = b.dataset.s; all.valasztott = szurt()[0] ?? null; rajzol(); } };
+let huzott = null;
+addEventListener("dragstart", e => { huzott = e.target.closest?.("[data-k]")?.dataset.k ?? null; if (huzott) e.dataTransfer.setData("text/plain", huzott); });
+const folotte = e => e.target.closest?.(".csoport, .cella, #talca");
+addEventListener("dragover", e => {
+  if (!huzott) return;
+  const c = folotte(e);
+  document.querySelectorAll(".folotte").forEach(x => x !== c && x.classList.remove("folotte"));
+  if (c) { e.preventDefault(); c.classList.add("folotte"); }
+});
+addEventListener("drop", e => {
+  const c = folotte(e);
+  if (!huzott || !c) return;
+  e.preventDefault();
+  tesz(huzott, c.id === "talca" ? null : tablas() ? c.dataset.c : all.csoportok[c.dataset.cs]);
+});
+addEventListener("dragend", () => { huzott = null; document.querySelectorAll(".folotte").forEach(x => x.classList.remove("folotte")); });
+addEventListener("keydown", e => {
+  if (/INPUT|SELECT/.test(e.target.tagName) || $("adatlap").open || !/^[1-9]$/.test(e.key) || e.ctrlKey || e.altKey || e.metaKey) return;
+  const i = e.key - 1;
+  if (gepel() || tablas()) return;
+  if (teszt()) { if (i < all.kerdesek[all.most].valaszok.length) valaszol(i); }
+  else if (all.csoportok[i] && all.valasztott) tesz(all.valasztott, all.csoportok[i]);
+});
+setInterval(ora, 1000);
+
+/* =============================================================
+   9. AZ ADATOK ELLENŐRZÉSE ÉS INDULÁS
+   ============================================================= */
+const hibak = oxidok.flatMap(o => SZEMPONTOK.filter(s => o[s.oszlop] !== "-" && !s.csoportok.includes(o[s.oszlop])).map(s => `${o.képlet}: ismeretlen ${s.oszlop} („${o[s.oszlop]}”)`));
+oxidok.forEach(o => { if (!ELEMEK[eleme(o)]) hibak.push(`${o.képlet}: hiányzik az elem az ELEMEK listából`); });
+kerdesek.forEach(s => { if (s.length !== 7) hibak.push(`Hibás kérdéssor: ${s[0]}`); });
+$("hiba").textContent = hibak.join(" · ");
+rajzolTabla();
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => all);
+const indit = d => { if (d?.v === 3 && (d.sor.length || d.kerdesek.length)) { all = d; rajzol(); } else ujKor(); };
+hot?.ready ? hot.ready(indit) : indit(hot?.data);
+}
+</script>
+</body>
+</html>
