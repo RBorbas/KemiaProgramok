@@ -9,11 +9,12 @@
 <!-- ============================================================
      A PROGRAM FELÉPÍTÉSE
        <style>   : hogyan néz ki (színek, méretek)
-       <body>    : a két képernyő (választó, feladat)
+       <body>    : a három képernyő (választó, feladat, kereső)
        <script>  : 1. ADATOK (feladatok, megoldások, képek)
                    2. ELLENŐRZÉS (mikor jó egy válasz)
                    3. HALADÁS (mi van már megoldva)
                    4. A PROGRAM (választás, feladat, folytatás)
+                   5. KERESŐ (kód vagy szöveg alapján)
      A háttérszín a --hatter sorban írható át.
      ============================================================ -->
 
@@ -127,12 +128,25 @@ a{color:var(--zold)}
   .szoveg{font-size:17px}
   .muvelet button{flex:1 1 100%}
 }
+/* Kereső */
+header .jobb{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+#mezok{display:grid;gap:14px 20px;grid-template-columns:repeat(auto-fit,minmax(min(130px,45%),1fr));align-items:end}
+#mezok label,.nagymezo{display:grid;gap:5px;font-weight:700}
+#mezok input,#mezok select,.nagymezo input{font-weight:400;width:100%;border:2px solid var(--vonal);background:#fff;padding:0 10px}
+.nagymezo input{font-size:19px;min-height:50px}
+#talalatok{display:grid;gap:10px}
+.tal{display:block;width:100%;text-align:left;border:2px solid var(--vonal);background:#fff;padding:12px 16px;border-radius:10px}
+.tal:hover{border-color:var(--zold);background:var(--vilagos)}
+.tal b.az{font-size:19px;color:var(--mely);margin-right:12px}
+.tal .eleje{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin-top:4px;overflow-wrap:anywhere}
+.tal .reszlet{display:block;margin-top:8px;padding-left:12px;border-left:4px solid var(--zold);overflow-wrap:anywhere}
+.tal mark{background:#ffe48a;color:inherit;border-radius:3px;padding:0 1px;font-weight:700}
 </style>
 </head>
 <body>
 <header>
   <h1>Irinyi feladatgyűjtemény, 1. forduló</h1>
-  <span id="osszes"></span>
+  <div class="jobb"><span id="osszes"></span><button class="mellek" id="keresnyit">Keresés</button></div>
 </header>
 
 <main>
@@ -157,7 +171,7 @@ a{color:var(--zold)}
 
   <!-- 2. képernyő: a feladat -->
   <section class="lap" id="feladat" hidden>
-    <div class="sor" style="justify-content:space-between"><button class="csendes" id="vissza">Vissza a választáshoz</button><span class="halvany" id="allas"></span></div>
+    <div class="sor" style="justify-content:space-between"><span><button class="csendes" id="talalathoz" hidden>Vissza a találatokhoz</button> <button class="csendes" id="vissza">Vissza a választáshoz</button></span><span class="halvany" id="allas"></span></div>
     <div class="fej"><h2 id="sorszam" tabindex="-1"></h2><span id="adatok"></span><span class="halvany" id="forras"></span></div>
     <div class="szoveg" id="szoveg"></div>
     <div class="kerdesek" id="kerdesek"></div>
@@ -171,6 +185,24 @@ a{color:var(--zold)}
     <div class="megold" id="megold" hidden></div>
     <div class="sor" id="onert" hidden><b>Neked is ez jött ki?</b><button class="fo" id="sikerult">Igen, sikerült</button><button class="mellek" id="nemsikerult">Nem egészen</button></div>
     <div class="tovabb" id="tovabb" hidden><h2>Hogyan szeretnéd folytatni?</h2><div class="gombok" id="gombok"></div></div>
+  </section>
+  <!-- Kereső képernyő -->
+  <section class="lap" id="kereses" hidden>
+    <div class="sor"><button class="csendes" id="kvissza">Vissza a választáshoz</button></div>
+    <h2>Feladat keresése</h2>
+    <fieldset><legend>Mi alapján keressek?</legend><div class="csop" id="kMod"></div></fieldset>
+    <div><label class="nagymezo"><span id="kCimke"></span><input id="kSzo" type="search" autocomplete="off" spellcheck="false"></label>
+      <p class="halvany" id="kSugo" style="margin-top:6px"></p></div>
+    <div id="mezok">
+      <label>Évszám<select id="kEv"></select></label>
+      <label>Feladat száma<input id="kFel" inputmode="numeric" autocomplete="off"></label>
+      <label>Pontszám<input id="kPont" inputmode="decimal" autocomplete="off"></label>
+      <label>Kategória<select id="kKat"><option value="">mind</option><option value="I">I. kategória</option><option value="II">II. kategória</option></select></label>
+      <label>Feladattípus<select id="kTip"><option value="">mind</option><option value="E">Elmélet</option><option value="S">Számolás</option></select></label>
+      <label>Téma<select id="kSec"></select></label>
+    </div>
+    <div class="sor"><p id="kDb" role="status" style="font-weight:700"></p><button class="csendes" id="kTorol">Keresés törlése</button></div>
+    <div id="talalatok"></div>
   </section>
 </main>
 
@@ -865,7 +897,7 @@ function valasztoRajz(){
   haladas.szuro={...szuro};ment();
 }
 function kezdFelirat(){$('kezd').textContent=`Kezdés ettől: ${kezdo.id}`}
-function kepernyo(mi){$('valaszt').hidden=mi!=='valaszt';$('feladat').hidden=mi!=='feladat';scrollTo(0,0)}
+function kepernyo(mi){$('valaszt').hidden=mi!=='valaszt';$('feladat').hidden=mi!=='feladat';$('kereses').hidden=mi!=='kereses';$('talalathoz').hidden=!keresesbol;scrollTo(0,0)}
 
 /* Egy bekért válasz megrajzolása */
 function kerdesRajz(q,i){
@@ -959,8 +991,8 @@ function tovabb(){
 }
 
 $('fSec').onchange=e=>{szuro.sec=e.target.value;kezdo=null;valasztoRajz()};
-$('kezd').onclick=()=>nyit(kezdo);
-$('vissza').onclick=()=>{kezdo=haladas.kesz[most.id]?null:most;valasztoRajz();kepernyo('valaszt')};
+$('kezd').onclick=()=>{keresesbol=false;nyit(kezdo)};
+$('vissza').onclick=()=>{keresesbol=false;kezdo=haladas.kesz[most.id]?null:most;valasztoRajz();kepernyo('valaszt')};
 $('ellen').onclick=ellenoriz;
 $('mutat').onclick=()=>{if(most.q.length)kesz(most,'latta');lezar(true)};
 $('sikerult').onclick=()=>{kesz(most,'jo');tovabb()};
@@ -971,6 +1003,79 @@ $('torol').onclick=()=>{$('biztos').hidden=false;$('igen').focus()};
 $('nem').onclick=()=>{$('biztos').hidden=true};
 $('igen').onclick=()=>{haladas.kesz={};$('biztos').hidden=true;kezdo=null;valasztoRajz()};
 valasztoRajz();
+/* ===== 5. KERESŐ ===== */
+let kMod='kod',keresesbol=false,index=null;
+const KSUGO={kod:'Az eredeti dokumentum kódja, például 2019.1.1.4 vagy 2005.4.10. Elég az eleje is (2019), és egy részt üresen is hagyhatsz: 2019..1.4. A program saját sorszáma is jó, például Képlet-12.',
+  szoveg:'Legalább két betűt írj be. A kis- és nagybetű nem számít. Ha ékezet nélkül írod, az ékezetes szavakat is megtalálom. A képként beillesztett táblázatokban nem tudok keresni.'};
+/* Betűnkénti átalakítás, hogy a találat helye ugyanaz maradjon az eredeti szövegben */
+const kisbetu=(s,ekezet)=>[...s].map(c=>{const x=alap(c).toLowerCase(),y=ekezet?x:x.normalize('NFD').replace(/[\u0300-\u036f]/g,'');return y.length===c.length?y:c}).join('');
+const vaz=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function sima(h){                                   /* a feladat szövege jelölések nélkül, az alsó és felső index marad */
+  h=h.replace(/<annotation[^>]*>[\s\S]*?<\/annotation>/g,'').replace(/<img[^>]*>/g,' [ábra] ').replace(/<(?!\/?su[bp]>)[^>]+>/g,m=>/^<\/?(strong|em|b|i|u|span|a|m\w+)\b/.test(m)?'':' ').replace(/\s+/g,' ').trim();
+  const d=document.createElement('div');d.innerHTML=h;return [h,d.textContent.normalize('NFC')];
+}
+function indexel(){
+  if(!index)index=FELADATOK.map(f=>{
+    const [h,t]=sima(f.h),k=f.q.map(q=>sima([q.l,q.a,q.b].filter(Boolean).join(' – '))[1]).join('; ');
+    return {f,h,t,k,kodok:[...new Set(f.kod.split(';'))].filter(Boolean).map(x=>x.toLowerCase().split('.')),
+      tk:kisbetu(t,false),te:kisbetu(t,true),kk:kisbetu(k,false),ke:kisbetu(k,true)}});
+  return index;
+}
+const szamresz=s=>(s||'').replace(/\D/g,'');
+const feladatszam=k=>szamresz(k.length>=5?k[3]:k[1]);
+/* Kód: az évszámnak elég az eleje, a többi résznek egyeznie kell; az üresen hagyott rész bármi lehet */
+function kodEgyezik(x,s){
+  s=s.toLowerCase().replace(/\s/g,'');
+  if(!s)return true;
+  if(/[a-záéíóöőúüű]/.test(s)&&!/^\d/.test(s))return kisbetu(x.f.id,false).includes(kisbetu(s,false));
+  const r=s.replace(/\.$/,'').split('.');
+  return x.kodok.some(k=>r.every((a,i)=>!a||(k[i]!==undefined&&(i===0?k[0].startsWith(a):a===k[i]||a===k[i].replace('*','')||(/^\d+$/.test(a)&&i<k.length-1&&a===szamresz(k[i]))))));
+}
+function helyek(hol,mit){const h=[];for(let i=hol.indexOf(mit);i>=0;i=hol.indexOf(mit,i+mit.length))h.push([i,mit.length]);return h}
+function reszlet(t,[i,n]){                           /* három szó előtte és utána */
+  const e=t.slice(0,i).match(/(?:\S+\s+){0,3}\S*$/)[0],u=t.slice(i+n).match(/^\S*(?:\s+\S+){0,3}/)[0];
+  return (e.length<i?'… ':'')+vaz(e)+'<mark>'+vaz(t.slice(i,i+n))+'</mark>'+vaz(u)+(i+n+u.length<t.length?' …':'');
+}
+function keres(){
+  const s=$('kSzo').value.trim(),ev=$('kEv').value,fel=szamresz($('kFel').value),pont=$('kPont').value.trim().replace(',','.'),kat=$('kKat').value,tip=$('kTip').value,sec=$('kSec').value;
+  const szuk=ev||fel||pont||kat||tip||sec,ki=$('talalatok');let l=[],megj='';
+  if(kMod==='kod'?!s&&!szuk:s.length<2){ki.replaceChildren();$('kDb').textContent='';return}
+  const alapl=indexel().filter(({f,kodok})=>(!kat||f.kat===kat)&&(!tip||f.tip===tip)&&(!sec||f.sec===sec)&&(!pont||f.pt===+pont)
+    &&((!ev&&!fel)||kodok.some(k=>(!ev||k[0].startsWith(ev))&&(!fel||feladatszam(k)===fel))));
+  if(kMod==='kod')l=alapl.filter(x=>kodEgyezik(x,s)).map(x=>({x,r:[]}));
+  else{
+    const q=s.normalize('NFC').replace(/\s+/g,' '),ek=/[áéíóöőúüű]/i.test(q),m=kisbetu(q,ek),T=ek?'te':'tk',K=ek?'ke':'kk';
+    const fut=szavak=>alapl.map(x=>{
+      const a=szavak.map(z=>helyek(x[T],z)),b=szavak.map(z=>helyek(x[K],z));
+      if(!szavak.every((_,i)=>a[i].length||b[i].length))return null;
+      const r=[];szavak.forEach((_,i)=>{if(a[i].length)a[i].forEach(h=>r.push(reszlet(x.t,h)));else r.push('<span class="halvany">A kérdéseknél: </span>'+reszlet(x.k,b[i][0]))});
+      return {x,r}}).filter(Boolean);
+    l=fut([m]);
+    if(!l.length&&m.includes(' ')){l=fut(m.split(' '));if(l.length)megj=' Így egyben nem szerepel, ezekben minden beírt szó megvan.'}
+  }
+  $('kDb').textContent=l.length?`${l.length} találat.${megj}`:'Nincs találat.';
+  ki.replaceChildren(...l.map(({x:{f,h},r})=>{
+    const b=document.createElement('button');b.type='button';b.className='tal';b.dataset.id=f.id;const a=haladas.kesz[f.id];
+    b.innerHTML=`<b class="az">${f.id}</b><span class="halvany">${f.kod?'eredeti kód: '+vaz([...new Set(f.kod.split(';'))].join('; ')):'nincs eredeti kód'}, ${f.lv}. szint${a==='jo'?', megoldva':a?', a megoldást megnézted':''}</span><span class="eleje">${h}</span>`
+      +r.slice(0,3).map(z=>`<span class="reszlet">${z}</span>`).join('')+(r.length>3?`<span class="reszlet halvany">és még ${r.length-3} helyen</span>`:'');
+    b.onclick=()=>{keresesbol=true;Object.assign(szuro,{kat:f.kat,tip:f.tip,sec:f.sec,lv:0});nyit(f)};return b}));
+}
+function modRajz(){
+  gombsor('kMod',[['kod','Az eredeti kód alapján'],['szoveg','A feladat szövege alapján']],kMod,()=>{});
+  [...$('kMod').children].forEach((b,i)=>b.onclick=()=>{kMod=i?'szoveg':'kod';$('kSzo').value='';modRajz();keres();$('kSzo').focus()});
+  $('kCimke').textContent=kMod==='kod'?'A feladat kódja':'Keresett szó vagy szövegrészlet';$('kSugo').textContent=KSUGO[kMod];
+}
+{ const evek={};FELADATOK.forEach(f=>new Set(f.kod.split(';').map(k=>k.slice(0,4))).forEach(e=>{if(/^\d{4}$/.test(e))evek[e]=(evek[e]||0)+1}));
+  $('kEv').innerHTML='<option value="">mind</option>'+Object.keys(evek).sort().reverse().map(e=>`<option value="${e}">${e} (${evek[e]})</option>`).join('');
+  $('kSec').innerHTML='<option value="">mind</option>'+TEMAK.filter(t=>FELADATOK.some(f=>f.sec===t[0])).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+  let ido;$('kSzo').oninput=()=>{clearTimeout(ido);ido=setTimeout(keres,150)};
+  $('kSzo').onkeydown=e=>{if(e.key==='Enter'){clearTimeout(ido);keres()}};
+  ['kFel','kPont'].forEach(i=>$(i).oninput=keres);['kEv','kKat','kTip','kSec'].forEach(i=>$(i).onchange=keres);
+  $('kTorol').onclick=()=>{['kSzo','kEv','kFel','kPont','kKat','kTip','kSec'].forEach(i=>$(i).value='');keres();$('kSzo').focus()};
+  $('keresnyit').onclick=()=>{modRajz();keres();kepernyo('kereses');$('kSzo').focus()};
+  $('kvissza').onclick=()=>{keresesbol=false;kezdo=null;valasztoRajz();kepernyo('valaszt')};
+  $('talalathoz').onclick=()=>{const id=most.id;keres();kepernyo('kereses');[...$('talalatok').children].find(b=>b.dataset.id===id)?.focus()};
+}
 </script>
 </body>
 </html>
