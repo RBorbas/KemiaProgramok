@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<title>Egyenletrendező</title>
+<meta name="claude:search" content="Magyar nyelvű kémiai egyenletrendező gyakorló középiskolásoknak. Lépésenként tanít rendezni, hibás egyenletekben kerestet hibát, és véletlenszerűen választott egyenleteket rendeztet alap, közép és emelt szinten, ionegyenletekkel és redoxireakciókkal. Zöld iskolai tábla fehér krétaszínű képletekkel. Chemical equation balancing practice.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+
+<!-- ============================================================
+     A PROGRAM FELÉPÍTÉSE
+       <style>   : hogyan néz ki (színek, méretek)
+       <body>    : mi van az oldalon (címek, gombok, tábla)
+       <script>  : 1. ADATOK (KESZLET = egyenletek, HIBAK, LECKEK)
+                   2. KÉMIAI SZABÁLYOK (mérleg, oxidációs szám, hibák készítése)
+                   3. A PROGRAM (tanuló rész, hibakereső, rendezés)
+     Új egyenletet a KESZLET megfelelő szintjéhez írj, egy új sorba.
+     ============================================================ -->
+
+<style>
+/* SZÍNEK: az első érték a világos, a második a sötét téma színe */
+:root{color-scheme:light dark;
+  --tabla:light-dark(#1d4f3c,#163c2e);
+  --mely:light-dark(#143a2c,#0e2a20);
+  --kreta:#ffffff;
+  --sarga:#ffe27a;
+  --fa:light-dark(#b98a55,#7d5a35);
+  --lap:light-dark(#ffffff,#121614);
+  --doboz:light-dark(#f1f3ee,#1e2522);
+  --kartya:light-dark(#ffffff,#2a3330);
+  --tinta:light-dark(#17211c,#eef4f0);
+  --halvany:light-dark(#55635b,#a9b8b0);
+  --kiemel:light-dark(#1d4f3c,#9ddcbd);
+  --kiemelszoveg:light-dark(#ffffff,#0d241a);
+  --jo:light-dark(#0b6a3e,#86e0b1);
+  --rossz:light-dark(#b0182c,#ff9aa4)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--lap);color:var(--tinta);font:17px/1.5 "Atkinson Hyperlegible",Verdana,Arial,sans-serif;overflow-x:clip}
+p,h1,h2,ul,ol{margin:0}
+sub,sup{line-height:0;font-size:.68em}
+button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:8px}
+button,select{cursor:pointer}
+button:disabled{cursor:default}
+:focus-visible{outline:3px solid var(--kiemel);outline-offset:2px}
+header :focus-visible{outline-color:var(--sarga)}
+
+/* A tábla */
+header{background:var(--tabla);color:var(--kreta);border-bottom:14px solid var(--fa);padding:16px max(16px,4vw) 26px}
+header>*,main{max-width:1240px;margin-inline:auto}
+h1{font-size:clamp(28px,3.4vw,38px);line-height:1.05}
+.felso{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between}
+.valto{display:flex;flex-wrap:wrap;gap:6px}
+.valto button{border:2px solid #ffffff80;background:none;font-weight:700;padding:0 15px}
+.valto [aria-pressed=true]{background:var(--kreta);border-color:var(--kreta);color:#143a2c}
+.also{display:flex;flex-wrap:wrap;gap:8px 24px;margin-top:12px;align-items:center}
+.also .valto button{min-height:44px;padding:0 13px;font-weight:400}
+.also .valto [aria-pressed=true]{background:var(--sarga);border-color:var(--sarga);font-weight:700}
+.cimsor{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;margin-top:16px}
+#cimke{font-size:18px}
+#korulcimke{display:flex;align-items:center;gap:8px;min-height:44px;margin:0;font-weight:400;cursor:pointer}
+#korul{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--sarga)}
+#cimke span{display:inline-block;margin-left:8px;padding:1px 10px;border-radius:20px;background:var(--mely);color:var(--sarga);font-size:16px}
+#egyenlet{min-height:120px;display:grid;align-content:center;gap:14px;padding-top:14px}
+.egy{display:flex;flex-wrap:wrap;align-items:center;row-gap:20px;font-size:clamp(25px,3.3vw,40px);line-height:1.2}
+.tag{display:inline-flex;align-items:center;max-width:100%}
+.jel{font-style:normal;margin-inline:.32em;opacity:.85}
+.tag:first-child>.jel:first-child{margin-left:0}
+.kep{white-space:nowrap;display:inline-block}
+.egy .c{color:var(--sarga);margin-right:.2em;font-weight:700}
+.egy .halk{opacity:.55;font-weight:400}
+.egy input{border:2px dashed #ffffffa0;background:var(--mely);color:var(--kreta);text-align:center;height:1.55em;min-height:44px;padding:0}
+.egy input:focus{border-style:solid;border-color:var(--sarga);outline:0}
+.egy input.c{width:2.1em;color:var(--sarga)}
+.egy input.k{width:5.2em;font-size:.72em;height:2.1em;text-align:left;padding:0 8px}
+.egy input::placeholder{color:#ffffff90;opacity:1}
+.ujkep{position:relative;display:inline-block}
+.ujkep small{position:absolute;left:8px;top:calc(100% + 1px);font-size:.5em;color:var(--sarga);white-space:nowrap}
+.tag.uj{margin-bottom:0}
+.hozza{border:2px dashed #ffffffa0;background:none;font-size:17px;padding:0 12px;margin-left:12px}
+.anyag{border:2px solid transparent;background:none;padding:2px 8px;margin-inline:-6px;white-space:nowrap}
+.anyag:has(em){padding-top:.42em}
+.anyag:not(:disabled):hover{background:var(--mely)}
+.anyag[aria-pressed=true]{border-color:var(--sarga);background:var(--mely)}
+.anyag.hibas{border-color:#ff9aa4;background:#5a1420}
+.anyag.kihuzva{border-color:transparent;text-decoration:line-through;text-decoration-thickness:4px;text-decoration-color:var(--sarga);opacity:.7}
+.anyag:disabled{color:inherit}
+.atom{position:relative;display:inline-block}
+button.atom{border:0;border-bottom:3px dotted #ffffff90;background:none;padding:0 2px;min-height:0;min-width:.8em;line-height:1.15;border-radius:4px}
+button.atom::after{content:"";position:absolute;inset:-14px -3px -8px}
+button.atom:hover{background:var(--mely)}
+button.atom[aria-pressed=true]{background:var(--sarga);color:#143a2c;border-bottom-color:var(--sarga)}
+.atom em{position:absolute;left:50%;bottom:calc(100% - .12em);transform:translateX(-50%);font-style:normal;font-size:.44em;line-height:1.3;color:var(--sarga);font-weight:700;white-space:nowrap}
+.atom em.rossz{color:#fff;background:#b0182c;border-radius:4px;padding:0 4px}
+.ion{font-size:17px;background:var(--sarga);color:#143a2c;font-weight:700;border-radius:8px;padding:6px 14px;justify-self:start}
+
+/* A tábla alatti munkaterület */
+main{padding:22px max(16px,4vw) 48px}
+@media(min-width:1300px){main{padding-inline:0}}
+.ketto{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;align-items:start}
+.doboz{background:var(--doboz);border-radius:14px;padding:18px;display:grid;gap:14px}
+.doboz>*{justify-self:stretch}
+h2{font-size:19px;line-height:1.25}
+.feladat{font-size:19px;line-height:1.65}
+.halvany{color:var(--halvany)}
+.fejsor{display:flex;gap:14px;align-items:center;justify-content:space-between}
+.sor{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.harom{display:flex;gap:7px;flex:none}
+.harom button{width:50px;font-weight:700}
+.fo{border:0;background:var(--kiemel);color:var(--kiemelszoveg);font-weight:700;padding:0 20px}
+.harom .fo{padding:0}
+.mellek{border:2px solid var(--kiemel);color:var(--kiemel);background:none;padding:0}
+input.kis{width:4em;border:2px solid var(--kiemel);background:var(--kartya);text-align:center;margin-inline:3px;font-weight:700}
+input:disabled{opacity:1;border-style:solid}
+select{border:2px solid var(--halvany);background:var(--kartya);padding:0 10px;font-size:16px;flex:1 1 260px;max-width:100%}
+label{font-weight:700;margin-bottom:-8px}
+.valasz{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}
+.valasz button{border:2px solid var(--halvany);background:var(--kartya);padding:9px 14px;text-align:left;line-height:1.35}
+.valasz button:not(:disabled):hover{border-color:var(--kiemel)}
+.valasz .jo{border-color:var(--jo);box-shadow:inset 0 0 0 2px var(--jo);font-weight:700}
+.valasz .rossz{border-style:dashed;border-color:var(--rossz);color:var(--halvany);text-decoration:line-through}
+.oxsor{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px}
+.oxsor button{border:2px solid var(--halvany);background:var(--kartya);padding:0 4px;font-weight:700}
+.oxsor button:disabled{opacity:.5}
+.uz{border-radius:10px;padding:12px 15px;background:var(--kartya);border:2px solid var(--halvany)}
+.uz.jo{border-color:var(--jo)}.uz.rossz{border-color:var(--rossz)}
+.uz.jo>b:first-child{color:var(--jo)}
+.uz p{margin-top:6px}
+.elektron{padding:0;list-style:none;display:grid;gap:4px;margin-top:6px}
+.lista,.tudni ol{padding-left:20px;display:grid;gap:7px}
+.lepes{display:flex;flex-wrap:wrap;gap:6px 26px;padding-left:20px;color:var(--halvany);font-size:16px}
+.lepes [aria-current]{color:var(--kiemel);font-weight:700}
+.merleg{border-collapse:collapse;width:100%}
+.merleg th,.merleg td{text-align:left;padding:5px 8px;border-bottom:1px solid color-mix(in srgb,var(--halvany) 40%,transparent)}
+.merleg td:nth-child(2),.merleg td:nth-child(3){font-weight:700;font-size:19px}
+.merleg .jol td:last-child{color:var(--jo)}.merleg .rosszul td{color:var(--rossz)}
+.leckek{margin-top:26px;display:grid;gap:10px}
+.leckek>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.leckek button{border:2px solid var(--halvany);background:none;padding:7px 14px;text-align:left;line-height:1.3}
+.leckek [aria-pressed=true]{background:var(--kiemel);border-color:var(--kiemel);color:var(--kiemelszoveg);font-weight:700}
+.kesz{white-space:nowrap;font-weight:700}
+#stat{color:var(--halvany);margin-top:16px;font-size:16px}
+@media(max-width:820px){.ketto{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.valto button{padding:0 11px;font-size:16px}.fejsor{flex-wrap:wrap}#egyenlet{min-height:100px}.doboz{padding:14px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="felso"><h1>Egyenletrendező</h1>
+    <nav class="valto" id="modok" aria-label="Mód"><button data-m="tanulo">Tanulás</button><button data-m="hiba">Hibakeresés</button><button data-m="rendez">Rendezés</button></nav></div>
+  <div class="also">
+    <div class="valto" id="szintek" role="group" aria-label="Szint"><button data-s="alap">Alap</button><button data-s="kozep">Közép</button><button data-s="emelt">Emelt</button></div>
+    <div class="valto" id="felek" role="group" aria-label="Feladat"><button data-f="egyutt">Csak együtthatók</button><button data-f="hianyos">Hiányos egyenlet</button></div></div>
+  <div class="cimsor"><p id="cimke"></p><label id="korulcimke" hidden><input type="checkbox" id="korul"> Körülmények mutatása</label></div>
+  <div id="egyenlet"></div>
+</header>
+<main><div id="munka"></div><p id="stat"></p></main>
+<script>
+'use strict';
+{
+/* ===================== 1. ADATOK ===================== */
+
+/* AZ EGYENLETKÉSZLET. Egy sor = egy egyenlet:
+     típus | egyenlet a helyes együtthatókkal | megjegyzés (elhagyható)
+   Típus:  s  sav-bázis      i  ionkicserélődés (csapadék)
+           r  redoxi         e  egyik sem (bomlás, komplexképződés ...)
+           A második betű a „részben igaz” típus (pl. si).
+           A „-” azt jelenti, hogy az oxidációs számokat nem kérdezi meg.
+   Egyensúlyra vezető reakciónál = helyett ⇌ áll.
+   Ion töltése: ^ jel után, pl. SO4^2-
+   A „Hiányos egyenlet” feladat a vizet, a H+ és az OH- iont magától kihagyja.
+   Ha mást is ki kell hagynia, csillag kerül utána, pl. K2SO4*  */
+const KESZLET = {
+alap: `
+r|2 H2 + O2 = 2 H2O|durranógáz
+r|H2 + Cl2 = 2 HCl|klórdurranógáz
+r|H2 + Br2 = 2 HBr
+r|H2 + I2 ⇌ 2 HI
+r|H2 + F2 = 2 HF
+r|N2 + 3 H2 ⇌ 2 NH3|ammóniaszintézis
+r|2 Na + Cl2 = 2 NaCl
+r|Mg + Cl2 = MgCl2
+r|2 Al + 3 Cl2 = 2 AlCl3
+r|2 Fe + 3 Cl2 = 2 FeCl3
+r|Cu + Cl2 = CuCl2
+r|2 Al + 3 I2 = 2 AlI3|katalizátor: víz
+r|2 Li + Cl2 = 2 LiCl
+r|2 K + Br2 = 2 KBr
+r|2 K + S = K2S
+r|C + 2 Cl2 = CCl4
+r|4 Li + O2 = 2 Li2O
+r|2 Mg + O2 = 2 MgO
+r|2 Ca + O2 = 2 CaO
+r|2 Be + O2 = 2 BeO
+r|4 Al + 3 O2 = 2 Al2O3
+r|4 Fe + 3 O2 = 2 Fe2O3
+r|2 Cu + O2 = 2 CuO
+r|S + O2 = SO2
+r|C + O2 = CO2
+r|2 C + O2 = 2 CO
+r|2 CO + O2 = 2 CO2
+r|C + CO2 ⇌ 2 CO
+r|P4 + 5 O2 = P4O10
+r|2 SO2 + O2 ⇌ 2 SO3|katalizátor: V2O5
+r|N2 + O2 ⇌ 2 NO|villámlás
+r|2 NO + O2 = 2 NO2
+r|6 Li + N2 = 2 Li3N
+r|3 Mg + N2 = Mg3N2
+r|CuO + H2 = Cu + H2O
+r|Zn + 2 HCl = ZnCl2 + H2
+r|Mg + 2 HCl = MgCl2 + H2
+r|Fe + 2 HCl = FeCl2 + H2
+r|2 Al + 6 HCl = 2 AlCl3 + 3 H2
+r|Fe + H2SO4 = FeSO4 + H2|híg kénsav
+r|2 Al + 3 H2SO4 = Al2(SO4)3 + 3 H2|híg kénsav
+r|2 Na + 2 H2O = 2 NaOH + H2
+r|2 K + 2 H2O = 2 KOH + H2
+r|Ca + 2 H2O = Ca(OH)2 + H2
+r|CH4 + 2 O2 = CO2 + 2 H2O
+r-|C3H8 + 5 O2 = 3 CO2 + 4 H2O|propán égése
+r|2 H2S + 3 O2 = 2 SO2 + 2 H2O
+r|2 H2O2 = 2 H2O + O2|katalizátor: MnO2
+r|2 HgO = 2 Hg + O2|hevítés
+r|2 HCl = H2 + Cl2|elektrolízis
+r|2 NaCl = 2 Na + Cl2|olvadékelektrolízis
+r|Cl2 + 2 KI = 2 KCl + I2
+r|Cl2 + 2 KBr = 2 KCl + Br2
+r|Br2 + 2 KI = 2 KBr + I2
+r|2 Al + Fe2O3 = Al2O3 + 2 Fe|termitreakció
+s|HCl + NaOH = NaCl + H2O
+s|H2SO4 + 2 NaOH = Na2SO4 + 2 H2O
+s|2 HCl + Ca(OH)2 = CaCl2 + 2 H2O
+s|2 HBr + Ca(OH)2 = CaBr2 + 2 H2O
+s|HNO3 + KOH = KNO3 + H2O
+s|CH3COOH + NaOH = CH3COONa + H2O
+s|NH3 + HCl = NH4Cl
+s|2 NH3 + H2SO4 = (NH4)2SO4
+si|NaHCO3 + HCl = NaCl + H2O + CO2|a szódabikarbóna megköti a gyomorsavat
+si|Na2CO3 + 2 HCl = 2 NaCl + H2O + CO2
+si|CaCO3 + 2 HCl = CaCl2 + H2O + CO2
+si|MgCO3 + 2 HCl = MgCl2 + H2O + CO2
+se|CaO + H2O = Ca(OH)2|mészoltás
+se|Na2O + H2O = 2 NaOH
+se|K2O + H2O = 2 KOH
+se|Li2O + H2O = 2 LiOH
+se|BaO + H2O = Ba(OH)2
+se|SO2 + H2O ⇌ H2SO3
+se|SO3 + H2O = H2SO4
+se|N2O5 + H2O = 2 HNO3
+s|MgO + 2 HCl = MgCl2 + H2O
+s|CuO + 2 HCl = CuCl2 + H2O
+s|Na2O + 2 HCl = 2 NaCl + H2O
+s|Cu(OH)2 + 2 HCl = CuCl2 + 2 H2O
+s|Al(OH)3 + 3 HCl = AlCl3 + 3 H2O
+s|2 NaOH + CO2 = Na2CO3 + H2O
+s|Ca(OH)2 + CO2 = CaCO3 + H2O|a frissen meszelt fal megköt
+s|HCl + H2O = H3O^+ + Cl^-
+s|NH3 + H2O ⇌ NH4^+ + OH^-
+i|AgNO3 + NaCl = AgCl + NaNO3
+i|BaCl2 + H2SO4 = BaSO4 + 2 HCl
+i|BaCl2 + Na2SO4 = BaSO4 + 2 NaCl
+i|CuSO4 + 2 NaOH = Cu(OH)2 + Na2SO4
+i|FeCl3 + 3 NaOH = Fe(OH)3 + 3 NaCl
+i|FeSO4 + 2 NaOH = Fe(OH)2 + Na2SO4
+i|CaCl2 + Na2CO3 = CaCO3 + 2 NaCl
+i|Pb(NO3)2 + 2 KI = PbI2 + 2 KNO3
+si|FeS + 2 HCl = FeCl2 + H2S
+e|CaCO3 = CaO + CO2|mészégetés
+e|2 Al(OH)3 = Al2O3 + 3 H2O|hevítés
+e|Cu(OH)2 = CuO + H2O|hevítés
+e|H2CO3 ⇌ H2O + CO2
+i|Ag^+ + Cl^- = AgCl
+i|Ag^+ + Br^- = AgBr
+i|2 Ag^+ + S^2- = Ag2S
+i|Ba^2+ + SO4^2- = BaSO4
+i|Ca^2+ + CO3^2- = CaCO3
+i|Pb^2+ + 2 I^- = PbI2
+i|3 Ca^2+ + 2 PO4^3- = Ca3(PO4)2
+i|Cu^2+ + 2 OH^- = Cu(OH)2
+i|Fe^2+ + 2 OH^- = Fe(OH)2
+i|Fe^3+ + 3 OH^- = Fe(OH)3
+i|Al^3+ + 3 OH^- = Al(OH)3
+s|H^+ + OH^- = H2O
+s|H3O^+ + OH^- = 2 H2O
+s|CO3^2- + 2 H^+ = H2O + CO2
+s|HCO3^- + H^+ = H2O + CO2
+s|S^2- + 2 H^+ = H2S
+s|CaCO3 + 2 H^+ = Ca^2+ + H2O + CO2
+s|MgO + 2 H^+ = Mg^2+ + H2O
+s|NH4^+ + OH^- = NH3 + H2O|melegítés
+r|Zn + 2 H^+ = Zn^2+ + H2
+r|Mg + 2 H^+ = Mg^2+ + H2
+r|Fe + 2 H^+ = Fe^2+ + H2
+r|2 Al + 6 H^+ = 2 Al^3+ + 3 H2
+r|Cu + 2 Ag^+ = Cu^2+ + 2 Ag
+r|Fe + Cu^2+ = Fe^2+ + Cu
+r|Zn + Cu^2+ = Zn^2+ + Cu
+r|2 Al + 3 Cu^2+ = 2 Al^3+ + 3 Cu
+r|Cl2 + 2 I^- = 2 Cl^- + I2
+r|Cl2 + 2 Br^- = 2 Cl^- + Br2
+`,
+kozep: `
+r|2 Na + O2 = Na2O2
+r|3 Cu + 8 HNO3 = 3 Cu(NO3)2 + 2 NO + 4 H2O|híg salétromsav
+r|Cu + 4 HNO3 = Cu(NO3)2 + 2 NO2 + 2 H2O|tömény salétromsav
+r|Ag + 2 HNO3 = AgNO3 + NO2 + H2O|tömény salétromsav (választóvíz)
+r|3 Ag + 4 HNO3 = 3 AgNO3 + NO + 2 H2O|híg salétromsav
+r|3 Fe + 8 HNO3 = 3 Fe(NO3)2 + 2 NO + 4 H2O|híg salétromsav
+r|Cu + 2 H2SO4 = CuSO4 + SO2 + 2 H2O|tömény kénsav
+r|2 Ag + 2 H2SO4 = Ag2SO4 + SO2 + 2 H2O|tömény kénsav
+r|MnO2 + 4 HCl = MnCl2 + Cl2 + 2 H2O|klór előállítása barnakővel
+r|4 FeS2 + 11 O2 = 2 Fe2O3 + 8 SO2|piritpörkölés
+r|4 FeS + 7 O2 = 2 Fe2O3 + 4 SO2
+r|Fe2O3 + 3 CO = 2 Fe + 3 CO2|vasgyártás, indirekt redukció
+r|Fe2O3 + 3 C = 2 Fe + 3 CO|vasgyártás, direkt redukció
+r|Fe2O3 + 3 H2 = 2 Fe + 3 H2O
+r-|Fe3O4 + 4 H2 ⇌ 3 Fe + 4 H2O
+r-|3 Fe + 4 H2O ⇌ Fe3O4 + 4 H2|izzó vas és vízgőz
+r|WO3 + 3 H2 = W + 3 H2O
+r|4 NH3 + 3 O2 = 2 N2 + 6 H2O
+r|4 NH3 + 5 O2 = 4 NO + 6 H2O|katalizátor: Pt
+r|8 NH3 + 3 Cl2 = N2 + 6 NH4Cl
+r|2 NH3 + 3 CuO = N2 + 3 Cu + 3 H2O
+r|2 H2S + SO2 = 3 S + 2 H2O
+r|Cl2 + 2 NaOH = NaCl + NaOCl + H2O|hipógyártás, hideg oldat
+r|Cl2 + H2O ⇌ HCl + HOCl
+r|NaOCl + 2 HCl = NaCl + Cl2 + H2O|hipó és sósav: mérgező klórgáz!
+r|2 NO2 + H2O = HNO3 + HNO2
+r|4 HNO3 = 4 NO2 + 2 H2O + O2|fény hatására
+r|2 C2H2 + 5 O2 = 4 CO2 + 2 H2O
+r|C2H4 + 3 O2 = 2 CO2 + 2 H2O
+r|2 C2H6 + 7 O2 = 4 CO2 + 6 H2O
+r-|C2H5OH + 3 O2 = 2 CO2 + 3 H2O|etanol égése
+r-|2 C4H10 + 13 O2 = 8 CO2 + 10 H2O|bután égése
+r-|C7H16 + 11 O2 = 7 CO2 + 8 H2O|heptán égése
+r-|2 C6H6 + 15 O2 = 12 CO2 + 6 H2O|benzol égése
+r-|C10H8 + 12 O2 = 10 CO2 + 4 H2O|naftalin égése
+r|C6H12O6 + 6 O2 = 6 CO2 + 6 H2O|sejtlégzés
+r|CH4 + H2O ⇌ CO + 3 H2|szintézisgáz
+r|C + H2O ⇌ CO + H2|vízgáz
+r|2 CH4 = C2H2 + 3 H2
+r|CH4 + 4 Cl2 = CCl4 + 4 HCl
+r|CH4 + Cl2 = CH3Cl + HCl|UV-fény
+r|C2H4 + Br2 = C2H4Br2
+r|2 C2H5OH + 2 Na = 2 C2H5ONa + H2
+r|CH3CH2OH + CuO = CH3CHO + Cu + H2O|enyhe oxidáció
+r|CH3OH + CuO = HCHO + Cu + H2O|enyhe oxidáció
+r|2 NaCl + 2 H2O = 2 NaOH + H2 + Cl2|sóoldat elektrolízise
+r|4 Fe(OH)2 + O2 + 2 H2O = 4 Fe(OH)3|nedves levegőn
+r|4 CuO = 2 Cu2O + O2|900 °C fölött
+r|2 Cu + O2 + 4 HCl = 2 CuCl2 + 2 H2O
+r|4 Ag + 2 H2S + O2 = 2 Ag2S + 2 H2O|az ezüst feketedése
+r|2 AgBr = 2 Ag + Br2|fény hatására
+r|CaO + 3 C = CaC2 + CO
+r|2 Na2O2 + 2 H2O = 4 NaOH + O2
+r|2 KClO3 = 2 KCl + 3 O2|hevítés
+r|2 Pb(NO3)2 = 2 PbO + 4 NO2 + O2|hevítés
+r|2 Ca(NO3)2 = 2 CaO + 4 NO2 + O2|hevítés
+r|NH4NO3 = N2O + 2 H2O|hevítés
+r|(NH4)2Cr2O7 = Cr2O3 + N2 + 4 H2O|„vulkán”
+r|TiCl4 + 2 Mg = Ti + 2 MgCl2
+r|2 Al2O3 = 4 Al + 3 O2|olvadékelektrolízis
+r|2 Al + 2 NaOH + 6 H2O = 2 Na[Al(OH)4] + 3 H2
+r|Zn + 2 NaOH + 2 H2O = Na2[Zn(OH)4] + H2
+r|Si + 2 NaOH + H2O = Na2SiO3 + 2 H2
+r|Pb + PbO2 + 2 H2SO4 = 2 PbSO4 + 2 H2O|ólomakkumulátor
+r|2 FeCl3 + 2 KI = 2 FeCl2 + I2 + 2 KCl
+r|2 FeCl2 + Cl2 = 2 FeCl3
+r|P4 + 6 Cl2 = 4 PCl3
+s|H3PO4 + 3 NaOH = Na3PO4 + 3 H2O
+s|2 H3PO4 + 3 Ca(OH)2 = Ca3(PO4)2 + 6 H2O
+s|H3PO4 + Ca(OH)2 = CaHPO4 + 2 H2O
+s|2 Al(OH)3 + 3 H2SO4 = Al2(SO4)3 + 6 H2O
+s|Fe(OH)3 + 3 HCl = FeCl3 + 3 H2O
+s|Al2O3 + 6 HCl = 2 AlCl3 + 3 H2O
+s|Fe2O3 + 6 HCl = 2 FeCl3 + 3 H2O
+s|NH4Cl + NaOH = NH3 + NaCl + H2O|melegítés
+s|2 NH4Cl + Ca(OH)2 = CaCl2 + 2 NH3 + 2 H2O|melegítés
+s|CaCO3 + H2O + CO2 ⇌ Ca(HCO3)2|mészkő oldódása
+s|Ca(HCO3)2 ⇌ CaCO3 + H2O + CO2|cseppkőképződés
+s|2 NaHCO3 = Na2CO3 + H2O + CO2|hevítés
+s|NH4HCO3 = NH3 + H2O + CO2|hevítés
+se|P4O10 + 6 H2O = 4 H3PO4
+se|N2O3 + H2O = 2 HNO2
+se|B2O3 + 3 H2O = 2 H3BO3
+si|Na2SO3 + 2 HCl = 2 NaCl + H2O + SO2
+si|2 NaCl + H2SO4 = Na2SO4 + 2 HCl|tömény kénsav, hevítés
+s|SO2 + 2 NaOH = Na2SO3 + H2O
+s|Mg3N2 + 6 H2O = 3 Mg(OH)2 + 2 NH3
+s|AlN + 3 H2O = Al(OH)3 + NH3
+s|CaC2 + 2 H2O = C2H2 + Ca(OH)2|acetilén előállítása
+s|2 CH3NH2 + H2SO4 = (CH3NH3)2SO4
+es|SiO2 + 4 HF = SiF4 + 2 H2O|üvegmaratás
+es|SiO2 + Na2CO3 = Na2SiO3 + CO2|olvadék
+e|PCl3 + 3 H2O = H3PO3 + 3 HCl
+es|Al(OH)3 + NaOH = Na[Al(OH)4]
+e-|CH3COOH + C2H5OH ⇌ CH3COOC2H5 + H2O|észterképzés
+i|3 CaCl2 + 2 Na3PO4 = Ca3(PO4)2 + 6 NaCl|vízlágyítás
+i|Al2(SO4)3 + 6 NaOH = 2 Al(OH)3 + 3 Na2SO4
+i|3 BaCl2 + Al2(SO4)3 = 3 BaSO4 + 2 AlCl3
+i|Fe2(SO4)3 + 3 Ba(NO3)2 = 3 BaSO4 + 2 Fe(NO3)3
+i|Fe2(SO4)3 + 6 KOH = 2 Fe(OH)3 + 3 K2SO4
+i|FeCl3 + 3 AgNO3 = 3 AgCl + Fe(NO3)3
+i|BaCl2 + 2 AgNO3 = 2 AgCl + Ba(NO3)2
+i|Zn(NO3)2 + 2 NaOH = Zn(OH)2 + 2 NaNO3
+i|2 Bi(NO3)3 + 3 H2S = Bi2S3 + 6 HNO3
+s|FeS + 2 H^+ = Fe^2+ + H2S
+s|Al(OH)3 + 3 H^+ = Al^3+ + 3 H2O
+s|SO3^2- + 2 H^+ = SO2 + H2O
+s|HCO3^- + OH^- = CO3^2- + H2O
+s|H2PO4^- + 2 OH^- = PO4^3- + 2 H2O
+si|Ca^2+ + HCO3^- + OH^- = CaCO3 + H2O|változó keménység megszüntetése
+s|O^2- + 2 H3O^+ = 3 H2O
+e|Al(OH)3 + OH^- = [Al(OH)4]^-
+e|Zn(OH)2 + 2 OH^- = [Zn(OH)4]^2-
+e|Ag^+ + 2 NH3 = [Ag(NH3)2]^+
+e|Cu^2+ + 4 NH3 = [Cu(NH3)4]^2+
+e|AgCl + 2 NH3 = [Ag(NH3)2]^+ + Cl^-
+i|2 Ag^+ + 2 OH^- = Ag2O + H2O|az AgOH azonnal elbomlik
+r|2 Fe^3+ + 2 I^- = 2 Fe^2+ + I2
+r|2 Fe^3+ + Cu = 2 Fe^2+ + Cu^2+
+r|2 Fe^3+ + Fe = 3 Fe^2+
+r|2 Fe^2+ + Cl2 = 2 Fe^3+ + 2 Cl^-
+r|2 Cu^2+ + 4 I^- = 2 CuI + I2
+r|Cl2 + 2 OH^- = Cl^- + OCl^- + H2O
+r|OCl^- + Cl^- + 2 H^+ = Cl2 + H2O
+r|MnO2 + 2 Cl^- + 4 H^+ = Mn^2+ + Cl2 + 2 H2O
+r|2 S2O3^2- + I2 = S4O6^2- + 2 I^-|jodometria
+r|2 Na + 2 H2O = 2 Na^+ + 2 OH^- + H2
+r|2 Al + 2 OH^- + 6 H2O = 2 [Al(OH)4]^- + 3 H2
+r|Zn + 2 OH^- + 2 H2O = [Zn(OH)4]^2- + H2
+r|3 Cu + 2 NO3^- + 8 H^+ = 3 Cu^2+ + 2 NO + 4 H2O|híg salétromsav
+r|Cu + 2 NO3^- + 4 H^+ = Cu^2+ + 2 NO2 + 2 H2O|tömény salétromsav
+r|H2S + I2 = S + 2 I^- + 2 H^+
+r|HCHO + 2 Cu^2+ + 4 OH^- = HCOOH + Cu2O + 2 H2O|Fehling-próba
+r|CH3CHO + 2 Ag^+ + 2 OH^- = CH3COOH + 2 Ag + H2O|ezüsttükörpróba
+r|HCOOH + 2 Ag^+ + 2 OH^- = CO2 + 2 Ag + 2 H2O|ezüsttükörpróba
+`,
+emelt: `
+r|2 KMnO4 + 16 HCl = 5 Cl2 + 2 KCl* + 2 MnCl2 + 8 H2O|klór előállítása
+r|10 FeSO4 + 2 KMnO4 + 8 H2SO4 = 5 Fe2(SO4)3 + 2 MnSO4 + K2SO4* + 8 H2O
+r|5 H2SO3 + 2 KMnO4 = 2 MnSO4 + K2SO4* + 2 H2SO4 + 3 H2O
+r|5 SO2 + 2 KMnO4 + 2 H2O = 2 MnSO4 + K2SO4* + 2 H2SO4
+r|4 S + 6 NaOH = 2 Na2S + Na2S2O3 + 3 H2O
+r|5 KI + KIO3 + 3 H2SO4 = 3 I2 + 3 K2SO4* + 3 H2O
+r|FeS2 + 8 HNO3 = Fe(NO3)3 + 2 H2SO4 + 5 NO + 2 H2O
+r|As2S3 + 6 NH3 + 5 H2O2 = 2 (NH4)3AsO4 + 3 S + 2 H2O
+r|MnO2 + KNO3 + 2 KOH = K2MnO4 + KNO2 + H2O|olvadék
+r|3 SnCl2 + KBrO3 + 6 HCl = 3 SnCl4 + KBr + 3 H2O
+r|6 V + 10 HNO3 = 3 V2O5 + 10 NO + 5 H2O
+r|6 FeSO4 + K2Cr2O7 + 7 H2SO4 = 3 Fe2(SO4)3 + Cr2(SO4)3 + K2SO4* + 7 H2O
+r|2 Na2S2O3 + I2 = Na2S4O6 + 2 NaI|jodometria
+r|5 (COOH)2 + 2 KMnO4 + 3 H2SO4 = 10 CO2 + 2 MnSO4 + K2SO4* + 8 H2O
+r|2 KMnO4 + 5 H2O2 + 3 H2SO4 = 2 MnSO4 + 5 O2 + K2SO4* + 8 H2O
+r|4 Zn + NaNO3 + 7 NaOH + 6 H2O = 4 Na2[Zn(OH)4] + NH3
+r|3 HCOOH + 2 KMnO4 = 2 MnO2 + 3 CO2 + 2 KOH* + 2 H2O
+r|4 Ag + 8 KCN + O2 + 2 H2O = 4 K[Ag(CN)2] + 4 KOH*
+r|4 Au + 8 KCN + O2 + 2 H2O = 4 K[Au(CN)2] + 4 KOH*|aranykinyerés
+r|Sn + NaOH + 2 H2O = Na[Sn(OH)3] + H2
+r|MnSO4 + 2 KNO3 + 4 KOH = K2MnO4 + 2 KNO2 + K2SO4* + 2 H2O|olvadék
+r|Cr2O3 + 3 KNO3 + 4 KOH = 2 K2CrO4 + 3 KNO2 + 2 H2O|olvadék
+r|2 Ca3(PO4)2 + 6 SiO2 + 10 C = 6 CaSiO3 + P4 + 10 CO|foszforgyártás
+r|Au + HNO3 + 3 HCl = AuCl3 + NO + 2 H2O|királyvíz
+r|3 I2 + 10 HNO3 = 6 HIO3 + 10 NO + 2 H2O
+r|5 NaBr + NaBrO3 + 3 H2SO4 = 3 Br2 + 3 Na2SO4* + 3 H2O
+r|Na2Cr2O7 + S = Cr2O3 + Na2SO4
+r|3 K2MnO4 + 2 H2SO4 = 2 KMnO4 + MnO2 + 2 K2SO4* + 2 H2O
+r|3 Se + 6 NaOH = 2 Na2Se + Na2SeO3 + 3 H2O
+r|4 FeCr2O4 + 8 Na2CO3 + 7 O2 = 8 Na2CrO4 + 2 Fe2O3 + 8 CO2|krómvaskő feltárása
+r|8 HI + H2SO4 = 4 I2 + H2S + 4 H2O|tömény kénsav
+r|3 Al + 3 NH4ClO4 = Al2O3 + AlCl3 + 3 NO + 6 H2O|rakétahajtóanyag
+r|4 H3PO3 = 3 H3PO4 + PH3|hevítés
+r|4 KClO3 = 3 KClO4 + KCl|óvatos hevítés
+r|3 P4 + 20 HNO3 + 8 H2O = 12 H3PO4 + 20 NO
+r|4 Zn + 10 HNO3 = 4 Zn(NO3)2 + NH4NO3 + 3 H2O|nagyon híg salétromsav
+r|2 KNO3 + 3 C + S = K2S + N2 + 3 CO2|puskapor
+r|3 Cl2 + 6 KOH = 5 KCl + KClO3 + 3 H2O|forró oldat
+r|2 Cr(OH)3 + 3 H2O2 + 4 KOH = 2 K2CrO4 + 8 H2O
+r|2 KMnO4 = K2MnO4 + MnO2 + O2|hevítés
+r|P4 + 3 NaOH + 3 H2O = 3 NaH2PO2 + PH3
+r-|4 KO2 + 2 CO2 = 2 K2CO3 + 3 O2|légzőkészülékek
+r|MnO4^- + 5 Fe^2+ + 8 H^+ = Mn^2+ + 5 Fe^3+ + 4 H2O
+r|2 MnO4^- + 10 Cl^- + 16 H^+ = 2 Mn^2+ + 5 Cl2 + 8 H2O
+r|5 H2SO3 + 2 MnO4^- = 5 SO4^2- + 2 Mn^2+ + 3 H2O + 4 H^+
+r|4 S + 6 OH^- = 2 S^2- + S2O3^2- + 3 H2O
+r|5 I^- + IO3^- + 6 H^+ = 3 I2 + 3 H2O
+r|6 Fe^2+ + Cr2O7^2- + 14 H^+ = 6 Fe^3+ + 2 Cr^3+ + 7 H2O
+r|4 Br2 + S2O3^2- + 5 H2O = 8 Br^- + 2 SO4^2- + 10 H^+
+r|2 MnO4^- + 5 H2O2 + 6 H^+ = 2 Mn^2+ + 5 O2 + 8 H2O
+r|4 Zn + NO3^- + 7 OH^- + 6 H2O = 4 [Zn(OH)4]^2- + NH3
+r|8 Al + 3 NO3^- + 5 OH^- + 18 H2O = 8 [Al(OH)4]^- + 3 NH3
+r|3 HCOOH + 2 MnO4^- = 2 MnO2 + 3 CO2 + 2 H2O + 2 OH^-
+r|5 (COOH)2 + 2 MnO4^- + 6 H^+ = 10 CO2 + 2 Mn^2+ + 8 H2O
+r|4 Ag + 8 CN^- + O2 + 2 H2O = 4 [Ag(CN)2]^- + 4 OH^-
+r|Sn + OH^- + 2 H2O = [Sn(OH)3]^- + H2
+r|3 SO2 + Cr2O7^2- + 2 H^+ = 3 SO4^2- + 2 Cr^3+ + H2O
+r|2 MnO4^- + 3 SO3^2- + H2O = 2 MnO2 + 3 SO4^2- + 2 OH^-|semleges közeg
+r|2 MnO4^- + SO3^2- + 2 OH^- = 2 MnO4^2- + SO4^2- + H2O|erősen lúgos közeg
+r|5 NO2^- + 2 MnO4^- + 6 H^+ = 5 NO3^- + 2 Mn^2+ + 3 H2O
+r|3 H2S + Cr2O7^2- + 8 H^+ = 3 S + 2 Cr^3+ + 7 H2O
+r|5 H2S + 2 MnO4^- + 6 H^+ = 5 S + 2 Mn^2+ + 8 H2O
+r|4 Zn + NO3^- + 10 H^+ = 4 Zn^2+ + NH4^+ + 3 H2O|nagyon híg salétromsav
+r|2 Cr^3+ + 3 H2O2 + 10 OH^- = 2 CrO4^2- + 8 H2O
+r|3 Br2 + 6 OH^- = 5 Br^- + BrO3^- + 3 H2O|forró oldat
+r|3 MnO4^2- + 4 H^+ = 2 MnO4^- + MnO2 + 2 H2O
+r|2 Mn^2+ + 5 PbO2 + 4 H^+ = 2 MnO4^- + 5 Pb^2+ + 2 H2O
+r|SO2 + I2 + 2 H2O = SO4^2- + 2 I^- + 4 H^+
+r|HCHO + 4 Ag^+ + 4 OH^- = CO2 + 4 Ag + 3 H2O|ezüsttükörpróba
+s|2 CrO4^2- + 2 H^+ ⇌ Cr2O7^2- + H2O
+s|Al4C3 + 12 H2O = 4 Al(OH)3 + 3 CH4
+s|CaCN2 + 3 H2O = CaCO3 + 2 NH3
+si|Ca3(PO4)2 + 2 H2SO4 = 2 CaSO4 + Ca(H2PO4)2|szuperfoszfát
+si|Ca3(PO4)2 + 3 H2SO4 = 3 CaSO4 + 2 H3PO4
+s|Ca3(PO4)2 + 4 H3PO4 = 3 Ca(H2PO4)2
+si|2 Ca5F(PO4)3 + 7 H2SO4 = 3 Ca(H2PO4)2 + 7 CaSO4 + 2 HF
+s|Na2B4O7 + 2 HCl + 5 H2O = 2 NaCl + 4 H3BO3
+si|2 AlCl3 + 3 Na2CO3 + 3 H2O = 2 Al(OH)3 + 3 CO2 + 6 NaCl*
+si|2 AlCl3 + 3 Na2S + 6 H2O = 2 Al(OH)3 + 3 H2S + 6 NaCl*
+s-|Pb3O4 + 4 HNO3 = 2 Pb(NO3)2 + PbO2 + 2 H2O
+s|2 Al^3+ + 3 CO3^2- + 3 H2O = 2 Al(OH)3 + 3 CO2
+e|SiCl4 + 4 H2O = H4SiO4 + 4 HCl
+e|PCl5 + 4 H2O = H3PO4 + 5 HCl
+e|AgBr + 2 Na2S2O3 = Na3[Ag(S2O3)2] + NaBr|fixálás
+e|Ag2S + 4 KCN = 2 K[Ag(CN)2] + K2S
+e|2 MgNH4PO4 = Mg2P2O7 + 2 NH3 + H2O|hevítés
+e|2 H3PO4 = H4P2O7 + H2O|hevítés
+e|AgBr + 2 S2O3^2- = [Ag(S2O3)2]^3- + Br^-|fixálás
+es|[Al(OH)4]^- + CO2 = Al(OH)3 + HCO3^-
+s|[Ag(NH3)2]Cl + 2 HNO3 = 2 NH4NO3 + AgCl
+r|2 Al + 3 FeO = Al2O3 + 3 Fe
+r|2 Al + 2 KOH + 2 H2O = 2 KAlO2 + 3 H2
+si|2 Al(NO3)3 + 3 Na2CO3 + 3 H2O = 2 Al(OH)3 + 3 CO2 + 6 NaNO3
+s|Al(OH)3 + NaOH = NaAlO2 + 2 H2O|olvadék
+i|Al2(SO4)3 + 3 Ca(OH)2 = 3 CaSO4 + 2 Al(OH)3
+r|Al2O3 + 3 C + N2 = 2 AlN + 3 CO|hevítés
+e|Al2O3 + Na2CO3 = 2 NaAlO2 + CO2|olvadék
+i|AlCl3 + 3 AgNO3 = 3 AgCl + Al(NO3)3
+r|2 As + 6 NaOH = 2 Na3AsO3 + 3 H2
+se|As2O3 + 3 H2O = 2 H3AsO3
+se|As2O5 + 3 H2O = 2 H3AsO4
+r|2 Au2O3 = 4 Au + 3 O2|hevítés
+r|Au2S3 + 3 H2 = 2 Au + 3 H2S
+si|BaCO3 + 2 HNO3 = Ba(NO3)2 + CO2 + H2O
+is|BaO2 + H2SO4 = BaSO4 + H2O2
+e|Be(OH)2 = BeO + H2O|hevítés
+es|Be(OH)2 + 2 NH4HF2 = (NH4)2BeF4 + 2 H2O
+r|BeF2 + Mg = MgF2 + Be
+r|BeO + C + Cl2 = BeCl2 + CO
+is|BeSO4 + 2 NH4OH = Be(OH)2 + (NH4)2SO4
+r|2 C + SiO2 + 2 Cl2 = SiCl4 + 2 CO
+r-|C10H16 + 8 Cl2 = 10 C + 16 HCl
+r|2 C2H3Cl + 5 O2 = 4 CO2 + 2 H2O + 2 HCl|vinil-klorid égése
+r-|C2H5OH + 2 O2 = 2 CO + 3 H2O|tökéletlen égés
+r-|2 C7H6O2 + 15 O2 = 14 CO2 + 6 H2O|benzoesav égése
+r|3 Ca + 2 AlCl3 = 3 CaCl2 + 2 Al
+si|Ca10F2(PO4)6 + 7 H2SO4 = 3 Ca(H2PO4)2 + 7 CaSO4 + 2 HF
+r|Ca(ClO3)2 = CaCl2 + 3 O2|hevítés
+s|Ca(OH)2 + 2 CO2 = Ca(HCO3)2|szén-dioxid-felesleg
+s|2 Ca(OH)2 + P4O10 + 2 H2O = 2 Ca(H2PO4)2
+r|Ca3(PO4)2 + 8 C = Ca3P2 + 8 CO|hevítés
+e|Ca3(PO4)2 + 3 SiO2 = 3 CaSiO3 + P2O5|hevítés
+s|Ca3P2 + 6 H2O = 3 Ca(OH)2 + 2 PH3
+r|CaC2 + N2 = CaCN2 + C|hevítés
+s|CaHPO4·2H2O + 2 NaOH + 10 H2O = Na2HPO4·12H2O + Ca(OH)2
+s|2 CaS + 2 H2O = Ca(HS)2 + Ca(OH)2
+s|CaS + 2 H2O = Ca(OH)2 + H2S
+s|CaS + 2 H2O + 2 CO2 = Ca(HCO3)2 + H2S
+r|2 CaS2 + 3 O2 = 2 CaS2O3
+r|CaSO4 = CaS + 2 O2|hevítés
+i|CdSO4 + H2S = CdS + H2SO4
+r-|4 CH3CHCH2 + 6 NO = 4 CH2CHCN + N2 + 6 H2O|katalizátor: Ag2O
+r-|2 C2H2 + 3 CO + H2O = HOC6H4OH + CO2|para-termék
+r|Cl2 + 8 H2O = 2 HClO4 + 7 H2|elektrolízis
+r|3 Cl2O + 10 NH3 = 6 NH4Cl + 2 N2 + 3 H2O
+r|2 ClO2 + H2O = HClO2 + HClO3
+r|C2N2 + 2 NaOH = NaCN + NaOCN + H2O
+e|[CoCl4]^2- + 6 H2O ⇌ [Co(H2O)6]^2+ + 4 Cl^-
+r|6 CO2 + 6 H2O = C6H12O6 + 6 O2|fotoszintézis
+e|CO2 + 2 NH3 ⇌ OC(NH2)2 + H2O|karbamidgyártás
+s|CO2 + NH3 + H2O = NH4HCO3
+s|2 Cr(OH)3 + 3 H2SO4 = Cr2(SO4)3 + 6 H2O
+s|2 [Cr(H2O)6]^3+ + 3 CO3^2- = 2 [Cr(H2O)3(OH)3] + 3 CO2 + 3 H2O
+s|[Cr(H2O)3(OH)3] + 3 OH^- = [Cr(OH)6]^3- + 3 H2O
+r|2 Cu + CO2 + O2 + H2O = CuCO3·Cu(OH)2|patinaképződés
+r|2 Cu(CN)2 = 2 CuCN + C2N2
+i|CuSO4 + 2 KCN = Cu(CN)2 + K2SO4
+e|(CuOH)2CO3 = 2 CuO + CO2 + H2O|hevítés
+r|4 Fe + 2 H2O + 3 O2 = 2 Fe2O3·H2O|rozsdásodás
+e|2 Fe(OH)3 = Fe2O3 + 3 H2O|hevítés
+r|Fe2(C2O4)3 = 2 FeC2O4 + 2 CO2
+e|Fe2O3 + 2 SiO2 = Fe2Si2O7|hevítés
+r|2 FeC2O4·2H2O + H2C2O4 + H2O2 + 3 K2C2O4 = 2 K3[Fe(C2O4)3]·3H2O
+i|2 FeCl3 + 3 Ca(OH)2 = 3 CaCl2 + 2 Fe(OH)3
+is|FeCl3 + 3 NH4OH = Fe(OH)3 + 3 NH4Cl
+s|3 FeO + 2 H3PO4 = Fe3(PO4)2 + 3 H2O
+si|FeS + H2SO4 = H2S + FeSO4
+i|3 FeSO4 + 2 K3[Fe(CN)6] = Fe3[Fe(CN)6]2 + 3 K2SO4
+r|8 H2S + 8 Cl2 = S8 + 16 HCl
+e|H2SO3 ⇌ H2O + SO2
+si|H2SO4 + 2 NaHCO3 = Na2SO4 + 2 CO2 + 2 H2O
+e|2 H3AsO3 = As2O3 + 3 H2O|hevítés
+e|2 H3AsO4 = As2O5 + 3 H2O|hevítés
+e|6 H3BO3 = H4B6O11 + 7 H2O|hevítés
+s|4 H3BO3 + Na2CO3 = Na2B4O7 + CO2 + 6 H2O
+si|H3PO4 + 12 (NH4)2MoO4 + 21 HNO3 = (NH4)3PO4·12MoO3 + 21 NH4NO3 + 12 H2O|foszfátion kimutatása
+s|2 H3PO4 + Ca(OH)2 = Ca(H2PO4)2 + 2 H2O
+s|H3PO4 + Ca(OH)2 = CaHPO4·2H2O
+e|H4As2O7 = As2O5 + 2 H2O|hevítés
+e|2 HAsO2 = As2O3 + H2O|hevítés
+e|2 HAsO3 = As2O5 + H2O|hevítés
+r|3 HCl + HNO3 = NOCl + Cl2 + 2 H2O|királyvíz
+si|2 HCl + K2CO3 = 2 KCl + H2O + CO2
+es|12 HClO4 + P4O10 = 4 H3PO4 + 6 Cl2O7|vízelvonás
+s|3 Hg(OH)2 + 2 H3PO4 = Hg3(PO4)2 + 6 H2O
+r|Hg2CO3 = Hg + HgO + CO2
+r|4 Hg2CrO4 = 2 Cr2O3 + 8 Hg + 5 O2|hevítés
+e|2 HIO3 = I2O5 + H2O|hevítés
+r|2 HNO2 + O2 = 2 HNO3
+es|2 HNO3 + P2O5 = N2O5 + 2 HPO3|vízelvonás
+r|I2 + 10 HNO3 = 2 HIO3 + 10 NO2 + 4 H2O|tömény salétromsav
+r|K2CO3 + 4 C + N2 = 2 KCN + 3 CO|hevítés
+r-|K3[Fe(SCN)6] + 16 Na2Cr2O7 + 58 H2SO4 = Fe(NO3)3 + 16 Cr2(SO4)3 + 6 CO2 + 58 H2O + 16 Na2SO4 + 3 KNO3
+s|2 K3AsO4 + 5 H2S = As2S5 + 6 KOH + 2 H2O
+r-|6 K4[Fe(SCN)6] + 97 K2Cr2O7 + 355 H2SO4 = 3 Fe2(SO4)3 + 97 Cr2(SO4)3 + 36 CO2 + 355 H2O + 91 K2SO4 + 36 KNO3
+r-|10 K4[Fe(CN)6] + 122 KMnO4 + 299 H2SO4 = 162 KHSO4 + 5 Fe2(SO4)3 + 122 MnSO4 + 60 HNO3 + 60 CO2 + 188 H2O
+e|2 KHSO4 = K2S2O7 + H2O|hevítés
+r|48 KNO3 + 5 C12H22O11 = 24 N2 + 36 CO2 + 55 H2O + 24 K2CO3|cukorrakéta
+i|3 KOH + AlCl3 = 3 KCl + Al(OH)3
+e|2 MgNH4AsO4·6H2O = Mg2As2O7 + 2 NH3 + 13 H2O|hevítés
+r|Mn2O3 + 2 Al = Al2O3 + 2 Mn
+r|MnO2 + K2CO3 + KNO3 = K2MnO4 + KNO2 + CO2|olvadék
+r|2 MnO2 + 4 KOH + O2 = 2 K2MnO4 + 2 H2O|olvadék
+si|MnS + 2 HCl = H2S + MnCl2
+e|Na2B4O7 + 6 CaF2 + 7 SO3 = 4 BF3 + 6 CaSO4 + Na2SO4|kénsavas közeg
+e|2 Na2HPO4 = Na4P2O7 + H2O|hevítés
+r|2 Na2S2 + 3 O2 = 2 Na2S2O3
+si|Na2SnO3 + 2 H2S = SnS2 + 2 NaOH + H2O
+r|Na2SO3 + S = Na2S2O3|forralás
+si|2 Na3AsO3 + 3 H2S = As2S3 + 6 NaOH
+i|NaCl + NH4HCO3 = NaHCO3 + NH4Cl|szódagyártás
+e|NaH2PO4 = NaPO3 + H2O|hevítés
+e|NaPO3 + CuO = NaCuPO4|foszforsógyöngy
+r|8 NH3 + 3 Br2 = N2 + 6 NH4Br
+r|4 NH3 + 6 NO = 5 N2 + 6 H2O|katalizátor
+r|2 NH3 + 3 O2 = 2 HNO2 + 2 H2O|nitrifikáció
+r|NH3 + 2 O2 = HNO3 + H2O
+es|(NH4)2BeF4 = BeF2 + 2 NH3 + 2 HF|hevítés
+e|(NH4)2SO4 + CaCO3 = (NH4)2CO3 + CaSO4
+s|2 (NH4)3AsS4 + 6 HCl = As2S5 + 3 H2S + 6 NH4Cl
+s|6 NH4F + 3 NaOH + Al(OH)3 = Na3AlF6 + 6 NH3 + 6 H2O|kriolitgyártás
+es|2 NH4VO3 = V2O5 + 2 NH3 + H2O|hevítés
+r|2 NiS + 3 O2 = 2 NiO + 2 SO2|pörkölés
+r|4 NO + 2 NaOH = 2 NaNO2 + H2O + N2O
+e|3 O2 = 2 O3|elektromos kisülés
+r|P4 + 16 H2O = 4 H3PO4 + 10 H2|hevítés
+e|P4O10 + 3 HCl = POCl3 + 3 HPO3
+r|4 P4O6 = P4 + 6 P2O4|hevítés
+se|P4O6 + 6 H2O = 4 H3PO3
+r-|Pb + 4 Na + 4 C2H5Cl = Pb(C2H5)4 + 4 NaCl
+s|Pb(OH)2 + 2 NaOH = Na2PbO2 + 2 H2O
+s-|Pb3(VO4)2·PbCl2 + 8 HCl = 2 VO2Cl + 4 PbCl2 + 4 H2O
+s|PbCrO4 + 2 HNO3 = Pb(NO3)2 + H2CrO4
+e|PCl5 + H2O = POCl3 + 2 HCl|kevés víz
+e|PCl5 + KNO2 = NOCl + POCl3 + KCl
+e|3 PCl5 + P2O5 = 5 POCl3
+e|POCl3 + 3 H2O = H3PO4 + 3 HCl
+r|S + 2 N2O = SO2 + 2 N2
+r-|6 SCl2 + 16 NH3 = S4N4 + 12 NH4Cl + 2 S
+r|4 Sb + 3 O2 = Sb4O6
+r-|2 Sc2O3 + 9 Cl2 + 3 S2Cl2 = 4 ScCl3 + 6 SOCl2
+r|4 Si + S8 = 2 Si2S4
+r|2 Si2H6 + 7 O2 = 4 SiO2 + 6 H2O
+r|SiC + 2 Cl2 = SiCl4 + C
+r|SiH4 + 2 O2 = SiO2 + 2 H2O
+s|SiO2 + Ca(OH)2 = CaSiO3 + H2O
+s|Sn(OH)2 + 2 NaOH = Na2SnO2 + 2 H2O
+s|Sn(OH)4 + 2 NaOH = Na2SnO3 + 3 H2O
+i|SrBr2 + (NH4)2CO3 = SrCO3 + 2 NH4Br
+r-|U3O8 + 8 HNO3 = 3 UO2(NO3)2 + 2 NO2 + 4 H2O
+r|UF4 + 2 Mg = 2 MgF2 + U
+s|UO2 + 4 HF = UF4 + 2 H2O
+r|2 UO2(NO3)2·6H2O = 2 UO3 + 4 NO2 + O2 + 12 H2O|hevítés
+r|UO3 + H2 = UO2 + H2O
+r|3 V2O5 + 10 Al = 5 Al2O3 + 6 V
+r|V2O5 + 5 Ca = 5 CaO + 2 V
+s|V2O5 + 6 HCl = 2 VOCl3 + 3 H2O
+s|VO2Cl + 2 NH4OH = NH4VO3 + NH4Cl + H2O
+r|Xe + 3 F2 = XeF6
+e|2 XeF6 + SiO2 = 2 XeOF4 + SiF4
+r|Zn + 2 KOH = K2ZnO2 + H2
+s|Zn(OH)2 + 2 NaOH = Na2ZnO2 + 2 H2O
+r|3 Zn + K2Cr2O7 + 14 H^+ = 3 Zn^2+ + 2 Cr^3+ + 2 K^+ + 7 H2O
+e|HCOOH = H2O + CO|tömény kénsav, melegítés
+e|C2H5OH = C2H4 + H2O|tömény kénsav, 180 °C
+e|C2H4Cl2 = C2H3Cl + HCl|elimináció
+r|2 CH4 = C2H4 + 2 H2
+r-|K + O2 = KO2
+e|(CaSO4)2·H2O + 3 H2O = 2 CaSO4·2H2O|a gipsz megköt
+i|3 Ca^2+ + 2 Na3PO4 = 6 Na^+ + Ca3(PO4)2|vízlágyítás trisóval
+es|Na[Al(OH)4] = Al(OH)3 + NaOH|kikeverés
+r|Co + Cl2 = CoCl2
+r|Ni + Cl2 = NiCl2
+r|2 Cu + 4 CH3COOH + O2 = 2 Cu(CH3COO)2 + 2 H2O|ecetsav, levegő
+e-|I2 + KI ⇌ KI3|Lugol-oldat
+i|Ag^+ + I^- = AgI
+r|CH4 + 2 Cl2 = CH2Cl2 + 2 HCl|UV-fény
+r|CH4 + 3 Cl2 = CHCl3 + 3 HCl|UV-fény
+e|2 C2H5OH = C2H5OC2H5 + H2O|tömény kénsav, 120 °C
+r|C2H2 + 2 Na = Na2C2 + H2
+e-|C2H2 + H2O = CH3CHO|katalizátor: HgSO4
+e|C2H2 + HCl = C2H3Cl|katalizátor: HgCl2
+r-|C6H6 + Br2 = C6H5Br + HBr|katalizátor: Fe
+e-|C6H6 + HNO3 = C6H5NO2 + H2O|katalizátor: tömény kénsav
+e-|CH3CH2Cl + NaOH = C2H4 + NaCl + H2O|tömény lúg, forralás
+e-|CH3CH2Cl + NaOH = CH3CH2OH + NaCl|híg lúg, langyosan
+e|C2H4 + H2O ⇌ C2H5OH|nagy nyomás, katalizátor
+r|CH3CH(OH)CH3 + CuO = CH3COCH3 + Cu + H2O|enyhe oxidáció
+r|RCHO + 2 Ag^+ + 2 OH^- = RCOOH + 2 Ag + H2O|ezüsttükörpróba általánosan (R: szénhidrogéncsoport)
+r-|C6H12O6 + 2 Ag^+ + 2 OH^- = C6H12O7 + 2 Ag + H2O|glükóz ezüsttükörpróbája
+r|RCHO + 2 Cu^2+ + 4 OH^- = RCOOH + Cu2O + 2 H2O|Fehling-próba általánosan (R: szénhidrogéncsoport)
+r|CH3CHO + 2 Cu^2+ + 4 OH^- = CH3COOH + Cu2O + 2 H2O|Fehling-próba
+e-|CH3COOC2H5 + NaOH = CH3COONa + C2H5OH|elszappanosítás
+e-|CH3COOC2H5 + NH3 = CH3CONH2 + C2H5OH
+e-|CH3COOC2H5 + CH3NH2 = CH3CONHCH3 + C2H5OH
+s-|CH3COOH + NH3 = CH3COONH4
+s-|CH3COOH + CH3NH2 = CH3COONH3CH3
+se|CO2 + H2O ⇌ H2CO3
+s|HNO3 + H2O = H3O^+ + NO3^-
+s|CO3^2- + 2 H3O^+ = 3 H2O + CO2
+s|S^2- + 2 H3O^+ = H2S + 2 H2O
+s|FeS + 2 H3O^+ = Fe^2+ + 2 H2O + H2S
+s|CaCO3 + 2 H3O^+ = 3 H2O + CO2 + Ca^2+
+r|Fe + 2 H3O^+ = Fe^2+ + H2 + 2 H2O
+s|MgO + 2 H3O^+ = Mg^2+ + 3 H2O
+e|FeS ⇌ Fe^2+ + S^2-|oldódás
+s|S^2- + H3O^+ ⇌ HS^- + H2O
+s|HS^- + H3O^+ ⇌ H2S + H2O
+s|[Al(H2O)6]^3+ + 3 OH^- = Al(OH)3 + 6 H2O
+r|4 Br2 + Na2S2O3 + 5 H2O = 2 NaBr + 6 HBr + 2 H2SO4
+r|4 Br2 + Na2S2O3 + 5 H2O = 8 HBr + H2SO4 + Na2SO4
+i|AgNO3 + NaBr = AgBr + NaNO3
+i|KCl + AgNO3 = AgCl + KNO3
+es|(NH4)2CO3 = 2 NH3 + CO2 + H2O|hevítés
+r|C2H4 + H2 = C2H6|katalizátor
+r|C2H2 + H2 = C2H4|katalizátor
+r|C2H2 + 2 H2 = C2H6|katalizátor
+r|H2 + 2 Na = 2 NaH
+r|Ca + 2 HCl = CaCl2 + H2
+r|Zn + H2SO4 = ZnSO4 + H2|híg kénsav
+r|Mg + H2SO4 = MgSO4 + H2|híg kénsav
+r|Zn + 2 CH3COOH = Zn(CH3COO)2 + H2
+r|Mg + 2 HCOOH = Mg(HCOO)2 + H2
+r|Mg + 2 H2O = Mg(OH)2 + H2|forró víz
+r|2 CH3OH + 2 Na = 2 CH3ONa + H2
+r|2 K + Cl2 = 2 KCl
+r|Ca + Cl2 = CaCl2
+r|2 Na + Br2 = 2 NaBr
+r|2 Na + I2 = 2 NaI
+r|Mg + Br2 = MgBr2
+r|Ca + Br2 = CaBr2
+r|2 Al + 3 Br2 = 2 AlBr3
+r|2 Fe + 3 Br2 = 2 FeBr3
+r|Fe + I2 = FeI2
+r|Cu + Br2 = CuBr2
+r|Br2 + H2O ⇌ HBr + HOBr
+r|I2 + H2O ⇌ HI + HOI
+r|2 Cl2 + 2 Ca(OH)2 = CaCl2 + Ca(OCl)2 + 2 H2O|klórmész
+r|CH4 + Br2 = CH3Br + HBr|UV-fény
+r-|C6H6 + Cl2 = C6H5Cl + HCl|katalizátor
+r|C2H4 + Cl2 = C2H4Cl2
+r|C2H2 + Br2 = C2H2Br2
+r|C2H2 + 2 Br2 = C2H2Br4
+r|C2H2 + 2 Cl2 = C2H2Cl4
+s|HF + NaOH = NaF + H2O
+s|HBr + NaOH = NaBr + H2O
+s|HI + NaOH = NaI + H2O
+s|2 HF + Ca(OH)2 = CaF2 + 2 H2O
+s|2 HI + Ca(OH)2 = CaI2 + 2 H2O
+s|Fe(OH)2 + 2 HCl = FeCl2 + 2 H2O
+s|Al(OH)3 + 3 HF = AlF3 + 3 H2O
+s|Al(OH)3 + 3 HBr = AlBr3 + 3 H2O
+s|Fe(OH)3 + 3 HBr = FeBr3 + 3 H2O
+s|Cu(OH)2 + 2 HBr = CuBr2 + 2 H2O
+s|CaO + 2 HCl = CaCl2 + H2O
+s|FeO + 2 HCl = FeCl2 + H2O
+s|MgO + 2 HBr = MgBr2 + H2O
+s|C2H5NH2 + HCl = C2H5NH3Cl
+s|C6H5NH2 + HCl = C6H5NH3Cl
+e|C2H4 + HCl = C2H5Cl
+e|NH4Cl = NH4^+ + Cl^-|vízben
+e|NaCl = Na^+ + Cl^-|vízben
+e|KCl = K^+ + Cl^-|vízben
+e|CaCl2 = Ca^2+ + 2 Cl^-|vízben
+e|MgCl2 = Mg^2+ + 2 Cl^-|vízben
+e|AlCl3 = Al^3+ + 3 Cl^-|vízben
+e|FeCl2 = Fe^2+ + 2 Cl^-|vízben
+e|FeCl3 = Fe^3+ + 3 Cl^-|vízben
+e|CuCl2 = Cu^2+ + 2 Cl^-|vízben
+r|2 NaCl + 2 Hg = 2 NaHg + Cl2|higanykatódos elektrolízis
+r|2 NaHg + 2 H2O = 2 NaOH + H2 + 2 Hg|amalgámbontás
+si|Na2S + 2 HCl = 2 NaCl + H2S
+si|CaS + 2 HCl = CaCl2 + H2S
+si|ZnS + 2 HCl = ZnCl2 + H2S
+s|OCl^- + H2O ⇌ HOCl + OH^-|a hipó lúgos kémhatása
+r|2 AgCl = 2 Ag + Cl2|fény hatására
+r|2 AgI = 2 Ag + I2|fény hatására
+e-|I2 + I^- ⇌ I3^-|Lugol-oldat
+`};
+
+/* Oxidációs számok, amelyeket a szabályok nem adnak ki (az elemek sorrendjében) */
+const OX_KIVETEL = {
+  'H2O2':[1,-1], 'Na2O2':[1,-1], 'FeS2':[2,-1], 'FeCr2O4':[2,3,-2], 'CaCN2':[2,4,-3], 'CuI':[1,-1],
+  'CH3CH2OH':[-3,1,-1,1,-2,1], 'CH3CHO':[-3,1,1,1,-2], 'CH3COOH':[-3,1,3,-2,-2,1], 'CH3COONa':[-3,1,3,-2,-2,1],
+  'BaO2':[2,-1], 'CaS2':[2,-1], 'Na2S2':[1,-1], 'NaH':[1,-1], 'NaHg':[0,0], 'SiC':[4,-4], 'NOCl':[3,-2,-1], 'POCl3':[5,-2,-1], 'VOCl3':[5,-2,-1], 'VO2Cl':[5,-2,-1],
+  'C2N2':[3,-3], 'NaOCN':[1,-2,4,-3], 'PbCrO4':[2,6,-2], 'Hg2CrO4':[1,6,-2], 'Fe2Si2O7':[3,4,-2], 'Fe3[Fe(CN)6]2':[2,3,2,-3],
+  'FeC2O4':[2,3,-2], 'Fe2(C2O4)3':[3,3,-2], 'FeC2O4·2H2O':[2,3,-2,1,-2], 'K3[Fe(C2O4)3]·3H2O':[1,3,3,-2,1,-2],
+  'Cu(CH3COO)2':[2,-3,1,3,-2,-2], 'Zn(CH3COO)2':[2,-3,1,3,-2,-2], 'CH3CH(OH)CH3':[-3,1,0,1,-2,1,-3,1], 'CH3COCH3':[-3,1,2,-2,-3,1], 'RCHO':[0,1,1,-2], 'RCOOH':[0,3,-2,-2,1],
+};
+
+/* A HIBAKERESŐ kézzel írt hibái: hibafajta | hibás egyenlet | hibás anyag(ok) | helyes egyenlet vagy „-” | magyarázat | megjegyzés
+   (A megmaradási, az elektronos és a kémhatásos hibákat a program maga készíti a készletből.) */
+const HIBAK = {
+alap: `
+oxid|CuSO4 + 2 NaOH = CuO + Na2SO4 + H2O|CuO|CuSO4 + 2 NaOH = Cu(OH)2 + Na2SO4|Vizes oldatban a réz(II)-ion a hidroxidionnal csapadékot ad: réz(II)-hidroxid válik le. Oxid csak hevítésre lesz belőle.|hideg, vizes oldat
+oxid|2 FeCl3 + 6 NaOH = Fe2O3 + 6 NaCl + 3 H2O|Fe2O3|FeCl3 + 3 NaOH = Fe(OH)3 + 3 NaCl|Vizes oldatban vas(III)-hidroxid csapadék válik le, nem oxid.|vizes oldat
+oxid|MgCl2 + 2 NaOH = MgO + 2 NaCl + H2O|MgO|MgCl2 + 2 NaOH = Mg(OH)2 + 2 NaCl|Vizes oldatban magnézium-hidroxid csapadék válik le, nem oxid.|vizes oldat
+oxid|2 Na + H2O = Na2O + H2|Na2O|2 Na + 2 H2O = 2 NaOH + H2|A nátrium-oxid vízzel azonnal nátrium-hidroxiddá alakul, ezért víz mellett nem keletkezhet.|vízben
+oxid|Ca + H2O = CaO + H2|CaO|Ca + 2 H2O = Ca(OH)2 + H2|A kalcium-oxid vízzel kalcium-hidroxidot ad, ezért vízben nem oxid keletkezik.|vízben
+oxid|Cu^2+ + 2 OH^- = CuO + H2O|CuO|Cu^2+ + 2 OH^- = Cu(OH)2|Vizes oldatban a két ion csapadékká kapcsolódik össze: Cu(OH)2 keletkezik.|hideg, vizes oldat
+keplet|N2 + H2 ⇌ 2 NH|NH|N2 + 3 H2 ⇌ 2 NH3|Az atomok száma egyezik, de az ammónia képlete NH3. A képletet nem szabad átírni azért, hogy az egyenlet kijöjjön!
+keplet|Na + Cl2 = NaCl2|NaCl2|2 Na + Cl2 = 2 NaCl|A nátriumion töltése 1+, a kloridioné 1-, ezért a képlet NaCl.
+keplet|Al + Cl2 = AlCl2|AlCl2|2 Al + 3 Cl2 = 2 AlCl3|Az alumíniumion töltése 3+, ezért a klorid képlete AlCl3.
+keplet|2 Al + O2 = 2 AlO|AlO|4 Al + 3 O2 = 2 Al2O3|Al^3+ és O^2- ionokból Al2O3 épül fel.
+keplet|K + S = KS|KS|2 K + S = K2S|A szulfidion töltése 2-, ezért két káliumion kell hozzá.
+keplet|NaCl + AgNO3 = NaAg + ClNO3|NaAg,ClNO3|NaCl + AgNO3 = NaNO3 + AgCl|Ionvegyület nem állhat csupa kationból vagy csupa anionból. A kationok cserélnek párt.
+semmi|Cu + 2 HCl = CuCl2 + H2|CuCl2,H2|-|A réz standardpotenciálja pozitív, ezért a sósavból nem fejleszt hidrogént.|sósav, levegő nélkül
+semmi|Cu + H2SO4 = CuSO4 + H2|CuSO4,H2|-|A réz híg savból nem fejleszt hidrogént. Tömény kénsavban oldódik, de akkor SO2 keletkezik.|híg kénsav
+semmi|Cu + ZnSO4 = CuSO4 + Zn|CuSO4,Zn|-|A réz gyengébb redukálószer, mint a cink, ezért nem tudja redukálni a cinkiont. Fordítva igen.
+semmi|I2 + 2 KCl = 2 KI + Cl2|KI,Cl2|-|A jód gyengébb oxidálószer, mint a klór, ezért nem oxidálja a kloridiont. Fordítva igen.
+semmi|Cu + 2 H^+ = Cu^2+ + H2|Cu^2+,H2|-|A réz standardpotenciálja pozitív, ezért a hidrogéniont nem redukálja.
+`,
+kozep: `
+oxid|Al2(SO4)3 + 6 NaOH = Al2O3 + 3 Na2SO4 + 3 H2O|Al2O3|Al2(SO4)3 + 6 NaOH = 2 Al(OH)3 + 3 Na2SO4|Vizes oldatban alumínium-hidroxid csapadék válik le. Oxid csak a hidroxid hevítésekor keletkezik.|vizes oldat
+oxid|2 Al^3+ + 6 OH^- = Al2O3 + 3 H2O|Al2O3|Al^3+ + 3 OH^- = Al(OH)3|Vizes oldatban alumínium-hidroxid válik le, nem oxid.|vizes oldat
+oxid|Fe^2+ + 2 OH^- = FeO + H2O|FeO|Fe^2+ + 2 OH^- = Fe(OH)2|Vizes oldatban vas(II)-hidroxid csapadék válik le.|vizes oldat
+oxid|3 Cu + 2 HNO3 = 3 CuO + 2 NO + H2O|CuO|3 Cu + 8 HNO3 = 3 Cu(NO3)2 + 2 NO + 4 H2O|A réz(II)-oxid bázikus oxid, savban feloldódna. Savas oldatban réz(II)-ion, tehát réz(II)-nitrát van.|híg salétromsav
+oxid|Cu + H2SO4 = CuO + SO2 + H2O|CuO|Cu + 2 H2SO4 = CuSO4 + SO2 + 2 H2O|A réz(II)-oxid savban nem maradhat meg: réz(II)-szulfát keletkezik.|tömény kénsav
+oxid|Zn(NO3)2 + 2 NaOH = ZnO + 2 NaNO3 + H2O|ZnO|Zn(NO3)2 + 2 NaOH = Zn(OH)2 + 2 NaNO3|Vizes oldatban cink-hidroxid csapadék válik le.|vizes oldat
+keplet|CH4 + 2 Cl2 = CCl4 + 2 H2|H2|CH4 + 4 Cl2 = CCl4 + 4 HCl|Szubsztitúcióban a lecserélt hidrogén is klórhoz kapcsolódik: HCl keletkezik, nem hidrogéngáz.
+keplet|Al + 2 HCl = AlCl2 + H2|AlCl2|2 Al + 6 HCl = 2 AlCl3 + 3 H2|Az alumíniumion töltése 3+, ezért a klorid képlete AlCl3.
+keplet|Zn + 2 HCl = ZnCl2 + 2 H|H|Zn + 2 HCl = ZnCl2 + H2|A hidrogén kétatomos molekulákban fejlődik: H2.
+keplet|Ca + H2O = CaOH + H|CaOH,H|Ca + 2 H2O = Ca(OH)2 + H2|A kalciumion töltése 2+, ezért két hidroxidion kell hozzá, a hidrogén pedig kétatomos.
+semmi|Al + 6 HNO3 = Al(NO3)3 + 3 NO2 + 3 H2O|Al(NO3)3,NO2,H2O|-|Tömény, hideg salétromsavban az alumínium passziválódik: védő oxidréteg alakul ki rajta, és nem oldódik.|tömény, hideg salétromsav
+semmi|Fe + 6 HNO3 = Fe(NO3)3 + 3 NO2 + 3 H2O|Fe(NO3)3,NO2,H2O|-|Tömény, hideg salétromsavban a vas passziválódik, ezért szállítható benne a sav.|tömény, hideg salétromsav
+semmi|2 Ag + 2 HCl = 2 AgCl + H2|AgCl,H2|-|Az ezüst standardpotenciálja pozitív, ezért sósavból nem fejleszt hidrogént.|sósav
+semmi|Br2 + 2 NaCl = 2 NaBr + Cl2|NaBr,Cl2|-|A bróm gyengébb oxidálószer a klórnál, a kloridiont nem oxidálja.
+semmi|2 Ag + Cu^2+ = 2 Ag^+ + Cu|Ag^+,Cu|-|Az ezüst standardpotenciálja nagyobb, mint a rézé, ezért a rézionokat nem redukálja. Fordítva igen.
+semmi|NaCl + KNO3 = NaNO3 + KCl|NaNO3,KCl|-|Minden ion az oldatban marad: nem válik le csapadék, nem fejlődik gáz, nem keletkezik víz.|vizes oldat
+`,
+emelt: `
+oxid|MnO4^- + 5 Fe^2+ + 6 H^+ = MnO + 5 Fe^3+ + 3 H2O|MnO|MnO4^- + 5 Fe^2+ + 8 H^+ = Mn^2+ + 5 Fe^3+ + 4 H2O|Savas oldatban a MnO feloldódna: a permanganátionból mangán(II)-ion keletkezik. Az atomok és a töltések itt egyeznek, a kémiai tartalom hibás.|savas oldat
+oxid|Cr2O7^2- + 6 Fe^2+ + 8 H^+ = Cr2O3 + 6 Fe^3+ + 4 H2O|Cr2O3|Cr2O7^2- + 6 Fe^2+ + 14 H^+ = 2 Cr^3+ + 6 Fe^3+ + 7 H2O|Savas oldatban a dikromátionból króm(III)-ion lesz, nem oxid.|savas oldat
+oxid|2 Al + 3 H2O = Al2O3 + 3 H2|Al2O3|2 Al + 2 OH^- + 6 H2O = 2 [Al(OH)4]^- + 3 H2|Lúgos oldatban az amfoter alumínium-oxid feloldódna: tetrahidroxo-aluminát-ion keletkezik.|lúgos oldat
+oxid|Zn + H2O = ZnO + H2|ZnO|Zn + 2 OH^- + 2 H2O = [Zn(OH)4]^2- + H2|Lúgos oldatban az amfoter cink-oxid feloldódna: tetrahidroxo-cinkát-ion keletkezik.|lúgos oldat
+keplet|I2 + 10 HNO3 = 2 HIO3 + 10 NO2 + 4 H2 + 2 O2|H2,O2|I2 + 10 HNO3 = 2 HIO3 + 10 NO2 + 4 H2O|A maradék hidrogénből és oxigénből víz lesz. A H2 és az O2 újabb, itt nem létező redoxireakciót jelentene.|tömény salétromsav
+keplet|4 KMnO4 + 10 H2SO3 = 4 MnSO4 + 2 K2SO4 + 4 H2SO4 + 6 H2 + 3 O2|H2,O2|2 KMnO4 + 5 H2SO3 = 2 MnSO4 + K2SO4 + 2 H2SO4 + 3 H2O|A maradék H és O csak vízként jelenhet meg. A H2 és az O2 újabb redoxireakciót jelentene.
+semmi|Au + 4 HNO3 = Au(NO3)3 + NO + 2 H2O|Au(NO3)3,NO,H2O|-|Az aranyat a salétromsav egymagában nem oldja, csak a királyvíz.|salétromsav
+semmi|2 Fe^2+ + I2 = 2 Fe^3+ + 2 I^-|Fe^3+,I^-|-|A jód a vas(II)-iont nem oxidálja. A folyamat fordítva megy: a vas(III)-ion oxidálja a jodidiont.
+`};
+/* A TANULÓ RÉSZ LECKÉI. Lépésfajták (k):
+     szam   : beírandó számok, [[helyes]] jelöli a helyüket
+     egyutt : együtthatók beírása: ?3 = ezt kell beírni, _ = ezzel még nem foglalkozunk
+     valaszt: feleletválasztás (az első a helyes, a program megkeveri)
+     ox     : a változó oxidációs számú atomok megkeresése az egyenletben (e: rendezett egyenlet)
+     kihuz  : a változatlan ionok kihúzása
+   e: a táblán látható egyenlet, t: szöveg, m: magyarázat a helyes válasz után, tipp: segítség */
+const LECKEK = [
+{ cim: 'Atomok számolása', tudni: [
+  'A kémiai reakcióban atom nem vész el és nem keletkezik. Ez az anyagmegmaradás: minden elemből ugyanannyi atom van a két oldalon.',
+  'Csak az együtthatót (a képlet elé írt számot) változtathatod, a képletet soha. Az együttható az egész képletre vonatkozik: 2 NH3 az 2 nitrogén- és 6 hidrogénatom.',
+  'A ⇌ jel azt mutatja, hogy a reakció egyensúlyra vezet: oda és vissza is végbemegy. Rendezni ugyanúgy kell, mintha egyenlőségjel állna benne.'],
+  lep: [
+  { k: 'szam', e: '_ N2 + _ H2 ⇌ _ NH3', t: 'Számold meg a nitrogénatomokat! Bal oldalon [[2]], jobb oldalon [[1]] nitrogénatom van.', tipp: 'Az alsó index mutatja, hány atom van a molekulában. Ahol nincs index, ott egy.', m: 'A két oldal nem egyezik, a jobb oldalon még egy nitrogén kell.' },
+  { k: 'egyutt', e: '1 N2 + _ H2 ⇌ ?2 NH3', t: 'Tedd egyenlővé a nitrogéneket! A nitrogén itt kötésben van, ezért az egész molekulát kell többszörözni.', tipp: '2 nitrogénatom kell a jobb oldalra is. Hány ammóniamolekulában van ennyi?', m: '2 NH3-ban már 2 nitrogénatom van.' },
+  { k: 'szam', e: '1 N2 + _ H2 ⇌ 2 NH3', t: 'Most a hidrogén jön. A 2 NH3-ban összesen [[6]] hidrogénatom van.', tipp: 'Egy ammóniában 3 hidrogénatom van, és 2 molekulánk van.', m: '2 · 3 = 6 hidrogénatom.' },
+  { k: 'egyutt', e: '1 N2 + ?3 H2 ⇌ 2 NH3', t: 'Írd be a hidrogén együtthatóját!', tipp: '6 hidrogénatom hány H2 molekulát ad?', m: 'Kész: 2 N és 6 H van mindkét oldalon. Az 1-es együtthatót nem írjuk ki.' },
+  { k: 'valaszt', e: 'N2 + H2 ⇌ 2 NH', t: 'Valaki így rendezte az egyenletet. Az atomok száma egyezik. Miért rossz mégis?', o: ['Mert az ammónia képlete NH3, a képletet nem szabad átírni', 'Mert a jobb oldalon kevesebb a molekula', 'Mert az együttható nem lehet 2'], tipp: 'Nézd meg a termék képletét!', m: 'Csak létező, helyes képletű anyagokkal szabad dolgozni. A molekulák számának nem kell egyeznie a két oldalon.' }]},
+{ cim: 'Égés: a legösszetettebbel kezdd', tudni: [
+  'Azzal az anyaggal kezdd a rendezést, amelyik a legtöbb és a legtöbbféle atomból áll. Abból vegyél egyet.',
+  'Az elemi állapotú anyagot (itt az O2-t) hagyd a végére, mert az együtthatója semmi mást nem ront el.'],
+  lep: [
+  { k: 'valaszt', e: '_ C3H8 + _ O2 = _ CO2 + _ H2O', t: 'A propán égését rendezzük. Melyik anyaggal érdemes kezdeni?', o: ['C3H8', 'O2', 'H2O'], tipp: 'Melyik áll a legtöbb atomból?', m: 'A C3H8 szabja meg, mennyi CO2 és H2O keletkezik.' },
+  { k: 'egyutt', e: '1 C3H8 + _ O2 = ?3 CO2 + ?4 H2O', t: 'Egy C3H8-ból indulunk. Egyeztesd a szenet és a hidrogént!', tipp: '3 szénatomból 3 CO2 lesz. A 8 hidrogénatom kettesével kerül a vízbe.', m: '3 C és 8 H van mindkét oldalon.' },
+  { k: 'szam', e: '1 C3H8 + _ O2 = 3 CO2 + 4 H2O', t: 'Hány oxigénatom van a jobb oldalon? A CO2-ban [[6]], a vízben [[4]], összesen [[10]].', tipp: '3 CO2-ban 3 · 2, 4 H2O-ban 4 · 1 oxigénatom van.', m: '6 + 4 = 10 oxigénatom kell a bal oldalra is.' },
+  { k: 'egyutt', e: '1 C3H8 + ?5 O2 = 3 CO2 + 4 H2O', t: 'Írd be az oxigén együtthatóját!', tipp: '10 oxigénatom hány O2 molekula?', m: 'Kész. Minden szerves anyag égését így rendezheted: C, aztán H, a végén O.' }]},
+{ cim: 'Tört együttható', tudni: [
+  'Előfordul, hogy valamelyik együtthatóra tört szám jön ki. Ez matematikailag jó, de megállapodás szerint a lehető legkisebb egész számokat írjuk.',
+  'Ilyenkor az egyenlet minden együtthatóját ugyanazzal a számmal szorozzuk meg.'],
+  lep: [
+  { k: 'egyutt', e: '2 FeS2 + _ O2 = 1 Fe2O3 + ?4 SO2', t: 'A pirit pörkölésénél a vas miatt 2 FeS2-ból indulunk. Mennyi SO2 lesz belőle?', tipp: '2 FeS2-ban 4 kénatom van.', m: 'A piritben a vas és a kén aránya kötött, ezért együtt változik a számuk.' },
+  { k: 'szam', e: '2 FeS2 + _ O2 = 1 Fe2O3 + 4 SO2', t: 'A jobb oldalon összesen [[11]] oxigénatom van, ehhez [[5,5]] O2 molekula kellene.', tipp: 'Fe2O3: 3, 4 SO2: 8 oxigénatom. Az O2 molekulában 2 atom van, tehát felezd meg!', m: 'Tört szám jött ki, ezért mindent meg kell szorozni 2-vel.' },
+  { k: 'egyutt', e: '?4 FeS2 + ?11 O2 = ?2 Fe2O3 + ?8 SO2', t: 'Szorozz meg minden együtthatót 2-vel!', tipp: 'Eddig 2, 5,5, 1 és 4 volt.', m: '4 Fe, 8 S és 22 O van mindkét oldalon.' }]},
+{ cim: 'Sav-bázis reakció', tudni: [
+  'A sav-bázis reakcióban proton (H^+) kerül át a savról a bázisra. Közömbösítéskor a sav hidrogénionja és a lúg hidroxidionja vízzé egyesül.',
+  'Oxidációs szám nem változik. A leadott és a felvett protonok száma egyenlő, ebből adódnak az együtthatók. Az összetett iont (például SO4^2-) kezeld egy egységként.'],
+  lep: [
+  { k: 'valaszt', e: '_ H2SO4 + _ NaOH = _ Na2SO4 + _ H2O', t: 'Melyik részecske adja le a protont?', o: ['H2SO4', 'NaOH', 'Na2SO4'], tipp: 'A protont leadó anyag a sav.', m: 'A kénsav a sav, a hidroxidion a bázis.' },
+  { k: 'szam', e: '_ H2SO4 + _ NaOH = _ Na2SO4 + _ H2O', t: 'Egy kénsavmolekula [[2]] protont tud leadni, egy hidroxidion [[1]] protont tud felvenni.', tipp: 'A kénsav kétértékű sav.', m: 'Ezért egy kénsavhoz két nátrium-hidroxid kell.' },
+  { k: 'egyutt', e: '1 H2SO4 + ?2 NaOH = 1 Na2SO4 + ?2 H2O', t: 'Írd be az együtthatókat!', tipp: 'Annyi víz keletkezik, ahány proton átment.', m: '2 proton ment át, 2 víz keletkezett. A szulfátion változatlan maradt.' },
+  { k: 'valaszt', e: 'H2SO4 + 2 NaOH = Na2SO4 + 2 H2O', t: 'Mi ennek a reakciónak a lényege ionegyenlettel?', o: ['H^+ + OH^- = H2O', '2 Na^+ + SO4^2- = Na2SO4', 'H2 + O2 = H2O2'], tipp: 'A nátriumion és a szulfátion végig az oldatban marad.', m: 'Minden erős sav és erős lúg közömbösítését ez az egy ionegyenlet írja le.' },
+  { k: 'egyutt', e: '?2 H3PO4 + ?3 Ca(OH)2 = 1 Ca3(PO4)2 + ?6 H2O', t: 'Nehezebb: a foszforsav háromértékű, a kalcium-hidroxid kétértékű. A legkisebb közös többszörös 6.', tipp: '6 proton 2 foszforsavból jön, 6 hidroxidion 3 kalcium-hidroxidból.', m: '6 proton és 6 hidroxidion 6 vizet ad.' }]},
+{ cim: 'Ionkicserélődés, csapadék', tudni: [
+  'Két sóoldat vagy só- és lúgoldat összeöntésekor az ionok párt cserélhetnek. A reakció akkor megy végbe, ha rosszul oldódó anyag (csapadék) keletkezik.',
+  'Vizes oldatban lúg hatására hidroxid csapadék válik le, nem oxid. (Kivétel az ezüstion: az AgOH azonnal Ag2O-ra bomlik.)'],
+  lep: [
+  { k: 'valaszt', e: '_ Al2(SO4)3 + _ NaOH = ...', t: 'Alumínium-szulfát-oldathoz kevés nátronlúgot öntünk. Mi a csapadék?', o: ['Al(OH)3', 'Al2O3', 'Na2SO4'], tipp: 'A nátriumsók jól oldódnak, oxid pedig vizes oldatban nem keletkezik.', m: 'Alumínium-hidroxid csapadék válik le, a nátrium-szulfát oldatban marad.' },
+  { k: 'egyutt', e: '1 Al2(SO4)3 + _ NaOH = ?2 Al(OH)3 + ?3 Na2SO4', t: 'A legösszetettebb anyagból egyet veszünk. Egyeztesd az alumíniumot és a szulfátiont!', tipp: '2 alumíniumion és 3 szulfátion van a bal oldalon.', m: 'A szulfátiont egy egységként számoltad, nem kellett S-re és O-ra bontani.' },
+  { k: 'egyutt', e: '1 Al2(SO4)3 + ?6 NaOH = 2 Al(OH)3 + 3 Na2SO4', t: 'Mennyi nátrium-hidroxid kell?', tipp: 'Nézd a hidroxidionokat: 2 Al(OH)3-ban 2 · 3 van. A nátriumra is ugyanennyi jön ki.', m: '6 nátrium- és 6 hidroxidion van mindkét oldalon.' }]},
+{ cim: 'Ionegyenlet és töltés', tudni: [
+  'Az ionegyenletben csak azok a részecskék szerepelnek, amelyek tényleg átalakulnak. Ionosan írjuk, ami az oldatban ionként van jelen. A csapadékot, a gázt, a vizet és a gyenge savat képlettel írjuk.',
+  'Az ionegyenletben az atomok mellett a töltések összegének is egyeznie kell a két oldalon. Ez a töltésmegmaradás.'],
+  lep: [
+  { k: 'valaszt', e: 'CuSO4 + 2 NaOH = Cu(OH)2 + Na2SO4', t: 'Melyik anyagot nem bontjuk ionokra?', o: ['Cu(OH)2', 'Na2SO4', 'CuSO4'], tipp: 'Melyik a csapadék?', m: 'A réz(II)-hidroxid csapadék, a többi ionosan van az oldatban.' },
+  { k: 'kihuz', e: 'Cu^2+ + SO4^2- + 2 Na^+ + 2 OH^- = Cu(OH)2 + 2 Na^+ + SO4^2-', jo: [1, 2, 5, 6], t: 'Húzd ki az ionokat, amelyek mindkét oldalon változatlanul szerepelnek! Koppints rájuk a táblán.', tipp: 'Melyik ion van a bal és a jobb oldalon is?', m: 'A nátriumion és a szulfátion nem vesz részt a reakcióban.' },
+  { k: 'szam', e: 'Cu^2+ + 2 OH^- = Cu(OH)2', t: 'Ellenőrizd a töltéseket! Bal oldalon +2 és 2 · (−1), összesen [[0]]. Jobb oldalon [[0]].', tipp: 'A csapadék semleges.', m: 'A töltésmegmaradás is teljesül, ez a kész ionegyenlet.' },
+  { k: 'valaszt', e: 'Al + Cu^2+ = Al^3+ + Cu', t: 'Jó ez az ionegyenlet?', o: ['Nem, mert a töltések nem egyeznek', 'Igen, mert az atomok száma egyezik', 'Nem, mert az atomok száma nem egyezik'], tipp: 'Bal oldalon +2, jobb oldalon +3 a töltés.', m: 'Az atomok egyeznek, a töltések nem: +2 és +3.' },
+  { k: 'egyutt', e: '?2 Al + ?3 Cu^2+ = ?2 Al^3+ + ?3 Cu', t: 'Rendezd úgy, hogy a töltés is egyezzen!', tipp: 'A 2 és a 3 legkisebb közös többszöröse 6. Mindkét oldalon +6 legyen!', m: 'Bal oldal: 3 · (+2) = +6, jobb oldal: 2 · (+3) = +6.' }]},
+{ cim: 'Oxidációs szám', tudni: [
+  'Elem: 0. Egyszerű ion: a töltése. Vegyületben a fluor −1, az alkálifémek +1, az alkáliföldfémek +2, az alumínium +3, a hidrogén általában +1, az oxigén általában −2 (peroxidban −1).',
+  'Egy semleges képletben az oxidációs számok összege 0, összetett ionban az ion töltése. Így a hiányzót ki lehet számolni.'],
+  lep: [
+  { k: 'szam', e: 'KMnO4', t: 'A kálium oxidációs száma [[+1]], az oxigéné [[−2]], a mangáné [[+7]].', tipp: '+1 + x + 4 · (−2) = 0', m: '+1 + 7 − 8 = 0' },
+  { k: 'szam', e: 'SO4^2-', t: 'A szulfátionban a kén oxidációs száma [[+6]].', tipp: 'x + 4 · (−2) = −2', m: '+6 − 8 = −2, ez az ion töltése.' },
+  { k: 'szam', e: 'NH4^+', t: 'Az ammóniumionban a nitrogén oxidációs száma [[−3]].', tipp: 'x + 4 · (+1) = +1', m: '−3 + 4 = +1' },
+  { k: 'szam', e: 'H2O2', t: 'A hidrogén-peroxidban az oxigén oxidációs száma [[−1]].', tipp: 'A hidrogén itt is +1.', m: 'A peroxidokban az oxigén −1, ezért oxidálhat és redukálhat is.' },
+  { k: 'valaszt', t: 'Melyik egyenlet redoxireakció?', o: ['Fe + 2 HCl = FeCl2 + H2', 'CaCO3 = CaO + CO2', 'NaOH + HCl = NaCl + H2O'], tipp: 'Ha elem szerepel benne, amely vegyületté alakul, biztosan változik az oxidációs szám.', m: 'A vas 0-ról +2-re nő (oxidálódik), a hidrogén +1-ről 0-ra csökken (redukálódik).' }]},
+{ cim: 'Redoxi: oxidációs számokkal', tudni: [
+  'Oxidációkor elektronleadás történik, az oxidációs szám nő. Redukciókor elektronfelvétel történik, az oxidációs szám csökken. A leadott és a felvett elektronok száma egyenlő.',
+  'Sorrend: 1. oxidációs számok, 2. az elektronok egyeztetése a legkisebb közös többszörössel, 3. a többi atom. Amit az elektronok alapján beállítottál, azt később külön nem többszörözheted!'],
+  lep: [
+  { k: 'ox', e: '3 Cu + 8 HNO3 = 3 Cu(NO3)2 + 2 NO + 4 H2O', t: 'Réz oldódik híg salétromsavban. Keresd meg azokat az atomokat, amelyeknek változik az oxidációs száma! Koppints az atomra, és válaszd ki a számot.', tipp: 'A réz elemből ionná alakul, a nitrogén a HNO3 és a NO között változik.', m: 'A Cu(NO3)2 nitrogénje +5 marad, az nem redukálódott.' },
+  { k: 'szam', e: '_ Cu + _ HNO3 = _ Cu(NO3)2 + _ NO + _ H2O', t: 'Egy rézatom [[2]] elektront ad le, egy nitrogénatom [[3]] elektront vesz fel. A legkisebb közös többszörös [[6]].', tipp: 'Cu: 0-ról +2-re, N: +5-ről +2-re.', m: 'A réz számát 3-mal, a redukálódó nitrogénét 2-vel szorozzuk.' },
+  { k: 'egyutt', e: '?3 Cu + _ HNO3 = ?3 Cu(NO3)2 + ?2 NO + _ H2O', t: 'Írd be az elektronátmenetből adódó együtthatókat!', tipp: '3 réz ad le 6 elektront, 2 nitrogén vesz fel 6-ot.', m: 'Ezekhez most már nem nyúlunk külön.' },
+  { k: 'szam', e: '3 Cu + _ HNO3 = 3 Cu(NO3)2 + 2 NO + _ H2O', t: 'A réz-nitrátban [[6]] változatlan nitrátion van. A NO-hoz 2 nitrogén kell. Összesen [[8]] HNO3 szükséges.', tipp: '3 Cu(NO3)2-ban 3 · 2 nitrátion van.', m: 'A salétromsav egyszerre oxidálószer (2) és savként a nitrátionok forrása (6).' },
+  { k: 'egyutt', e: '3 Cu + 8 HNO3 = 3 Cu(NO3)2 + 2 NO + ?4 H2O', t: 'Már csak a hidrogén van hátra.', tipp: '8 hidrogénatomból hány víz lesz?', m: 'Ellenőrzés az oxigénnel: bal oldalon 24, jobb oldalon 18 + 2 + 4 = 24.' }]},
+{ cim: 'Redoxi ionegyenlet savas oldatban', tudni: [
+  'Savas oldatban H^+ és H2O segítségével egészítheted ki az egyenletet. A fölösleges oxigénből víz lesz, ehhez a bal oldalra H^+ kell.',
+  'Savas oldatban a termékek között nem lehet OH^- és nem lehet oxidion. H2 és O2 sem írható be „pótlásnak”, mert az újabb redoxireakció lenne.'],
+  lep: [
+  { k: 'ox', e: '2 MnO4^- + 10 Cl^- + 16 H^+ = 2 Mn^2+ + 5 Cl2 + 8 H2O', t: 'Permanganátion és kloridion reagál savas oldatban. Mely atomok oxidációs száma változik?', tipp: 'A mangán a permanganátionban +7. A klór elemmé alakul.', m: 'A mangán redukálódik, a klór oxidálódik.' },
+  { k: 'szam', e: '_ MnO4^- + _ Cl^- + _ H^+ = _ Mn^2+ + _ Cl2 + _ H2O', t: 'Két kloridionból lesz egy Cl2, ez összesen [[2]] elektron leadása. A mangán [[5]] elektront vesz fel. A legkisebb közös többszörös [[10]].', tipp: 'Mn: +7-ről +2-re.', m: 'Érdemes eleve 2 kloridionnal számolni, mert a termék Cl2.' },
+  { k: 'egyutt', e: '?2 MnO4^- + ?10 Cl^- + _ H^+ = ?2 Mn^2+ + ?5 Cl2 + _ H2O', t: 'Írd be az elektronátmenetből adódó együtthatókat!', tipp: '10 elektron: 2 mangán veszi fel, 10 kloridion adja le.', m: '10 leadott és 10 felvett elektron.' },
+  { k: 'valaszt', e: '2 MnO4^- + 10 Cl^- + _ H^+ = 2 Mn^2+ + 5 Cl2 + ...', t: 'A bal oldalon 8 oxigénatom van. Mi lesz belőlük?', o: ['8 H2O', '4 O2', '8 OH^-', '8 O^2-'], tipp: 'Savas oldatban vagyunk, és az oxigén oxidációs száma nem változik.', m: 'Savas oldatban az oxigénből víz lesz.' },
+  { k: 'egyutt', e: '2 MnO4^- + 10 Cl^- + ?16 H^+ = 2 Mn^2+ + 5 Cl2 + ?8 H2O', t: 'Fejezd be az egyenletet!', tipp: '8 oxigénatomból 8 víz lesz, ehhez 16 hidrogénion kell.', m: 'Az atomok egyeznek.' },
+  { k: 'szam', e: '2 MnO4^- + 10 Cl^- + 16 H^+ = 2 Mn^2+ + 5 Cl2 + 8 H2O', t: 'A végén mindig ellenőrizd a töltést! Bal oldal: [[+4]], jobb oldal: [[+4]].', tipp: 'Bal oldal: −2 − 10 + 16. Jobb oldal: 2 · (+2).', m: 'A töltésmegmaradás is teljesül, az egyenlet jó.' }]},
+{ cim: 'Redoxi ionegyenlet lúgos oldatban', tudni: [
+  'Lúgos oldatban OH^- és H2O segítségével egészítheted ki az egyenletet. A termékek között nem lehet H^+, mert azonnal vízzé alakulna.',
+  'Ha ugyanaz az elem oxidálódik és redukálódik is, a folyamat neve diszproporció. Ha két különböző oxidációs számból lesz egy közös, az szinproporció.'],
+  lep: [
+  { k: 'ox', e: '4 S + 6 OH^- = 2 S^2- + S2O3^2- + 3 H2O', t: 'Kén oldódik lúgban. Keresd meg a változó oxidációs számokat! (A tioszulfátionban a két kénatom átlagát add meg.)', tipp: 'Tioszulfátion: 2x + 3 · (−2) = −2.', m: 'A kén diszproporcionálódik: 0-ból −2 és +2 is lesz.' },
+  { k: 'szam', e: '_ S + _ OH^- = _ S^2- + _ S2O3^2- + _ H2O', t: 'Egy S → S^2- átalakulás [[2]] elektron felvétele. Két kénatomból lesz egy S2O3^2-, ez összesen [[4]] elektron leadása.', tipp: 'A tioszulfátionban két kénatom van, mindkettő 0-ról +2-re változik.', m: 'Két szulfidion kell egy tioszulfátionhoz.' },
+  { k: 'egyutt', e: '?4 S + _ OH^- = ?2 S^2- + 1 S2O3^2- + _ H2O', t: 'Írd be a kéntartalmú anyagok együtthatóját!', tipp: '2 kén redukálódik, 2 oxidálódik.', m: '4 leadott és 4 felvett elektron.' },
+  { k: 'valaszt', e: '4 S + 3 OH^- = 2 S^2- + S2O3^2- + 3 H^+', t: 'Az atomok és a töltések is egyeznek. Jó így?', o: ['Nem, mert lúgos oldatban nem keletkezhet H^+', 'Igen, minden megmaradási törvény teljesül', 'Nem, mert a tioszulfátion hibás'], tipp: 'Mi történik a hidrogénionnal lúgban?', m: 'A 3 H^+ további 3 OH^- ionnal 3 vizet ad.' },
+  { k: 'egyutt', e: '4 S + ?6 OH^- = 2 S^2- + 1 S2O3^2- + ?3 H2O', t: 'Írd be a helyes együtthatókat!', tipp: '3 OH^- az oxigénhez kell, 3 pedig a hidrogénionok megkötéséhez.', m: 'Töltés: bal oldalon −6, jobb oldalon −4 − 2 = −6.' }]},
+{ cim: 'Ionegyenletből teljes egyenlet', tudni: [
+  'Az ionegyenlet alapján a teljes (sztöchiometriai) egyenlet is felírható: minden ionhoz meg kell adni az ellenionját.',
+  'Ha a képletben kettő van a változó atomból, például Fe2(SO4)3, lehet, hogy az egész egyenletet duplázni kell.'],
+  lep: [
+  { k: 'szam', e: 'MnO4^- + 5 Fe^2+ + 8 H^+ = Mn^2+ + 5 Fe^3+ + 4 H2O', t: 'A vas(III)-ból Fe2(SO4)3 lesz, ebben 2 vasion van. Az 5 vasion nem osztható 2-vel, ezért mindent [[2]]-vel szorzunk.', tipp: 'Páros számú vasion kell.', m: 'Így 10 vasion és 2 permanganátion lesz.' },
+  { k: 'egyutt', e: '?10 FeSO4 + ?2 KMnO4 + _ H2SO4 = ?5 Fe2(SO4)3 + ?2 MnSO4 + 1 K2SO4 + _ H2O', t: 'Írd be a vas és a mangán vegyületeinek együtthatóit!', tipp: '10 vasion 5 Fe2(SO4)3-ot ad.', m: 'A 2 káliumionból 1 K2SO4 lesz.' },
+  { k: 'szam', e: '10 FeSO4 + 2 KMnO4 + _ H2SO4 = 5 Fe2(SO4)3 + 2 MnSO4 + 1 K2SO4 + _ H2O', t: 'Számold a szulfátionokat! A jobb oldalon [[18]] van, a bal oldalon a FeSO4 már ad 10-et. A kénsavból tehát [[8]] kell.', tipp: '5 · 3 + 2 + 1', m: 'A kénsav adja a hidrogénionokat és a hiányzó szulfátionokat is.' },
+  { k: 'egyutt', e: '10 FeSO4 + 2 KMnO4 + ?8 H2SO4 = 5 Fe2(SO4)3 + 2 MnSO4 + 1 K2SO4 + ?8 H2O', t: 'Fejezd be az egyenletet!', tipp: 'A 8 kénsav 16 hidrogénatomjából víz lesz.', m: 'A 8 víz oxigénje a 2 permanganátion 8 oxigénatomja.' }]},
+];
+/* ===================== 2. KÉMIAI SZABÁLYOK ===================== */
+
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+
+/* Képlet felbontása elemekre. A 'tok' a kiíráshoz kell, az 'atom' az összeszámoláshoz. */
+const kepletTar = new Map();
+function bont(f) {
+  if (kepletTar.has(f)) return kepletTar.get(f);
+  const m = f.match(/^(.*?)(?:\^(\d*)([+-]))?$/);
+  const q = m[3] ? (m[3] === '+' ? 1 : -1) * (m[2] || 1) : 0;
+  const tok = [], verem = [];
+  let hossz = 0, szorzo = 1;
+  for (const r of m[1].matchAll(/·(\d*)|([A-Z][a-z]?)|(\d+)|([(\[])|([)\]])/g)) {
+    hossz += r[0].length;
+    // kristályvíz: CuSO4·5H2O, a pont utáni szám a mögötte álló egész részre vonatkozik
+    if (r[0][0] === '·') { szorzo = +(r[1] || 1); tok.push({ jel: r[0], resz: szorzo }); continue; }
+    r.splice(1, 1);
+    if (r[1]) tok.push({ el: r[1], n: 1 });
+    else if (r[3]) { verem.push(tok.length); tok.push({ jel: r[3] }); }
+    else if (r[4]) { if (!verem.length) return null; tok.push({ jel: r[4], tol: verem.pop() }); }
+    else {
+      const e = tok[tok.length - 1], n = +r[2];
+      if (!e || e.szam || e.resz || e.jel === '(' || e.jel === '[') return null;
+      if (e.el) e.n *= n; else for (let i = e.tol; i < tok.length; i++) if (tok[i].el) tok[i].n *= n;
+      tok.push({ szam: r[2] });
+    }
+  }
+  if (hossz !== m[1].length || verem.length || !tok.length) return null;
+  const atom = {};
+  szorzo = 1;
+  for (const t of tok) { if (t.resz) szorzo = t.resz; if (t.el) t.n *= szorzo; }
+  for (const t of tok) if (t.el) atom[t.el] = (atom[t.el] || 0) + t.n;
+  const b = { f, tok, atom, q };
+  kepletTar.set(f, b);
+  return b;
+}
+
+/* Oxidációs számok: elemjelenként egy szám, a képletben szereplő sorrendben */
+const FIX_OX = { F: -1, O: -2, H: 1, Li: 1, Na: 1, K: 1, Ag: 1, Mg: 2, Ca: 2, Ba: 2, Zn: 2, Be: 2, Al: 3 };
+function oxSzamok(f) {
+  const b = bont(f), e = b.tok.filter(t => t.el);
+  if (OX_KIVETEL[f]) return OX_KIVETEL[f];
+  if (Object.keys(b.atom).length === 1) return e.map(() => b.q / b.atom[e[0].el]);
+  const ox = e.map(t => FIX_OX[t.el]);
+  const van = el => b.atom[el];
+  const csoport = (minta, ertek) => {   // pl. az SO4 csoportban a kén +6
+    let i = -1;
+    b.tok.forEach((t, j) => {
+      if (!t.el) return; i++;
+      if (ox[i] !== undefined || t.el !== minta[0]) return;
+      const a = b.tok[j + 1], c = b.tok[j + 2];
+      if (a && a.el === minta[1] && (minta[2] ? c && c.szam === minta[2] : !(c && c.szam))) ox[i] = ertek;
+    });
+  };
+  csoport(['N', 'H', '4'], -3); csoport(['N', 'H', '3'], -3); csoport(['N', 'H', '2'], -3);
+  if (!van('O')) for (const h of ['Cl', 'Br', 'I']) e.forEach((t, i) => { if (t.el === h) ox[i] = -1; });
+  if (!van('O') && !van('C')) e.forEach((t, i) => { if (t.el === 'S') ox[i] = -2; });
+  const ismeretlen = () => new Set(e.filter((t, i) => ox[i] === undefined).map(t => t.el));
+  if (ismeretlen().size > 1) {
+    csoport(['S', 'O', '4'], 6); csoport(['N', 'O', '3'], 5); csoport(['C', 'O', '3'], 4); csoport(['P', 'O', '4'], 5);
+    csoport(['C', 'N'], 2); e.forEach((t, i) => { if (t.el === 'N' && ox[i] === undefined && e[i - 1]?.el === 'C') ox[i] = -3; });
+  }
+  const mar = ismeretlen();
+  if (mar.size > 1) throw Error('oxidációs szám? ' + f);
+  let ossz = b.q, db = 0;
+  e.forEach((t, i) => { if (ox[i] === undefined) db += t.n; else ossz -= ox[i] * t.n; });
+  if (db) return ox.map(x => x === undefined ? ossz / db : x);
+  if (Math.abs(ossz) > 1e-9) throw Error('oxidációs szám összege: ' + f);
+  return ox;
+}
+
+/* Egyenlet szövegből: '2 H2 + O2 = 2 H2O' -> { b: bal oldal, j: jobb oldal } */
+function egyenlet(s) {
+  const oldal = t => t.trim().split(/ \+ /).map(x => {
+    const m = x.trim().match(/^([\d.]+ )?(\S+?)(\*)?$/);
+    if (!m || !bont(m[2])) throw Error('hibás képlet: ' + x + ' itt: ' + s);
+    return { c: m[1] ? +m[1] : 1, f: m[2], rejt: !!m[3] };
+  });
+  const [b, j] = s.split(/ [=⇌] /);
+  return { b: oldal(b), j: oldal(j), jel: s.includes('⇌') ? '⇌' : '=' };
+}
+const mind = e => [...e.b, ...e.j];
+const ionos = e => mind(e).some(x => bont(x.f).q);
+
+/* Mérleg: minden elemből (és töltésből) mennyi van a két oldalon */
+function merleg(e) {
+  const m = {}, q = [0, 0];
+  [e.b, e.j].forEach((o, k) => o.forEach(x => {
+    const b = bont(x.f);
+    q[k] += b.q * x.c;
+    for (const el in b.atom) (m[el] ||= [0, 0])[k] += b.atom[el] * x.c;
+  }));
+  const egyezik = p => Math.abs(p[0] - p[1]) < 1e-6;
+  return { atom: m, q, atomJo: Object.values(m).every(egyezik), qJo: egyezik(q), egyezik };
+}
+
+/* Mely atomok oxidációs száma változik? -> sorok: { el, tol, ig, db, bal, jobb } és a keresendő atomok */
+function valtozasok(e) {
+  const gy = {};   // elem -> [bal, jobb] listák
+  [e.b, e.j].forEach((o, k) => o.forEach((x, xi) => {
+    const ox = oxSzamok(x.f);
+    bont(x.f).tok.filter(t => t.el).forEach((t, i) => (gy[t.el] ||= [[], []])[k].push({ ox: ox[i], n: t.n * x.c, hely: (k ? 'j' : 'b') + xi + '.' + i }));
+  }));
+  const sorok = [], kell = [], egyik = [];
+  let ossz = 0;
+  for (const el in gy) {
+    // hány atommal lett több (+) vagy kevesebb (-) az egyes oxidációs számokból
+    const [B, J] = gy[el], kul = new Map();
+    for (const t of B) kul.set(t.ox, (kul.get(t.ox) || 0) - t.n);
+    for (const t of J) kul.set(t.ox, (kul.get(t.ox) || 0) + t.n);
+    const fogy = [...kul].filter(([, d]) => d < -1e-9), no = [...kul].filter(([, d]) => d > 1e-9);
+    for (const [v, d] of kul) ossz += v * d;
+    if (!fogy.length || !no.length) continue;
+    const keres = (l, masik, v) => {
+      const helyek = l.filter(t => t.ox === v).map(t => t.hely);
+      if (masik.some(t => t.ox === v)) egyik.push(helyek); else kell.push(...helyek);
+    };
+    fogy.forEach(([v]) => keres(B, J, v)); no.forEach(([v]) => keres(J, B, v));
+    for (const [a, x] of fogy) for (const [c, y] of no) sorok.push({ el, tol: a, ig: c, db: no.length > 1 ? y : -x });
+  }
+  return { sorok, kell, egyik, ossz };
+}
+
+/* Azonos anyag más írásmóddal */
+const ALNEV = { HClO: 'HOCl', NaClO: 'NaOCl', 'ClO^-': 'OCl^-', H2C2O4: '(COOH)2', C2H2O4: '(COOH)2', KOCN: 'KOCN', HOH: 'H2O' };
+const nyers = f => f.replace(/\^/g, '');
+let ismert = null;
+/* A begépelt képlet értelmezése: { f } vagy { hiba } */
+function beolvas(szoveg) {
+  let s = szoveg.normalize('NFKC').replace(/[−–—]/g, '-').replace(/[\s^]/g, '');
+  if (!s) return { ures: true };
+  if (!ismert) {
+    ismert = new Map();
+    for (const f of ['H^+', 'OH^-', 'H3O^+', 'H2O', 'H2', 'O2', 'O^2-', 'H2O2', 'K^+', 'Na^+', 'SO4^2-', 'NO3^-', 'Cl^-', 'KHSO4', 'NaCl', 'KCl', 'K2O', 'MnO', 'Cr2O3', 'HO2^-', 'K2CO3', 'KHCO3', ...Object.keys(ALNEV)]) ismert.set(nyers(f), f);
+    for (const sz in KESZLET) for (const e of keszlet(sz)) for (const x of mind(e)) ismert.set(nyers(x.f), x.f);
+  }
+  let f = ismert.get(s);
+  if (!f) {
+    for (const [k, v] of ismert) if (k.toLowerCase() === s.toLowerCase()) return { hiba: 'Figyelj a kis- és nagybetűkre!', f: null };
+    // ismeretlen képlet: a végén álló +/- a töltés
+    const m = s.match(/^(.*?)(\d*)([+-])$/);
+    f = m ? (bont(m[1] + '^' + m[2] + m[3]) ? m[1] + '^' + m[2] + m[3] : null) : (bont(s) ? s : null);
+    if (!f) return { hiba: 'Ezt a képletet nem tudom értelmezni.' };
+  }
+  return { f: ALNEV[f] || f };
+}
+
+/* Az egyenlet „nettó” változása anyagonként. A H3O+ = H+ + H2O, ezért mindkét írásmód jó. */
+function netto(e) {
+  const v = {};
+  const ad = (f, n) => { v[f] = (v[f] || 0) + n; };
+  [e.b, e.j].forEach((o, k) => o.forEach(x => {
+    const n = (k ? 1 : -1) * x.c;
+    if (x.f === 'H3O^+') { ad('H^+', n); ad('H2O', n); } else ad(x.f, n);
+  }));
+  for (const f in v) if (Math.abs(v[f]) < 1e-9) delete v[f];
+  return v;
+}
+/* Hányszorosa az 'a' egyenlet a helyesnek? 0, ha nem arányos vele */
+function arany(a, jo) {
+  const x = netto(a), y = netto(jo), k = Object.keys(y);
+  if (k.length !== Object.keys(x).length || !k.length) return 0;
+  const r = x[k[0]] / y[k[0]];
+  return r > 0 && k.every(f => Math.abs(x[f] - r * y[f]) < 1e-6) ? r : 0;
+}
+
+/* A készlet egy szintjének beolvasása (egyszer) */
+const keszletTar = {};
+function keszlet(szint) {
+  return keszletTar[szint] ||= KESZLET[szint].trim().split('\n').map(sor => {
+    const [t, s, megj = ''] = sor.split('|'), e = egyenlet(s);
+    e.szoveg = s.replace(/\*/g, ''); e.tip = t[0]; e.reszben = (t.match(/^.([sire])/) || [])[1];
+    e.ox = t[0] === 'r' && !t.includes('-'); e.nemEll = t.includes('-'); e.megj = megj; e.szint = szint; e.ion = ionos(e);
+    const viz = f => ['H2O', 'H^+', 'OH^-'].includes(f);
+    for (const x of mind(e)) x.rejt ||= viz(x.f);
+    e.hianyos = mind(e).some(x => x.rejt) && [e.b, e.j].every(o => o.some(x => !x.rejt));
+    const van = (o, f) => o.some(x => x.f === f);
+    e.kozeg = van(e.b, 'H^+') ? 'savas' : van(e.b, 'OH^-') ? 'lúgos' : '';
+    return e;
+  });
+}
+
+/* ----- Hibás egyenletek készítése ----- */
+const masol = e => ({ ...e, b: e.b.map(x => ({ ...x })), j: e.j.map(x => ({ ...x })) });
+const lnko = (a, b) => b ? lnko(b, a % b) : a;
+const jobbE = e => { const m = merleg(e); return m.atomJo && m.qJo; };
+
+/* Egy együttható elrontása úgy, hogy csak azt az egyet visszaírva javuljon meg */
+function hibaAtom(e, vel) {
+  const h = masol(e), l = mind(h), i = Math.floor(vel() * l.length), x = l[i], jo = x.c;
+  x.c = jo > 2 && vel() < .3 ? 1 : jo > 1 && vel() < .5 ? jo - 1 : jo + 1;
+  if (merleg(h).atomJo) return null;
+  for (const y of l) if (y !== x) {
+    const c = y.c;
+    for (let k = 1; k <= Math.max(40, 3 * c); k++) { y.c = k; if (merleg(h).atomJo) return null; }
+    y.c = c;
+  }
+  return { ...h, fajta: 'atom', cel: [i], jo: e, mag: '' };
+}
+/* Egy ion töltésének elrontása (nem redoxi ionegyenletben) */
+function hibaToltes(e, vel) {
+  if (!e.ion || e.tip === 'r') return null;
+  const h = masol(e), l = mind(h);
+  const lehet = l.map((x, i) => i).filter(i => bont(l[i].f).q && !['H^+', 'OH^-', 'H3O^+'].includes(l[i].f));
+  if (!lehet.length) return null;
+  const i = lehet[Math.floor(vel() * lehet.length)], q = bont(l[i].f).q, u = Math.abs(q) > 1 ? Math.abs(q) - 1 : 2;
+  const alap = l[i].f.split('^')[0], uj = alap + '^' + (u > 1 ? u : '') + (q > 0 ? '+' : '-');
+  const regi = l[i].f;
+  l[i].f = uj;
+  return { ...h, fajta: 'toltes', cel: [i], jo: e, mag: `A(z) ${regi} ion töltése hibás.`, regi };
+}
+/* Az oxidálódó vagy a redukálódó pár darabszámának elrontása: az atomok egyeznek, az elektronok nem */
+function hibaElektron(e, vel) {
+  if (!e.ion || e.tip !== 'r' || !e.ox) return null;
+  const parok = [];
+  e.b.forEach((x, i) => e.j.forEach((y, k) => {
+    const a = bont(x.f).atom, c = bont(y.f).atom, el = Object.keys(a);
+    if (el.length === Object.keys(c).length && el.every(z => a[z] * x.c === (c[z] || 0) * y.c)) parok.push([i, k]);
+  }));
+  if (!parok.length) return null;
+  const [i, k] = parok[Math.floor(vel() * parok.length)], h = masol(e), g = lnko(h.b[i].c, h.j[k].c);
+  const lehet = [1, 2, 3].filter(s => s !== g), s = g > 1 ? 1 : lehet[Math.floor(vel() * lehet.length)];
+  h.b[i].c = h.b[i].c / g * s; h.j[k].c = h.j[k].c / g * s;
+  if (mind(h).map(x => x.c).reduce(lnko) > 1 || !merleg(h).atomJo || merleg(h).qJo) return null;
+  // minden olyan anyag jó válasz, amelyben változik az oxidációs szám
+  const v = valtozasok(h), cel = [...new Set([...v.kell, ...v.egyik.flat()].map(t => (t[0] === 'j' ? h.b.length : 0) + parseInt(t.slice(1))))];
+  return { ...h, fajta: 'elektron', cel, jo: e, mag: '' };
+}
+/* Savas oldatban OH-, lúgos oldatban H+ jelenik meg a termékek között (atom- és töltéshelyesen) */
+function hibaKozeg(e) {
+  if (!e.kozeg || (e.b.some(x => x.f === 'H^+') && e.b.some(x => x.f === 'OH^-')) || mind(e).some(x => x.f === 'H3O^+')) return null;
+  const savas = e.kozeg === 'savas', ki = savas ? 'H^+' : 'OH^-', be = savas ? 'OH^-' : 'H^+';
+  const n = e.b.find(x => x.f === ki).c, h = masol(e);
+  let viz = n + (e.b.find(x => x.f === 'H2O')?.c || 0) - (e.j.find(x => x.f === 'H2O')?.c || 0);
+  h.b = h.b.filter(x => x.f !== ki && x.f !== 'H2O'); h.j = h.j.filter(x => x.f !== 'H2O');
+  if (viz > 0) h.b.push({ c: viz, f: 'H2O' }); if (viz < 0) h.j.push({ c: -viz, f: 'H2O' });
+  h.j.push({ c: n, f: be });
+  if (!h.b.length || !jobbE(h)) return null;
+  return { ...h, fajta: savas ? 'lugos' : 'savas', cel: [h.b.length + h.j.length - 1], jo: e, megj: e.kozeg + ' oldat', mag: savas
+    ? 'Az atomok és a töltések egyeznek, de savas oldatban nem keletkezhet hidroxidion: a savtól nem lehet lúgos az oldat. Savas közegben a bal oldalra H^+ kell, a termék legfeljebb víz.'
+    : 'Az atomok és a töltések egyeznek, de lúgos oldatban nem keletkezhet hidrogénion: azonnal vízzé alakulna. Lúgos közegben a bal oldalra OH^- kell, a termék legfeljebb víz.' };
+}
+const kezi = {};
+function keziHibak(szint) {
+  return kezi[szint] ||= HIBAK[szint].trim().split('\n').map(sor => {
+    const [fajta, s, rossz, jo, mag, megj = ''] = sor.split('|'), e = egyenlet(s), r = rossz.split(',');
+    const cel = mind(e).map((x, i) => i).filter(i => r.includes(mind(e)[i].f) && i >= e.b.length);
+    return { ...e, fajta, cel, jo: jo === '-' ? null : egyenlet(jo), mag, megj, szoveg: s, ion: ionos(e) };
+  });
+}
+/* Mely hibák állnak fenn valóban? (Ha több is igaz, bármelyiket elfogadjuk.) */
+function igazHibak(h) {
+  const m = merleg(h), l = new Set([h.fajta]);
+  if (!m.atomJo) l.add('atom');
+  if (!m.qJo) l.add('toltes');
+  if (h.jo && h.jo.ox && h.fajta !== 'toltes') {
+    try { const v = valtozasok(h); if (v.sorok.every(s => m.egyezik(m.atom[s.el])) && Math.abs(v.ossz) > 1e-6) l.add('elektron'); } catch { }
+  }
+  return l;
+}
+/* ===================== 3. A PROGRAM ===================== */
+
+const $ = s => document.querySelector(s);
+const SZINTEK = { alap: 'Alap', kozep: 'Közép', emelt: 'Emelt' };
+const TIPUSOK = { s: 'sav-bázis', i: 'ionkicserélődés', r: 'redoxi', e: 'egyik sem (bomlás, komplexképződés)' };
+const FAJTAK = {
+  atom: 'Anyagmegmaradás: az atomok száma nem egyezik',
+  toltes: 'Töltésmegmaradás: a töltések összege nem egyezik',
+  elektron: 'Elektronátmenet: a leadott és felvett elektronok összege nem nulla',
+  oxid: 'Oxid keletkezik vizes oldatban',
+  lugos: 'Savas oldatból lúgos keletkezik',
+  savas: 'Lúgos oldatból savas keletkezik',
+  keplet: 'Hibás képlet vagy termék',
+  semmi: 'Ez a reakció nem megy végbe' };
+
+/* ----- Kiírás ----- */
+const mp = x => x === undefined ? '' : (x > 0 ? '+' : x < 0 ? '−' : '') + szamSz(Math.abs(x));
+const szamSz = x => String(Math.round(x * 100) / 100).replace('.', ',');
+const toltesSz = q => (Math.abs(q) > 1 ? Math.abs(q) : '') + (q > 0 ? '+' : '−');
+function kep(f, atom) {   // atom(i, elemjel): az elem HTML-je (az oxidációs számokhoz)
+  const b = bont(f); let i = 0;
+  return '<span class="kep">' + b.tok.map(t => t.el ? (atom ? atom(i++, t.el) : t.el) : t.szam ? `<sub>${t.szam}</sub>` : t.jel).join('')
+    + (b.q ? `<sup>${toltesSz(b.q)}</sup>` : '') + '</span>';
+}
+/* Folyó szövegben a képletek (index, töltés) szép kiírása */
+const szoveg = s => esc(s).split(/(\s+)/).map(w => {
+  const m = w.match(/^([(„]?)(.+?)((?:-[a-záéíóöőúüű]+)?[.,:;!?)”]*)$/);
+  if (!m || !/^[A-Z(\[][A-Za-z0-9()\[\]]*(\^\d*[+-])?$/.test(m[2]) || !/[\d^\[]/.test(m[2])) return w;
+  return bont(m[2]) ? m[1] + kep(m[2]) + m[3] : w;
+}).join('');
+const anyagSz = x => (x.c === 1 ? '' : szamSz(x.c) + ' ') + kep(x.f);
+const egySor = e => `<span class="egysor">${e.b.map(anyagSz).join(' + ')} ${e.jel || '='} ${e.j.map(anyagSz).join(' + ')}</span>`;
+
+/* A táblán lévő egyenlet. cella(x, i, oldal) adja egy anyag HTML-jét */
+function tablaE(e, cella, vegeB = '', vegeJ = '') {
+  let i = 0;
+  const old = (o, k) => o.map(x => `<span class="tag">${i && !(k === 'j' && i === e.b.length) ? '<i class="jel">+</i>' : ''}${cella(x, i++, k)}</span>`).join('');
+  const b = old(e.b, 'b'), j = old(e.j, 'j');
+  return `<div class="egy">${b}${vegeB}<span class="tag"><i class="jel egyenlo">${e.jel || '='}</i></span>${j}${vegeJ}</div>`;
+}
+const egyCella = x => (x.c === 1 ? '' : `<b class="c">${szamSz(x.c)}</b>`) + kep(x.f);
+
+/* Atommérleg táblázat */
+function merlegHTML(e, toltes) {
+  const m = merleg(e), sor = (n, p) => `<tr class="${m.egyezik(p) ? 'jol' : 'rosszul'}"><th>${n}</th><td>${szamSz(p[0]).replace('-', '−')}</td><td>${szamSz(p[1]).replace('-', '−')}</td><td>${m.egyezik(p) ? 'egyezik' : 'nem egyezik'}</td></tr>`;
+  return `<table class="merleg"><thead><tr><th>Mérleg</th><th>bal</th><th>jobb</th><th></th></tr></thead><tbody>${Object.entries(m.atom).map(([k, p]) => sor(k, p)).join('')}${toltes ? sor('töltés', m.q) : ''}</tbody></table>`;
+}
+/* Az elektronátmenet összegzése */
+function elektronHTML(e, darab = true) {
+  const v = valtozasok(e);
+  return `<ul class="elektron">${v.sorok.map(s => {
+    const d = s.ig - s.tol, a = Math.abs(d);
+    return `<li><b>${s.el}</b> ${mp(s.tol) || 0} → ${mp(s.ig) || 0}: ${d > 0 ? 'oxidálódik' : 'redukálódik'}, atomonként ${szamSz(a)} elektron ${d > 0 ? 'leadása' : 'felvétele'}${darab ? `. ${s.db} atom · ${szamSz(a)} = <b>${szamSz(s.db * a)} elektron</b>` : ''}</li>`;
+  }).join('')}</ul>`;
+}
+/* A körülmények (pl. „savas oldat”) csak akkor látszanak, ha a jelölőnégyzet be van pipálva */
+const korul = l => { l = l.filter(Boolean); return A.korul ? (l.length ? l.map(x => `<span>${szoveg(x)}</span>`).join('') : '<span>nincs külön megadva</span>') : ''; };
+const uzenet = u => u ? `<div class="uz ${u[0]}" role="status">${u[1]}</div>` : '';
+const gombok = (extra = '') => `<span class="harom"><button class="fo" data-a="kesz" title="Ellenőrzés" aria-label="Ellenőrzés">✓</button><button class="mellek" data-a="segit" title="Segítség" aria-label="Segítség">?</button><button class="mellek" data-a="felad" title="Mutasd a megoldást" aria-label="Mutasd a megoldást">??</button>${extra}</span>`;
+
+/* ----- Mentés és véletlen választás ----- */
+let emlek = {};
+try { emlek = JSON.parse(localStorage.getItem('egyenletrendezo') || '{}') || {}; } catch { }
+const A = { mod: ['tanulo', 'hiba', 'rendez'].includes(emlek.mod) ? emlek.mod : 'tanulo', szint: SZINTEK[emlek.szint] ? emlek.szint : 'alap', fel: emlek.fel === 'hianyos' ? 'hianyos' : 'egyutt', kesz: Array.isArray(emlek.kesz) ? emlek.kesz : [], stat: { hiba: [0, 0], egyutt: [0, 0], hianyos: [0, 0] } };
+const ment = () => { try { localStorage.setItem('egyenletrendezo', JSON.stringify({ mod: A.mod, szint: A.szint, fel: A.fel, kesz: A.kesz })); } catch { } };
+const kever = l => { l = [...l]; for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
+/* „Zsák”: véletlen sorrend ismétlés nélkül, az elrontott feladat néhány kör múlva visszajön */
+const zsakok = {};
+function huz(kulcs, lista) { const z = zsakok[kulcs]; if (!z || !z.length) zsakok[kulcs] = kever(lista); return zsakok[kulcs].shift(); }
+function vissza(kulcs, x) { const z = zsakok[kulcs] ||= []; if (!z.includes(x)) z.splice(Math.min(3, z.length), 0, x); }
+
+/* ----- Oxidációs számok bejelölése (a tanulóban és a rendezésben közös) ----- */
+const oxAtomok = e => { const r = {}; [['b', e.b], ['j', e.j]].forEach(([k, o]) => o.forEach((x, xi) => oxSzamok(x.f).forEach((v, i) => { r[k + xi + '.' + i] = v; }))); return r; };
+function oxCella(e, S, aktiv) {
+  return (x, i, k) => {
+    const xi = k === 'b' ? i : i - e.b.length;
+    return kep(x.f, (n, el) => {
+      const h = k + xi + '.' + n, v = S.ox[h];
+      const t = v === undefined ? '' : `<em class="${S.oxJo?.[h] === false ? 'rossz' : S.oxJo?.[h] ? 'jo' : ''}">${v === 0 ? '0' : mp(v)}</em>`;
+      return aktiv ? `<button class="atom" data-a="atom" data-h="${h}" aria-pressed="${S.hely === h}">${t}${el}</button>` : `<span class="atom">${t}${el}</span>`;
+    });
+  };
+}
+const oxPanel = S => `<div class="oxsor" role="group" aria-label="Oxidációs szám">${[-4, -3, -2, -1, 0, 1, 2, 2.5, 3, 4, 5, 6, 7].map(v => `<button data-a="oxszam" data-v="${v}" ${S.hely ? '' : 'disabled'}>${v === 0 ? '0' : mp(v)}</button>`).join('')}<button data-a="oxszam" data-v="" ${S.hely ? '' : 'disabled'}>töröl</button></div>`;
+/* Ellenőrzés: [jó-e, üzenet] */
+function oxEllen(e, S) {
+  const helyes = oxAtomok(e), v = valtozasok(e), be = Object.keys(S.ox).filter(h => S.ox[h] !== undefined);
+  if (!be.length) return [false, 'Koppints a táblán egy atomra, aztán válaszd ki az oxidációs számát.'];
+  S.oxJo = {}; let rossz = 0;
+  for (const h of be) { S.oxJo[h] = Math.abs(S.ox[h] - helyes[h]) < .01; if (!S.oxJo[h]) rossz++; }
+  if (rossz) return [false, rossz === 1 ? 'Egy oxidációs szám hibás, pirossal jelöltem.' : `${rossz} oxidációs szám hibás, pirossal jelöltem.`];
+  if (!v.kell.every(h => be.includes(h)) || !v.egyik.every(l => l.some(h => be.includes(h)))) return [false, 'Amit beírtál, jó, de van még olyan atom, amelynek változik az oxidációs száma. A bal és a jobb oldalon is jelöld be!'];
+  return [true, ''];
+}
+function oxMegold(e, S) { const h = oxAtomok(e), v = valtozasok(e); S.ox = {}; S.oxJo = {}; for (const x of [...v.kell, ...v.egyik.flat()]) { S.ox[x] = h[x]; S.oxJo[x] = true; } S.hely = null; }
+function oxKattint(S, a, b) {
+  if (a === 'atom') S.hely = b.dataset.h;
+  else { if (b.dataset.v === '') delete S.ox[S.hely]; else S.ox[S.hely] = +b.dataset.v; if (S.oxJo) delete S.oxJo[S.hely]; }
+}
+const szamBe = s => { s = String(s ?? '').trim().replace(/[−–]/g, '-').replace(',', '.').replace(/^\+/, ''); if (!s) return null; const t = s.match(/^(\d+)\/(\d+)$/); const n = t ? t[1] / t[2] : +s; return Number.isFinite(n) ? n : NaN; };
+
+/* ===================== TANULÓ RÉSZ ===================== */
+let T = null;
+const lecke = s => { // '?3 X', '_ X', '2 X', 'X'
+  const old = t => t.trim() === '...' ? [] : t.split(/ \+ /).filter(x => x !== '...').map(x => { const m = x.trim().match(/^(?:(\?)?([\d.]+)|(_))? ?(\S+)$/); return { c: m[2] ? +m[2] : 1, f: m[4], be: !!m[1], var: !!m[3], egy: m[2] === '1' && !m[1] }; });
+  const [b, j = ''] = s.split(/ [=⇌] /);
+  return { jel: s.includes('⇌') ? '⇌' : '=', b: old(b), j: j ? old(j) : [], nyitott: s.includes('...'), kep: !/ [=⇌] /.test(s) };
+};
+function tanuloIndul(l, s = 0) { T = { l, s, be: {}, ox: {}, hely: null, huz: [], uz: null, seg: 0, naplo: [] }; tanuloLepes(); }
+function tanuloLepes() { const L = LECKEK[T.l].lep[T.s]; Object.assign(T, { be: {}, ox: {}, oxJo: null, hely: null, huz: [], uz: null, jo: false }); T.o = L && L.o ? kever(L.o.map((x, i) => i)) : null; }
+function tanuloTabla() {
+  const L = LECKEK[T.l], S = L.lep[T.s];
+  $('#cimke').innerHTML = `${esc(L.cim)} <span>${T.s + 1}. lépés, összesen ${L.lep.length}</span>`;
+  if (!S.e) { $('#egyenlet').innerHTML = '<div class="egy kerdes">?</div>'; return; }
+  if (S.k === 'ox') { const e = egyenlet(S.e); $('#egyenlet').innerHTML = tablaE(e, oxCella(e, T, !T.jo)); return; }
+  const e = lecke(S.e);
+  if (e.kep) { $('#egyenlet').innerHTML = `<div class="egy">${kep(S.e)}</div>`; return; }
+  let n = 0;
+  $('#egyenlet').innerHTML = tablaE(e, (x, i) => {
+    if (S.k === 'egyutt' && x.be) { const k = n++; return `<input class="c" id="t${k}" data-be="${k}" inputmode="decimal" autocomplete="off" aria-label="${esc(x.f)} együtthatója" value="${esc(T.jo ? x.c : T.be[k] ?? '')}" ${T.jo ? 'disabled' : ''}>` + kep(x.f); }
+    if (S.k === 'kihuz') return `<button class="anyag ${T.huz.includes(i) ? 'kihuzva' : ''}" data-a="huz" data-i="${i}" ${T.jo ? 'disabled' : ''} aria-pressed="${T.huz.includes(i)}">${egyCella(x)}</button>`;
+    return (x.var ? '<b class="c halk">?</b>' : x.c === 1 && !x.egy ? '' : x.egy ? '' : `<b class="c">${szamSz(x.c)}</b>`) + kep(x.f);
+  }, '', e.nyitott ? `<span class="tag">${e.j.length ? '<i class="jel">+</i>' : ''}<b class="c halk">?</b></span>` : '');
+}
+function tanuloMunka() {
+  const L = LECKEK[T.l], S = L.lep[T.s];
+  let n = 0;
+  const t = S.k === 'szam' ? S.t.split(/\[\[(.+?)\]\]/).map((r, i) => i % 2 ? `<input class="kis" id="t${n}" data-be="${n}" inputmode="text" autocomplete="off" aria-label="hiányzó szám" value="${esc(T.jo ? r : T.be[n] ?? '')}" ${T.jo ? 'disabled' : ''}>${(n++, '')}` : szoveg(r)).join('') : szoveg(S.t);
+  const utolso = T.s === L.lep.length - 1;
+  $('#munka').innerHTML = `
+  <div class="ketto">
+    <section class="doboz">
+      <p class="feladat">${t}</p>
+      ${S.k === 'valaszt' ? `<div class="valasz">${T.o.map(i => `<button data-a="valasz" data-i="${i}" class="${T.jo && i === 0 ? 'jo' : T.rossz?.includes(i) ? 'rossz' : ''}" ${T.jo ? 'disabled' : ''}>${/ = /.test(S.o[i]) ? egySor(egyenlet(S.o[i])) : szoveg(S.o[i])}</button>`).join('')}</div>` : ''}
+      ${S.k === 'ox' && !T.jo ? oxPanel(T) : ''}
+      ${T.jo ? '' : gombok()}
+      ${uzenet(T.uz)}
+      ${T.jo ? `<div class="sor"><button class="fo" data-a="tovabb">${utolso ? (T.l < LECKEK.length - 1 ? 'Következő lecke' : 'Vissza az első leckéhez') : 'Következő lépés'}</button></div>` : ''}
+    </section>
+    <aside class="doboz tudni"><h2>Tudnivaló</h2>${L.tudni.map(x => `<p>${szoveg(x)}</p>`).join('')}
+      ${T.naplo.length ? `<h2>Eddig megvan</h2><ol>${T.naplo.map(x => `<li>${x}</li>`).join('')}</ol>` : ''}</aside>
+  </div>
+  <section class="leckek"><h2>Leckék</h2><div>${LECKEK.map((x, i) => `<button data-a="lecke" data-i="${i}" aria-pressed="${i === T.l}">${i + 1}. ${esc(x.cim)}${A.kesz.includes(i) ? ' <span class="kesz">✓ kész</span>' : ''}</button>`).join('')}</div></section>`;
+}
+function tanuloJo() {
+  const L = LECKEK[T.l], S = L.lep[T.s];
+  T.jo = true; T.uz = ['jo', '<b>Helyes.</b> ' + szoveg(S.m)]; T.naplo.push(szoveg(S.m));
+  if (T.s === L.lep.length - 1 && !A.kesz.includes(T.l)) { A.kesz.push(T.l); ment(); }
+}
+function tanuloKatt(a, b) {
+  const L = LECKEK[T.l], S = L.lep[T.s];
+  if (a === 'lecke') { tanuloIndul(+b.dataset.i); T.rossz = null; scrollTo({ top: 0 }); return; }
+  if (a === 'tovabb') {
+    T.rossz = null;
+    if (T.s < L.lep.length - 1) { T.s++; tanuloLepes(); } else tanuloIndul((T.l + 1) % LECKEK.length);
+    return;
+  }
+  if (a === 'atom' || a === 'oxszam') return oxKattint(T, a, b);
+  if (a === 'huz') { const i = +b.dataset.i; T.huz = T.huz.includes(i) ? T.huz.filter(x => x !== i) : [...T.huz, i]; return; }
+  if (a === 'valasz') { const i = +b.dataset.i; if (i === 0) tanuloJo(); else { (T.rossz ||= []).push(i); T.uz = ['rossz', 'Nem ez az. ' + szoveg(S.tipp)]; } return; }
+  if (a === 'segit') { T.uz = ['tipp', szoveg(S.tipp)]; return; }
+  if (a === 'felad') { if (S.k === 'ox') oxMegold(egyenlet(S.e), T); if (S.k === 'kihuz') T.huz = [...S.jo]; tanuloJo(); T.uz[1] = '<b>A megoldás.</b> ' + szoveg(S.m); return; }
+  if (a === 'kesz') {
+    if (S.k === 'valaszt') { T.uz = ['tipp', 'Koppints a jó válaszra.']; return; }
+    if (S.k === 'ox') { const [jo, u] = oxEllen(egyenlet(S.e), T); if (jo) tanuloJo(); else T.uz = ['rossz', u]; return; }
+    if (S.k === 'kihuz') { const jo = [...S.jo].sort().join() === [...T.huz].sort().join(); if (jo) tanuloJo(); else T.uz = ['rossz', 'Még nem jó. ' + szoveg(S.tipp)]; return; }
+    const var_ = S.k === 'szam' ? [...S.t.matchAll(/\[\[(.+?)\]\]/g)].map(m => szamBe(m[1])) : [...lecke(S.e).b, ...lecke(S.e).j].filter(x => x.be).map(x => x.c);
+    const be = var_.map((_, i) => szamBe(T.be[i]));
+    const rossz = var_.map((v, i) => i).filter(i => be[i] === null || Math.abs(be[i] - var_[i]) > .001);
+    if (!rossz.length) return tanuloJo();
+    T.uz = be.some(x => x === null) ? ['tipp', 'Tölts ki minden mezőt!'] : ['rossz', (var_.length > 1 ? `${rossz.length} mező még nem jó. ` : 'Ez még nem jó. ') + szoveg(S.tipp)];
+    T.fokusz = 't' + rossz[0];
+  }
+}
+
+/* ===================== HIBAKERESŐ ===================== */
+let H = null;
+function ujHiba() {
+  const l = keszlet(A.szint), elozo = H?.h.fajta;
+  const auto = { atom: hibaAtom, toltes: hibaToltes, elektron: hibaElektron };
+  let h = null;
+  for (let k = 0; !h && k < 60; k++) {
+    let f = huz('fajta' + A.szint, ['atom', 'atom', 'toltes', 'toltes', 'elektron', 'elektron', 'oxid', 'oxid', 'lugos', 'savas', 'keplet', 'semmi']);
+    if (f === elozo && k < 5) { zsakok['fajta' + A.szint].push(f); continue; }
+    if (['oxid', 'keplet', 'semmi'].includes(f)) h = huz('kezi' + A.szint + f, keziHibak(A.szint).filter(x => x.fajta === f));
+    else for (let n = 0; n < l.length && !h; n++) {
+      const e = huz('auto' + A.szint + f, l);
+      if (auto[f]) h = auto[f](e, Math.random);
+      else if (e.kozeg === (f === 'lugos' ? 'savas' : 'lúgos')) h = hibaKozeg(e);
+    }
+  }
+  H = { h, cel: null, fajta: '', uz: null, seg: 0, hibas: 0, kesz: false, ki: [] };
+}
+function hibaTabla() {
+  const h = H.h, jo = igazHibak(h), oxLat = H.seg >= 2 && h.jo?.ox;
+  $('#cimke').innerHTML = `Hol a hiba az egyenletben? ${korul([h.megj])}`;
+  const S = { ox: oxLat ? oxAtomok(h) : {} };
+  $('#egyenlet').innerHTML = tablaE(h, (x, i, k) => {
+    const xi = k === 'b' ? i : i - h.b.length;
+    const belso = (x.c === 1 ? '' : `<b class="c">${szamSz(x.c)}</b>`) + (oxLat ? kep(x.f, (n, el) => { const v = S.ox[k + xi + '.' + n]; return `<span class="atom"><em>${v === 0 ? '0' : mp(v)}</em>${el}</span>`; }) : kep(x.f));
+    return `<button class="anyag ${H.kesz && h.cel.includes(i) ? 'hibas' : ''}" data-a="cel" data-i="${i}" aria-pressed="${H.cel === i}" ${H.kesz ? 'disabled' : ''}>${belso}</button>`;
+  });
+}
+function hibaMagyar(h) {
+  const m = merleg(h);
+  if (h.fajta === 'atom') {
+    const l = Object.entries(m.atom).filter(([, p]) => !m.egyezik(p)).map(([el, p]) => `${el}: bal oldalon ${p[0]}, jobb oldalon ${p[1]}`), x = mind(h)[h.cel[0]], y = mind(h.jo)[h.cel[0]];
+    return `Az atomok száma nem egyezik (${l.join('; ')}). A(z) ${kep(x.f)} együtthatója helyesen ${y.c}.`;
+  }
+  if (h.fajta === 'toltes') return `A töltések összege nem egyezik: bal oldalon ${mp(m.q[0]) || 0}, jobb oldalon ${mp(m.q[1]) || 0}. A hibás ion helyesen: ${kep(h.regi)}.`;
+  if (h.fajta === 'elektron') return `Az atomok száma egyezik, de a leadott és a felvett elektronok száma nem, ezért a töltés sem jön ki (${mp(m.q[0]) || 0} és ${mp(m.q[1]) || 0}).${elektronHTML(h)}`;
+  return szoveg(h.mag);
+}
+function hibaMunka() {
+  const h = H.h;
+  $('#munka').innerHTML = `<div class="ketto">
+  <section class="doboz">
+    <p class="feladat">${H.kesz ? 'Megvan a hiba.' : 'Koppints a táblán arra az anyagra, amelyik miatt rossz az egyenlet, aztán válaszd ki, mi a hiba!'}</p>
+    ${H.kesz ? '' : `<p class="valasztott">Hibás rész: ${H.cel === null ? '<span class="halvany">még nem választottál</span>' : anyagSz(mind(h)[H.cel])}</p>
+    <label for="fajta">Mi a hiba?</label>
+    <div class="sor"><select id="fajta"><option value="">Válassz a listából</option>${Object.entries(FAJTAK).map(([k, v]) => `<option value="${k}" ${H.fajta === k ? 'selected' : ''} ${H.ki.includes(k) ? 'disabled' : ''}>${v}</option>`).join('')}</select>${gombok()}</div>`}
+    ${uzenet(H.uz)}
+    ${H.kesz ? `<div class="sor"><button class="fo" data-a="uj">Következő egyenlet</button></div>` : ''}
+  </section>
+  <aside class="doboz">${H.seg || H.kesz ? merlegHTML(h, h.ion) : `<h2>Mit nézz végig?</h2><ul class="lista"><li>Helyesek a képletek, és tényleg végbemegy a reakció?</li><li>Egyezik az atomok száma?</li><li>Ionegyenletnél egyezik a töltések összege?</li><li>Redoxireakciónál egyezik a leadott és a felvett elektronok száma?</li><li>Összefér a termék az oldat kémhatásával? A „Körülmények” négyzettel megnézheted, milyen oldatról van szó.</li></ul>`}</aside></div>`;
+}
+function hibaVege(u) { H.kesz = true; H.uz = u; const s = A.stat.hiba; s[0]++; if (!H.seg && !H.hibas) s[1]++; }
+const hibaLeiras = h => `<b>${FAJTAK[h.fajta]}.</b> ${hibaMagyar(h)}${h.jo ? `<p>Helyesen: ${egySor(h.jo)}</p>` : ''}`;
+function hibaKatt(a, b) {
+  const h = H.h, igaz = igazHibak(h);
+  if (a === 'uj') return ujHiba();
+  if (a === 'cel') { H.cel = +b.dataset.i; H.uz = null; return; }
+  if (a === 'segit') {
+    H.seg++;
+    if (H.seg === 1) H.uz = ['tipp', 'Kiírtam a mérleget. Ha minden egyezik, akkor a kémiai tartalomban van a hiba.'];
+    else if (H.seg === 2 && h.jo?.ox) H.uz = ['tipp', 'A táblán az atomok fölött látod az oxidációs számokat is.'];
+    else if (!H.ki.length) { H.ki = kever(Object.keys(FAJTAK).filter(k => !igaz.has(k))).slice(0, 5); if (H.ki.includes(H.fajta)) H.fajta = ''; H.uz = ['tipp', 'A listából kizártam néhány rossz lehetőséget.']; }
+    else H.uz = ['tipp', h.fajta === 'elektron' ? 'Azokat az anyagokat keresd, amelyekben változik az oxidációs szám!' : `A hibás rész a ${h.cel[0] < h.b.length ? 'bal' : 'jobb'} oldalon van.`];
+    return;
+  }
+  if (a === 'felad') { H.hibas++; return hibaVege(['tipp', hibaLeiras(h)]); }
+  if (a !== 'kesz') return;
+  if (H.cel === null) { H.uz = ['tipp', 'Előbb koppints a hibás részre a táblán!']; return; }
+  if (!H.fajta) { H.uz = ['tipp', 'Válaszd ki a listából, mi a hiba!']; return; }
+  const hely = h.cel.includes(H.cel), faj = igaz.has(H.fajta), m = merleg(h), x = mind(h)[H.cel];
+  if (hely && faj) return hibaVege(['jo', `<b>Megtaláltad!</b> ${H.fajta !== h.fajta ? 'Amit választottál, igaz. ' : ''}${hibaLeiras(h)}`]);
+  const kozel = !hely && (h.fajta === 'atom' ? Object.keys(bont(x.f).atom).some(el => !m.egyezik(m.atom[el])) : false);
+  if (!(kozel && faj)) H.hibas++;
+  H.uz = kozel && faj ? ['tipp', 'Közel jársz: ebben az anyagban van olyan atom, amelyiknek a száma nem egyezik. De melyik az az egyetlen együttható, amelyet kijavítva minden rendbe jön?']
+    : ['rossz', faj ? 'A hiba fajtáját eltaláltad, de nem ez az anyag a hibás.' : hely ? 'Jó helyen keresed, de más a hiba.' + (['atom', 'toltes', 'elektron'].includes(H.fajta) ? ' Számold össze újra!' : '') : 'Sem a hely, sem a hiba fajtája nem jó. Nézd végig sorban a szempontokat!'];
+}
+
+/* ===================== EGYENLETRENDEZÉS ===================== */
+let R = null;
+const zsakNev = () => A.fel + A.szint;
+function ujEgyenlet() {
+  const l = keszlet(A.szint).filter(e => A.fel === 'egyutt' || e.hianyos);
+  const e = huz(zsakNev(), l);
+  R = { e, lep: A.fel === 'egyutt' ? 'tip' : 'egy', be: {}, ox: {}, hely: null, uz: null, seg: 0, lseg: 0, hibas: 0, merleg: false, mutat: 0, tolt: 0, kizart: [] };
+  R.lat = { jel: e.jel, b: e.b.filter(x => !hianyos() || !x.rejt), j: e.j.filter(x => !hianyos() || !x.rejt) };
+  R.plusz = { b: [], j: [] };
+  if (hianyos() && A.szint === 'alap') for (const k of ['b', 'j']) R.plusz[k] = e[k].filter(x => x.rejt).map(() => ({ c: '', f: '' }));
+}
+const hianyos = () => A.fel === 'hianyos';
+/* A beírt egyenlet */
+function mostani() {
+  const hiba = [], ki = { b: [], j: [] };
+  for (const k of ['b', 'j']) {
+    R.lat[k].forEach((x, i) => { const c = szamBe(R.be[k + i]); if (Number.isNaN(c) || c !== null && c <= 0) hiba.push(`A(z) ${kep(x.f)} együtthatója nem jó szám.`); ki[k].push({ c: c || 1, f: x.f }); });
+    R.plusz[k].forEach(p => {
+      const f = beolvas(p.f), c = szamBe(p.c);
+      if (f.ures) { if (c !== null) hiba.push('Az egyik együttható után hiányzik a képlet.'); return; }
+      if (f.hiba) { hiba.push(`<b>${esc(p.f)}</b>: ${f.hiba}`); return; }
+      if (Number.isNaN(c) || c !== null && c <= 0) hiba.push(`A(z) ${kep(f.f)} együtthatója nem jó szám.`);
+      ki[k].push({ c: c || 1, f: f.f, uj: true });
+    });
+  }
+  return { ...ki, hiba };
+}
+function rendezTabla() {
+  const e = R.e, kesz = R.lep === 'kesz';
+  $('#cimke').innerHTML = `${hianyos() ? 'Egészítsd ki és rendezd!' : 'Rendezd az egyenletet!'} ${korul([e.megj, e.kozeg && !e.megj.includes(e.kozeg) ? e.kozeg + ' oldat' : ''])}`;
+  const ion = e.ion && A.szint === 'alap' ? '<p class="ion">Ez ionegyenlet: az atomok száma mellett a töltések összegének is egyeznie kell a két oldalon.</p>' : '';
+  if (kesz) { $('#egyenlet').innerHTML = tablaE(e, egyCella) + ion; return; }
+  if (R.lep === 'tip') { $('#egyenlet').innerHTML = tablaE(e, x => kep(x.f)) + ion; return; }
+  if (R.lep === 'ox') { $('#egyenlet').innerHTML = tablaE(e, oxCella(e, R, true)) + ion; return; }
+  const plusz = k => R.plusz[k].map((p, i) => `<span class="tag uj"><i class="jel">+</i><input class="c" id="pc${k}${i}" data-p="${k}${i}c" inputmode="decimal" autocomplete="off" aria-label="hiányzó anyag együtthatója" value="${esc(p.c)}"><span class="ujkep"><input class="k" id="pf${k}${i}" data-p="${k}${i}f" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="képlet" aria-label="hiányzó anyag képlete" value="${esc(p.f)}"><small id="pe${k}${i}">${elonezet(p.f)}</small></span></span>`).join('')
+    + (hianyos() && A.szint !== 'alap' && R.plusz[k].length < 4 ? `<span class="tag"><button class="hozza" data-a="hozza" data-k="${k}">+ anyag</button></span>` : '');
+  const ox = hianyos() ? (x => kep(x.f)) : oxCella(e, R, false);
+  $('#egyenlet').innerHTML = tablaE(R.lat, (x, i, k) => { const id = k + (k === 'b' ? i : i - R.lat.b.length); return `<input class="c" id="c${id}" data-c="${id}" inputmode="decimal" autocomplete="off" aria-label="${esc(x.f)} együtthatója" value="${esc(R.be[id] ?? '')}">` + ox(x, i, k); }, plusz('b'), plusz('j')) + ion;
+}
+const elonezet = s => { const b = beolvas(s); return b.ures ? '' : b.f ? kep(b.f) : '…'; };
+function merlegResz() { if (!R.merleg) return ''; const m = mostani(); return merlegHTML(m, R.e.ion && (A.szint === 'alap' || R.tolt > 1)); }
+function rendezMunka() {
+  const e = R.e; let k = '';
+  const lepes = !hianyos() && R.lep !== 'kesz' ? `<ol class="lepes">${[['tip', 'Típus'], ...(R.lep === 'tip' || e.ox ? [['ox', 'Oxidációs számok (csak redoxinál)']] : []), ['egy', 'Együtthatók']].map(([i, n]) => `<li ${R.lep === i ? 'aria-current="step"' : ''}>${n}</li>`).join('')}</ol>` : '';
+  if (R.lep === 'tip') k = `<div class="fejsor"><p class="feladat">Milyen típusú ez a reakció?</p>${gombok()}</div><div class="valasz">${Object.entries(TIPUSOK).map(([i, n]) => `<button data-a="tip" data-i="${i}" class="${R.kizart.includes(i) ? 'rossz' : ''}">${n}</button>`).join('')}</div>`;
+  if (R.lep === 'ox') k = `<div class="fejsor"><p class="feladat">Mely atomok oxidációs száma változik? Koppints az atomra a táblán, aztán válaszd ki a számot!</p>${gombok()}</div>${oxPanel(R)}`;
+  if (R.lep === 'egy') k = `<div class="fejsor"><p class="feladat">${hianyos() ? (A.szint === 'alap' ? 'Írd be a kihagyott anyagokat és az együtthatókat!' : 'Néhány anyag hiányzik. Vedd fel őket a megfelelő oldalra, és írd be az együtthatókat!') : 'Írd be az együtthatókat!'}</p>${gombok()}</div><p class="halvany">Az 1-et nem kell kiírni.${hianyos() ? ' A képletet egyszerűen írd be, például H2O, OH- vagy SO4 2-.' : ''}</p>`;
+  const oldal = R.lep === 'kesz' ? merlegHTML(e, e.ion) : R.lep === 'egy' && R.merleg ? `<div id="merleg">${merlegResz()}</div>` : rendezTudni();
+  $('#munka').innerHTML = `<div class="ketto"><section class="doboz">${lepes}${R.lep === 'kesz' ? '' : k}${uzenet(R.uz)}${R.lep === 'kesz' ? '<div class="sor"><button class="fo" data-a="uj">Következő egyenlet</button></div>' : ''}</section>
+  <aside class="doboz">${oldal}</aside></div>`;
+}
+function rendezTudni() {
+  if (R.lep === 'tip') return `<h2>Miről ismered fel?</h2><ul class="lista"><li><b>Redoxi:</b> változik legalább két oxidációs szám. Biztos jele, ha elem alakul vegyületté vagy vegyületből elem lesz.</li><li><b>Sav-bázis:</b> proton (H<sup>+</sup>) kerül át egyik részecskéről a másikra.</li><li><b>Ionkicserélődés:</b> az ionok párt cserélnek, és csapadék válik le.</li></ul>`;
+  if (R.lep === 'ox') return `<h2>Emlékeztető</h2><ul class="lista"><li>Elem: 0, egyszerű ion: a töltése.</li><li>Vegyületben H: +1, O: −2 (peroxidban −1).</li><li>Az összeg 0, illetve az ion töltése.</li></ul>`;
+  if (!hianyos() && R.e.ox) return `<h2>Elektronátmenet</h2>${elektronHTML(R.e, false)}<p class="halvany">A leadott és a felvett elektronok száma legyen egyenlő!</p>`;
+  if (hianyos()) return `<h2>Mivel egészítheted ki?</h2><ul class="lista"><li>Vizes oldatban H<sup>+</sup>, OH<sup>−</sup> és H<sub>2</sub>O jöhet szóba.</li><li>Olyan ion vagy só is hiányozhat, amelynek nem változott az oxidációs száma.</li><li>H<sub>2</sub> vagy O<sub>2</sub> pótlásnak nem írható, mert újabb redoxireakciót jelentene.</li></ul>`;
+  return `<h2>Sorrend</h2><ul class="lista"><li>Kezdd a legösszetettebb anyaggal!</li><li>Az összetett ionokat kezeld egy egységként.</li><li>A végére hagyd az elemi állapotú anyagot és a vizet.</li></ul>`;
+}
+function rendezVege(jo, elo = '') {
+  const e = R.e, s = A.stat[A.fel];
+  R.lep = 'kesz'; s[0]++;
+  if (jo && !R.seg && !R.hibas) s[1]++; else vissza(zsakNev(), e);
+  R.uz = [jo ? 'jo' : 'tipp', `<b>${jo ? 'Helyes!' : 'A megoldás a táblán van.'}</b> ${elo}${e.ox ? `Redoxireakció.${elektronHTML(e)}` : `Típus: ${TIPUSOK[e.tip]}.`}${jo ? '' : ' Ez az egyenlet később újra előjön.'}`];
+}
+const EGESZ = e => !e.ox && e.tip === 'r';
+function tipusUtan(elo) {
+  const e = R.e;
+  R.lep = e.ox ? 'ox' : 'egy'; R.lseg = 0; R.kizart = [];
+  R.uz = ['jo', `<b>${elo}</b> ${e.tip === 'r' ? (EGESZ(e) ? 'Ennél az egyenletnél az atomok számolása egyszerűbb, az oxidációs számokat most nem kell megkeresned.' : 'Keresd meg, mi oxidálódik és mi redukálódik!') : `Típus: ${TIPUSOK[e.tip]}. Oxidációs szám nem változik, elég az ${e.ion ? 'atomokat és a töltéseket' : 'atomokat'} egyeztetni.`}`];
+  if (e.ion && A.szint !== 'alap' && e.tip !== 'r') R.uz[1] = `<b>${elo}</b> Típus: ${TIPUSOK[e.tip]}. Oxidációs szám nem változik.`;
+}
+/* Mi a baj a beírt egyenlettel? */
+function diagnozis(m) {
+  const e = R.e, van = (o, f) => o.some(x => x.uj && x.f === f), alap = A.szint === 'alap';
+  if (hianyos()) {
+    const n = m.b.concat(m.j).filter(x => x.uj).length;
+    if (!n) return 'Írd be a hiányzó anyagokat is!';
+    if (e.kozeg === 'savas' && [...m.b, ...m.j].some(x => x.uj && x.f === 'OH^-')) return `Savas oldatban vagyunk: ${kep('OH^-')} nem szerepelhet az egyenletben, csak ${kep('H^+')} és víz.`;
+    if (e.kozeg === 'lúgos' && [...m.b, ...m.j].some(x => x.uj && ['H^+', 'H3O^+'].includes(x.f))) return `Lúgos oldatban vagyunk: ${kep('H^+')} nem szerepelhet az egyenletben, csak ${kep('OH^-')} és víz.`;
+    for (const f of ['H2', 'O2']) if (van(m.b, f) || van(m.j, f)) return `A(z) ${kep(f)} nem jöhet szóba: változna az ${f === 'H2' ? 'hidrogén' : 'oxigén'} oxidációs száma, az pedig újabb redoxireakció lenne.`;
+    if (m.j.some(x => x.uj && ['O^2-', 'K2O', 'MnO', 'Cr2O3'].includes(x.f))) return 'Vizes oldatban nem keletkezik oxidion vagy bázikus oxid.';
+    const mindB = e.b.concat(e.j).map(x => x.f), idegen = m.b.concat(m.j).find(x => x.uj && !mindB.includes(x.f) && x.f !== 'H3O^+');
+    if (idegen && alap) return `A(z) ${kep(idegen.f)} nem ebbe az egyenletbe való.`;
+  }
+  const q = merleg(m), rossz = Object.entries(q.atom).filter(([, p]) => !q.egyezik(p)).map(([el]) => el);
+  if (rossz.length) return `Nem egyezik az atomok száma: ${rossz.join(', ')}.${hianyos() && m.b.concat(m.j).filter(x => x.uj).length < e.b.concat(e.j).filter(x => x.rejt).length ? ' Lehet, hogy hiányzik még egy anyag.' : ''}`;
+  if (!q.qJo) { R.tolt++; return alap || R.tolt > 1 ? `Az atomok száma egyezik, de a töltéseké nem: bal oldalon ${mp(q.q[0]) || 0}, jobb oldalon ${mp(q.q[1]) || 0}.` : 'Az atomok száma egyezik, mégsem jó. Gondold végig, melyik megmaradási törvényt nem ellenőrizted még!'; }
+  if (e.ox) return 'Az atomok száma egyezik, de a leadott és a felvett elektronok száma nem. Az elektronátmenetből indulj ki!';
+  return 'Az atomok száma egyezik, de nem ez a reakció megy végbe. Nézd meg újra, mi keletkezik!';
+}
+/* Segítség az együtthatókhoz: mérleg, elektronok, majd együtthatók egyenként */
+function egyuttSegit() {
+  const e = R.e; R.lseg++;
+  if (R.lseg === 1) { R.merleg = true; R.uz = ['tipp', 'Kitettem a mérleget. Írás közben is mutatja, melyik atomból mennyi van a két oldalon.']; return; }
+  if (R.lseg === 2) {
+    if (e.ox) { R.uz = ['tipp', 'Az elektronátmenet a jó együtthatókkal:' + elektronHTML(e)]; return; }
+    const l = R.lat.b.concat(R.lat.j).slice().sort((x, y) => { const a = bont(x.f).atom, b = bont(y.f).atom, s = o => Object.keys(o).length * 3 + Object.values(o).reduce((p, q) => p + q, 0); return s(b) - s(a); })[0];
+    R.uz = ['tipp', `Kezdd a legösszetettebb anyaggal: ${kep(l.f)}.`]; return;
+  }
+  if (hianyos()) for (const k of ['b', 'j']) {
+    const van = R.plusz[k].map(p => beolvas(p.f).f), kell = e[k].filter(x => x.rejt), hi = kell.find(x => !van.includes(x.f) && !(x.f === 'H^+' && van.includes('H3O^+')));
+    if (hi) {
+      let p = R.plusz[k].find(p => !p.f.trim() || !kell.some(x => x.f === beolvas(p.f).f));
+      if (!p) R.plusz[k].push(p = { c: '', f: '' });
+      p.f = nyers(hi.f); p.c = ''; R.uz = ['tipp', `Beírtam egy hiányzó anyagot a ${k === 'b' ? 'bal' : 'jobb'} oldalra: ${kep(hi.f)}.`]; return;
+    }
+  }
+  for (const k of ['b', 'j']) for (let i = 0; i < R.lat[k].length; i++) {
+    const jo = e[k].find(x => x.f === R.lat[k][i].f).c;
+    if ((szamBe(R.be[k + i]) ?? 1) !== jo) { R.be[k + i] = String(jo); R.uz = ['tipp', `Beírtam: ${jo} ${kep(R.lat[k][i].f)}.`]; return; }
+  }
+  for (const k of ['b', 'j']) for (const p of R.plusz[k]) { const x = e[k].find(x => x.f === beolvas(p.f).f); if (x && (szamBe(p.c) ?? 1) !== x.c) { p.c = String(x.c); R.uz = ['tipp', `Beírtam: ${x.c} ${kep(x.f)}.`]; return; } }
+  R.uz = ['tipp', 'Minden együttható a helyén van. Nyomd meg a pipát!'];
+}
+function rendezKatt(a, b) {
+  const e = R.e;
+  if (a === 'uj') return ujEgyenlet();
+  if (a === 'atom' || a === 'oxszam') return oxKattint(R, a, b);
+  if (a === 'hozza') { const k = b.dataset.k; R.plusz[k].push({ c: '', f: '' }); R.fokusz = 'pf' + k + (R.plusz[k].length - 1); return; }
+  if (R.lep === 'tip') {
+    if (a === 'tip') {
+      const v = b.dataset.i;
+      if (v === e.tip) return tipusUtan('Jól látod.');
+      if (v === e.reszben) { R.uz = ['tipp', `Részben igazad van, de van jellemzőbb: ${{ s: `kövesd a protont (${kep('H^+')})!`, i: 'figyeld a csapadékot!', e: 'nézd meg, átkerül-e proton vagy elektron!', r: 'nézd az oxidációs számokat!' }[e.tip]}`]; return; }
+      R.hibas++; R.kizart.push(v);
+      R.uz = ['rossz', { r: 'Nem redoxi: egyik atom oxidációs száma sem változik.', s: e.tip === 'r' ? 'Itt elektronok mennek át, nem protonok. Nézd meg az oxidációs számokat!' : 'Nem protonátadás a lényege.', i: e.tip === 'r' ? 'Nem egyszerű ioncsere. Nézd meg az oxidációs számokat!' : 'Itt nem csapadék képződik ioncserével.', e: 'De, besorolható! Nézd meg, átkerül-e proton vagy elektron, illetve válik-e le csapadék!' }[v]]; return;
+    }
+    if (a === 'segit') { R.seg++; R.lseg++; const jo = [e.tip, e.reszben], l = kever(Object.keys(TIPUSOK).filter(k => !jo.includes(k) && !R.kizart.includes(k))); if (R.lseg === 1 || !l.length) R.uz = ['tipp', { r: 'Keress olyan atomot, amelyiknek változik az oxidációs száma! Az elemek oxidációs száma 0.', s: `Kövesd a hidrogénionokat: melyik részecske ad át protont, és melyik veszi fel? A savas és bázikus oxidok reakciói is ide tartoznak.`, i: 'Milyen ionok vannak az oldatban, és melyik kettő ad rosszul oldódó anyagot?', e: 'Nézd meg sorban: változik oxidációs szám? Kerül át proton? Válik le csapadék ioncserével?' }[e.tip]]; else { R.kizart.push(l[0]); R.uz = ['tipp', 'Kizártam egy rossz választ.']; } return; }
+    if (a === 'felad') { R.seg++; return tipusUtan('A típus: ' + TIPUSOK[e.tip] + '.'); }
+    if (a === 'kesz') { R.uz = ['tipp', 'Koppints az egyik típusra!']; } return;
+  }
+  if (R.lep === 'ox') {
+    const kesz = elo => { R.lep = 'egy'; R.lseg = 0; R.hely = null; R.uz = ['jo', `<b>${elo}</b> Most egyeztesd a leadott és a felvett elektronok számát, aztán a többi atomot!`]; };
+    if (a === 'kesz') { const [jo, u] = oxEllen(e, R); if (jo) kesz('Megvannak a változó oxidációs számok.'); else { if (u.includes('hibás')) R.hibas++; R.uz = [u.includes('hibás') ? 'rossz' : 'tipp', u]; } }
+    if (a === 'segit') { R.seg++; R.lseg++; const l = [...new Set(valtozasok(e).sorok.map(s => s.el))]; R.uz = ['tipp', R.lseg === 1 ? 'Kezdd az elemekkel (0), aztán nézd az összetett ionok és savak központi atomját. A hidrogén és az oxigén ritkábban változik.' : `Ezek az elemek vesznek részt az elektronátmenetben: ${l.join(', ')}.`]; }
+    if (a === 'felad') { R.seg++; oxMegold(e, R); kesz('Beírtam az oxidációs számokat.'); }
+    return;
+  }
+  if (a === 'segit') { R.seg++; return egyuttSegit(); }
+  if (a === 'felad') { R.hibas++; return rendezVege(false); }
+  if (a === 'kesz') {
+    const m = mostani();
+    if (m.hiba.length) { R.uz = ['tipp', m.hiba.join('<br>')]; return; }
+    const r = arany(m, e);
+    if (r) {
+      const ketszer = m.b.some(x => m.j.some(y => y.f === x.f));
+      return rendezVege(true, ketszer ? 'Ugyanaz az anyag mindkét oldalon szerepelt nálad, ezt egyszerűsíteni kell. ' : Math.abs(r - 1) < 1e-6 ? '' : r > 1 && Number.isInteger(r) ? `Az arányok jók, de ${r}-vel még egyszerűsíteni lehet, ahogy a táblán látod. ` : 'Az arányok jók. A legkisebb egész számokkal a táblán látod. ');
+    }
+    R.hibas++; R.uz = ['rossz', diagnozis(m)];
+  }
+}
+
+/* ===================== KÖZÖS VEZÉRLÉS ===================== */
+const MOD = { tanulo: [tanuloTabla, tanuloMunka, tanuloKatt, () => T], hiba: [hibaTabla, hibaMunka, hibaKatt, () => H], rendez: [rendezTabla, rendezMunka, rendezKatt, () => R] };
+function rajzol() {
+  const f = document.activeElement, fk = f && f !== document.body ? (f.id ? '#' + f.id : f.dataset?.a ? `[data-a="${f.dataset.a}"]` + ['h', 'v', 'i', 'k'].filter(k => f.dataset[k] !== undefined).map(k => `[data-${k}="${f.dataset[k]}"]`).join('') : '') : '';
+  document.querySelectorAll('#modok button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === A.mod));
+  document.querySelectorAll('#szintek button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === A.szint));
+  document.querySelectorAll('#felek button').forEach(b => b.setAttribute('aria-pressed', b.dataset.f === A.fel));
+  $('#szintek').hidden = $('#korulcimke').hidden = A.mod === 'tanulo'; $('#felek').hidden = A.mod !== 'rendez';
+  const s = A.stat[A.mod === 'hiba' ? 'hiba' : A.fel];
+  $('#stat').textContent = A.mod === 'tanulo' || !s[0] ? '' : `Megoldva: ${s[0]}, ebből elsőre, segítség nélkül: ${s[1]}`;
+  MOD[A.mod][0](); MOD[A.mod][1]();
+  const all = MOD[A.mod][3](), cel = all.fokusz ? '#' + all.fokusz : fk; all.fokusz = null;
+  let c = cel && $(cel);
+  if ((!c || c.disabled) && fk) c = $('#munka [data-a="uj"], #munka [data-a="tovabb"]') || null;
+  if (c) c.focus({ preventScroll: true });
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.m) { A.mod = b.dataset.m; ment(); return rajzol(); }
+  if (b.dataset.s) { if (A.szint !== b.dataset.s) { A.szint = b.dataset.s; ment(); ujHiba(); ujEgyenlet(); } return rajzol(); }
+  if (b.dataset.f) { if (A.fel !== b.dataset.f) { A.fel = b.dataset.f; ment(); ujEgyenlet(); } return rajzol(); }
+  if (b.dataset.a) { MOD[A.mod][2](b.dataset.a, b); rajzol(); }
+});
+document.addEventListener('input', ev => {
+  const d = ev.target.dataset, v = ev.target.value;
+  if (d.be !== undefined) T.be[d.be] = v;
+  if (d.c) R.be[d.c] = v;
+  if (d.p) { const p = R.plusz[d.p[0]][+d.p.slice(1, -1)]; if (d.p.endsWith('c')) p.c = v; else { p.f = v; $('#pe' + d.p.slice(0, -1)).innerHTML = elonezet(v); } }
+  if ((d.c || d.p) && $('#merleg')) $('#merleg').innerHTML = merlegResz();
+});
+document.addEventListener('change', ev => { if (ev.target.id === 'korul') { A.korul = ev.target.checked; MOD[A.mod][0](); } if (ev.target.id === 'fajta') { H.fajta = ev.target.value; } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('input')) { ev.preventDefault(); MOD[A.mod][2]('kesz'); rajzol(); } });
+$('#korul').checked = false;
+tanuloIndul(Math.max(0, LECKEK.findIndex((x, i) => !A.kesz.includes(i)))); ujHiba(); ujEgyenlet(); rajzol();
+}
+</script>
+</body>
+</html>
