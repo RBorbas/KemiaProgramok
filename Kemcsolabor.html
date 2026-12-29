@@ -91,11 +91,22 @@ label{display:grid;gap:4px;font-size:14px;max-width:100%}
 .ket{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .ket>section{background:var(--doboz);border-radius:16px;padding:14px;display:grid;gap:10px;align-content:start}
 .ket h2{font-size:18px}
-.ket .polc{max-height:max(230px,calc(100vh - 370px))}
+.ket .polc{max-height:max(230px,calc(100vh - 380px))}
 .cimsor{display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:46px}
 .mennyi{display:flex;gap:8px;flex:none}
 .mennyi .fo{padding:0 12px;font-size:15px}
 .kiserlet .mellek{padding:0 12px;font-size:15px}
+
+/* jelölőnégyzetek és a képlet beviteli mezője */
+.pipa{display:inline-flex;align-items:center;gap:8px;min-height:32px;font-size:16px;font-weight:600;cursor:pointer;justify-self:start}
+.pipa:has(:disabled){opacity:.5;cursor:default}
+.pipa input{min-height:0;width:18px;height:18px;margin:0;accent-color:var(--kiemel)}
+.keletkezik{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px}
+.keletkezik span{overflow-wrap:anywhere}
+.kisnegyzet{display:inline-flex;align-items:center;gap:6px;font-size:16px;cursor:pointer;padding:4px 0}
+.kisnegyzet input{min-height:0;width:.7em;height:.7em;margin:0;accent-color:var(--kiemel)}
+.keletkezik input[type=text]{flex:1 1 110px;width:110px;max-width:220px;min-height:36px;border:2px solid var(--halvany);background:var(--kartya);padding:0 8px;font-size:16px}
+.uveg.volt:not([aria-pressed=true]){border:2px dashed var(--kiemel)}
 
 /* Ismeretlen: a tippelés a kémcső alatt */
 #tipp{display:grid;gap:8px}
@@ -156,6 +167,7 @@ details[open] summary::before{content:"–"}
   #labor.kiserlet{grid-template-columns:minmax(0,1fr)}
   .kiserlet #bal{position:static;grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
   .kiserlet #kemcso svg{height:240px}
+  .kiserlet #kemcso p{position:static;padding:10px 12px 4px}
   .kiserlet #eredmeny{align-content:start}
   .ket .cimsor{flex-direction:column;align-items:stretch;justify-content:flex-start;min-height:88px}
   .ket .mennyi{flex-wrap:wrap}
@@ -868,6 +880,217 @@ I2 + Fe^2+ | Na2S2O3-oldat | a barna szín eltűnik, színtelen oldat | S4O6^2- 
 I2 | benzinnel összerázva | lila fázis | I2 | - | A jód a benzines fázisba megy át. | j
 Br2 | benzinnel összerázva | barna fázis | Br2 | - | A bróm a benzines fázisba megy át. | j`;
 
+/* 3. REAGENS: mi történik a keverékben már meglévő csapadékkal, komplexszel?
+   anyag | a 3. reagens ionja | mikor (k = kevéstől, f = feleslegtől, - = mindkettőtől) | termék | egyenlet
+   A program ezt a táblázatot az oldatban maradt ionok reakcióival (REAKCIOK) együtt használja.
+   Amire itt nincs adat, azt a 3. lépésben nem kínálja fel. Az egész táblázat kiegészítés. */
+const HARMADIK = `
+anyag | ion | mikor | termék | egyenlet
+Pb(OH)2 | H | - | Pb^2+ | Pb(OH)2↓ + 2 H^+ = Pb^2+ + 2 H2O
+Cu(OH)2 | H | - | Cu^2+ | Cu(OH)2↓ + 2 H^+ = Cu^2+ + 2 H2O
+Cd(OH)2 | H | - | Cd^2+ | Cd(OH)2↓ + 2 H^+ = Cd^2+ + 2 H2O
+Sn(OH)2 | H | - | Sn^2+ | Sn(OH)2↓ + 2 H^+ = Sn^2+ + 2 H2O
+Ni(OH)2 | H | - | Ni^2+ | Ni(OH)2↓ + 2 H^+ = Ni^2+ + 2 H2O
+Co(OH)2 | H | - | Co^2+ | Co(OH)2↓ + 2 H^+ = Co^2+ + 2 H2O
+Fe(OH)2 | H | - | Fe^2+ | Fe(OH)2↓ + 2 H^+ = Fe^2+ + 2 H2O
+Zn(OH)2 | H | - | Zn^2+ | Zn(OH)2↓ + 2 H^+ = Zn^2+ + 2 H2O
+Mg(OH)2 | H | - | Mg^2+ | Mg(OH)2↓ + 2 H^+ = Mg^2+ + 2 H2O
+Ca(OH)2 | H | - | Ca^2+ | Ca(OH)2↓ + 2 H^+ = Ca^2+ + 2 H2O
+Sr(OH)2 | H | - | Sr^2+ | Sr(OH)2↓ + 2 H^+ = Sr^2+ + 2 H2O
+Fe(OH)3 | H | - | Fe^3+ | Fe(OH)3↓ + 3 H^+ = Fe^3+ + 3 H2O
+Al(OH)3 | H | - | Al^3+ | Al(OH)3↓ + 3 H^+ = Al^3+ + 3 H2O
+Cr(OH)3 | H | - | Cr^3+ | Cr(OH)3↓ + 3 H^+ = Cr^3+ + 3 H2O
+Bi(OH)3 | H | - | Bi^3+ | Bi(OH)3↓ + 3 H^+ = Bi^3+ + 3 H2O
+Ag2O | H | - | Ag^+ | Ag2O↓ + 2 H^+ = 2 Ag^+ + H2O
+Co(OH)2·CoX2 | H | - | Co^2+ | Co(OH)2·CoX2↓ + 2 H^+ = 2 Co^2+ + 2 X^- + 2 H2O
+Co(OH)X | H | - | Co^2+ | Co(OH)X↓ + H^+ = Co^2+ + X^- + H2O
+CaCO3 | H | - | Ca^2+ + CO2 | CaCO3↓ + 2 H^+ = Ca^2+ + CO2↑ + H2O
+SrCO3 | H | - | Sr^2+ + CO2 | SrCO3↓ + 2 H^+ = Sr^2+ + CO2↑ + H2O
+BaCO3 | H | - | Ba^2+ + CO2 | BaCO3↓ + 2 H^+ = Ba^2+ + CO2↑ + H2O
+PbCO3 | H | - | Pb^2+ + CO2 | PbCO3↓ + 2 H^+ = Pb^2+ + CO2↑ + H2O
+CoCO3 | H | - | Co^2+ + CO2 | CoCO3↓ + 2 H^+ = Co^2+ + CO2↑ + H2O
+NiCO3 | H | - | Ni^2+ + CO2 | NiCO3↓ + 2 H^+ = Ni^2+ + CO2↑ + H2O
+ZnCO3 | H | - | Zn^2+ + CO2 | ZnCO3↓ + 2 H^+ = Zn^2+ + CO2↑ + H2O
+CdCO3 | H | - | Cd^2+ + CO2 | CdCO3↓ + 2 H^+ = Cd^2+ + CO2↑ + H2O
+MnCO3 | H | - | Mn^2+ + CO2 | MnCO3↓ + 2 H^+ = Mn^2+ + CO2↑ + H2O
+Ag2CO3 | H | - | Ag^+ + CO2 | Ag2CO3↓ + 2 H^+ = 2 Ag^+ + CO2↑ + H2O
+Cu2(OH)2CO3 | H | - | Cu^2+ + CO2 | Cu2(OH)2CO3↓ + 4 H^+ = 2 Cu^2+ + CO2↑ + 3 H2O
+MgCO3·Mg(OH)2 | H | - | Mg^2+ + CO2 | MgCO3·Mg(OH)2↓ + 4 H^+ = 2 Mg^2+ + CO2↑ + 3 H2O
+Fe(OH)2 + FeCO3 | H | - | Fe^2+ + CO2 | Fe(OH)2↓ + 2 H^+ = Fe^2+ + 2 H2O ; FeCO3↓ + 2 H^+ = Fe^2+ + CO2↑ + H2O
+Ba3(PO4)2 | H | - | Ba^2+ + H2PO4^- | Ba3(PO4)2↓ + 4 H^+ = 3 Ba^2+ + 2 H2PO4^-
+Ca3(PO4)2 | H | - | Ca^2+ + H2PO4^- | Ca3(PO4)2↓ + 4 H^+ = 3 Ca^2+ + 2 H2PO4^-
+Co3(PO4)2 | H | - | Co^2+ + H2PO4^- | Co3(PO4)2↓ + 4 H^+ = 3 Co^2+ + 2 H2PO4^-
+Cu3(PO4)2 | H | - | Cu^2+ + H2PO4^- | Cu3(PO4)2↓ + 4 H^+ = 3 Cu^2+ + 2 H2PO4^-
+Ni3(PO4)2 | H | - | Ni^2+ + H2PO4^- | Ni3(PO4)2↓ + 4 H^+ = 3 Ni^2+ + 2 H2PO4^-
+Zn3(PO4)2 | H | - | Zn^2+ + H2PO4^- | Zn3(PO4)2↓ + 4 H^+ = 3 Zn^2+ + 2 H2PO4^-
+Pb3(PO4)2 | H | - | Pb^2+ + H2PO4^- | Pb3(PO4)2↓ + 4 H^+ = 3 Pb^2+ + 2 H2PO4^-
+AlPO4 | H | - | Al^3+ + H2PO4^- | AlPO4↓ + 2 H^+ = Al^3+ + H2PO4^-
+FePO4 | H | - | Fe^3+ + H2PO4^- | FePO4↓ + 2 H^+ = Fe^3+ + H2PO4^-
+Ag3PO4 | H | - | Ag^+ + H2PO4^- | Ag3PO4↓ + 2 H^+ = 3 Ag^+ + H2PO4^-
+ZnS | H | - | Zn^2+ + H2S | ZnS↓ + 2 H^+ = Zn^2+ + H2S↑
+MnS | H | - | Mn^2+ + H2S | MnS↓ + 2 H^+ = Mn^2+ + H2S↑
+FeS | H | - | Fe^2+ + H2S | FeS↓ + 2 H^+ = Fe^2+ + H2S↑
+CdS | H | - | Cd^2+ + H2S | CdS↓ + 2 H^+ = Cd^2+ + H2S↑
+BaSO3 | H | - | Ba^2+ + SO2 | BaSO3↓ + 2 H^+ = Ba^2+ + SO2↑ + H2O
+Ag2SO3 | H | - | Ag^+ + SO2 | Ag2SO3↓ + 2 H^+ = 2 Ag^+ + SO2↑ + H2O
+PbCrO4 | H | - | Pb^2+ + Cr2O7^2- | 2 PbCrO4↓ + 2 H^+ = 2 Pb^2+ + Cr2O7^2- + H2O
+SrCrO4 | H | - | Sr^2+ + Cr2O7^2- | 2 SrCrO4↓ + 2 H^+ = 2 Sr^2+ + Cr2O7^2- + H2O
+BaCrO4 | H | - | Ba^2+ + Cr2O7^2- | 2 BaCrO4↓ + 2 H^+ = 2 Ba^2+ + Cr2O7^2- + H2O
+CuCrO4 | H | - | Cu^2+ + Cr2O7^2- | 2 CuCrO4↓ + 2 H^+ = 2 Cu^2+ + Cr2O7^2- + H2O
+Ag2CrO4 | H | - | Ag^+ + Cr2O7^2- | 2 Ag2CrO4↓ + 2 H^+ = 4 Ag^+ + Cr2O7^2- + H2O
+CaC2O4 | H | - | Ca^2+ + HC2O4^- | CaC2O4↓ + H^+ = Ca^2+ + HC2O4^-
+SrC2O4 | H | - | Sr^2+ + HC2O4^- | SrC2O4↓ + H^+ = Sr^2+ + HC2O4^-
+BaC2O4 | H | - | Ba^2+ + HC2O4^- | BaC2O4↓ + H^+ = Ba^2+ + HC2O4^-
+Pb(OH)2 | OH | f | [Pb(OH)4]^2- | Pb(OH)2↓ + 2 OH^- = [Pb(OH)4]^2-
+Zn(OH)2 | OH | f | [Zn(OH)4]^2- | Zn(OH)2↓ + 2 OH^- = [Zn(OH)4]^2-
+Sn(OH)2 | OH | f | [Sn(OH)4]^2- | Sn(OH)2↓ + 2 OH^- = [Sn(OH)4]^2-
+Sn(OH)4 | OH | f | [Sn(OH)6]^2- | Sn(OH)4↓ + 2 OH^- = [Sn(OH)6]^2-
+Al(OH)3 | OH | f | [Al(OH)4]^- | Al(OH)3↓ + OH^- = [Al(OH)4]^-
+Cr(OH)3 | OH | f | [Cr(OH)4]^- | Cr(OH)3↓ + OH^- = [Cr(OH)4]^-
+Co(OH)2·CoX2 | OH | - | Co(OH)2 | Co(OH)2·CoX2↓ + 2 OH^- = 2 Co(OH)2↓ + 2 X^-
+Co(OH)X | OH | - | Co(OH)2 | Co(OH)X↓ + OH^- = Co(OH)2↓ + X^-
+PbCl2 | OH | k | Pb(OH)2 + Cl^- | PbCl2↓ + 2 OH^- = Pb(OH)2↓ + 2 Cl^-
+PbCl2 | OH | f | [Pb(OH)4]^2- + Cl^- | PbCl2↓ + 4 OH^- = [Pb(OH)4]^2- + 2 Cl^-
+PbI2 | OH | k | Pb(OH)2 + I^- | PbI2↓ + 2 OH^- = Pb(OH)2↓ + 2 I^-
+PbI2 | OH | f | [Pb(OH)4]^2- + I^- | PbI2↓ + 4 OH^- = [Pb(OH)4]^2- + 2 I^-
+PbSO4 | OH | k | Pb(OH)2 + SO4^2- | PbSO4↓ + 2 OH^- = Pb(OH)2↓ + SO4^2-
+PbSO4 | OH | f | [Pb(OH)4]^2- + SO4^2- | PbSO4↓ + 4 OH^- = [Pb(OH)4]^2- + SO4^2-
+Ag2CO3 | OH | - | Ag2O + CO3^2- | Ag2CO3↓ + 2 OH^- = Ag2O↓ + CO3^2- + H2O
+Ag3PO4 | OH | - | Ag2O + PO4^3- | 2 Ag3PO4↓ + 6 OH^- = 3 Ag2O↓ + 2 PO4^3- + 3 H2O
+Cu2(OH)2CO3 | OH | - | Cu(OH)2 + CO3^2- | Cu2(OH)2CO3↓ + 2 OH^- = 2 Cu(OH)2↓ + CO3^2-
+NiCO3 | OH | - | Ni(OH)2 + CO3^2- | NiCO3↓ + 2 OH^- = Ni(OH)2↓ + CO3^2-
+CoCO3 | OH | - | Co(OH)2 + CO3^2- | CoCO3↓ + 2 OH^- = Co(OH)2↓ + CO3^2-
+ZnCO3 | OH | k | Zn(OH)2 + CO3^2- | ZnCO3↓ + 2 OH^- = Zn(OH)2↓ + CO3^2-
+ZnCO3 | OH | f | [Zn(OH)4]^2- + CO3^2- | ZnCO3↓ + 4 OH^- = [Zn(OH)4]^2- + CO3^2-
+Cu3(PO4)2 | OH | - | Cu(OH)2 + PO4^3- | Cu3(PO4)2↓ + 6 OH^- = 3 Cu(OH)2↓ + 2 PO4^3-
+Ni3(PO4)2 | OH | - | Ni(OH)2 + PO4^3- | Ni3(PO4)2↓ + 6 OH^- = 3 Ni(OH)2↓ + 2 PO4^3-
+Co3(PO4)2 | OH | - | Co(OH)2 + PO4^3- | Co3(PO4)2↓ + 6 OH^- = 3 Co(OH)2↓ + 2 PO4^3-
+Zn3(PO4)2 | OH | f | [Zn(OH)4]^2- + PO4^3- | Zn3(PO4)2↓ + 12 OH^- = 3 [Zn(OH)4]^2- + 2 PO4^3-
+AlPO4 | OH | f | [Al(OH)4]^- + PO4^3- | AlPO4↓ + 4 OH^- = [Al(OH)4]^- + PO4^3-
+FePO4 | OH | - | Fe(OH)3 + PO4^3- | FePO4↓ + 3 OH^- = Fe(OH)3↓ + PO4^3-
+Cr2O7^2- | OH | - | CrO4^2- | Cr2O7^2- + 2 OH^- = 2 CrO4^2- + H2O
+Cu(OH)2 | NH3 | f | [Cu(NH3)4]^2+ | Cu(OH)2↓ + 4 NH3 = [Cu(NH3)4]^2+ + 2 OH^-
+Cu3(PO4)2 | NH3 | f | [Cu(NH3)4]^2+ + PO4^3- | Cu3(PO4)2↓ + 12 NH3 = 3 [Cu(NH3)4]^2+ + 2 PO4^3-
+Zn(OH)2 | NH3 | f | [Zn(NH3)4]^2+ | Zn(OH)2↓ + 4 NH3 = [Zn(NH3)4]^2+ + 2 OH^-
+ZnCO3 | NH3 | f | [Zn(NH3)4]^2+ + CO3^2- | ZnCO3↓ + 4 NH3 = [Zn(NH3)4]^2+ + CO3^2-
+Zn3(PO4)2 | NH3 | f | [Zn(NH3)4]^2+ + PO4^3- | Zn3(PO4)2↓ + 12 NH3 = 3 [Zn(NH3)4]^2+ + 2 PO4^3-
+Cd(OH)2 | NH3 | f | [Cd(NH3)4]^2+ | Cd(OH)2↓ + 4 NH3 = [Cd(NH3)4]^2+ + 2 OH^-
+CdCO3 | NH3 | f | [Cd(NH3)4]^2+ + CO3^2- | CdCO3↓ + 4 NH3 = [Cd(NH3)4]^2+ + CO3^2-
+Ni(OH)2 | NH3 | f | [Ni(NH3)6]^2+ | Ni(OH)2↓ + 6 NH3 = [Ni(NH3)6]^2+ + 2 OH^-
+NiCO3 | NH3 | f | [Ni(NH3)6]^2+ + CO3^2- | NiCO3↓ + 6 NH3 = [Ni(NH3)6]^2+ + CO3^2-
+Ni3(PO4)2 | NH3 | f | [Ni(NH3)6]^2+ + PO4^3- | Ni3(PO4)2↓ + 18 NH3 = 3 [Ni(NH3)6]^2+ + 2 PO4^3-
+Cu2(OH)2CO3 | NH3 | f | [Cu(NH3)4]^2+ + CO3^2- | Cu2(OH)2CO3↓ + 8 NH3 = 2 [Cu(NH3)4]^2+ + CO3^2- + 2 OH^-
+Co(OH)X | NH3 | f | [Co(NH3)6]^2+ | Co(OH)X↓ + 6 NH3 = [Co(NH3)6]^2+ + OH^- + X^-
+Ag2O | NH3 | f | [Ag(NH3)2]^+ | Ag2O↓ + 4 NH3 + H2O = 2 [Ag(NH3)2]^+ + 2 OH^-
+AgCl | NH3 | f | [Ag(NH3)2]^+ + Cl^- | AgCl↓ + 2 NH3 = [Ag(NH3)2]^+ + Cl^-
+AgSCN | NH3 | f | [Ag(NH3)2]^+ + SCN^- | AgSCN↓ + 2 NH3 = [Ag(NH3)2]^+ + SCN^-
+Ag2CO3 | NH3 | f | [Ag(NH3)2]^+ + CO3^2- | Ag2CO3↓ + 4 NH3 = 2 [Ag(NH3)2]^+ + CO3^2-
+Ag3PO4 | NH3 | f | [Ag(NH3)2]^+ + PO4^3- | Ag3PO4↓ + 6 NH3 = 3 [Ag(NH3)2]^+ + PO4^3-
+Ag2CrO4 | NH3 | f | [Ag(NH3)2]^+ + CrO4^2- | Ag2CrO4↓ + 4 NH3 = 2 [Ag(NH3)2]^+ + CrO4^2-
+Mg(OH)2 | NH4 | f | Mg^2+ + NH3 | Mg(OH)2↓ + 2 NH4^+ = Mg^2+ + 2 NH3 + 2 H2O
+Pb(OH)2 | S | - | PbS | Pb(OH)2↓ + S^2- = PbS↓ + 2 OH^-
+Cu(OH)2 | S | - | CuS | Cu(OH)2↓ + S^2- = CuS↓ + 2 OH^-
+Cd(OH)2 | S | - | CdS | Cd(OH)2↓ + S^2- = CdS↓ + 2 OH^-
+Ni(OH)2 | S | - | NiS | Ni(OH)2↓ + S^2- = NiS↓ + 2 OH^-
+Co(OH)2 | S | - | CoS | Co(OH)2↓ + S^2- = CoS↓ + 2 OH^-
+Fe(OH)2 | S | - | FeS | Fe(OH)2↓ + S^2- = FeS↓ + 2 OH^-
+Zn(OH)2 | S | - | ZnS | Zn(OH)2↓ + S^2- = ZnS↓ + 2 OH^-
+Ag2O | S | - | Ag2S | Ag2O↓ + S^2- + H2O = Ag2S↓ + 2 OH^-
+AgCl | S | - | Ag2S + Cl^- | 2 AgCl↓ + S^2- = Ag2S↓ + 2 Cl^-
+AgBr | S | - | Ag2S + Br^- | 2 AgBr↓ + S^2- = Ag2S↓ + 2 Br^-
+AgI | S | - | Ag2S + I^- | 2 AgI↓ + S^2- = Ag2S↓ + 2 I^-
+Ag2CO3 | S | - | Ag2S + CO3^2- | Ag2CO3↓ + S^2- = Ag2S↓ + CO3^2-
+Ag3PO4 | S | - | Ag2S + PO4^3- | 2 Ag3PO4↓ + 3 S^2- = 3 Ag2S↓ + 2 PO4^3-
+PbCl2 | S | - | PbS + Cl^- | PbCl2↓ + S^2- = PbS↓ + 2 Cl^-
+PbI2 | S | - | PbS + I^- | PbI2↓ + S^2- = PbS↓ + 2 I^-
+PbSO4 | S | - | PbS + SO4^2- | PbSO4↓ + S^2- = PbS↓ + SO4^2-
+PbCO3 | S | - | PbS + CO3^2- | PbCO3↓ + S^2- = PbS↓ + CO3^2-
+NiCO3 | S | - | NiS + CO3^2- | NiCO3↓ + S^2- = NiS↓ + CO3^2-
+CoCO3 | S | - | CoS + CO3^2- | CoCO3↓ + S^2- = CoS↓ + CO3^2-
+ZnCO3 | S | - | ZnS + CO3^2- | ZnCO3↓ + S^2- = ZnS↓ + CO3^2-
+CdCO3 | S | - | CdS + CO3^2- | CdCO3↓ + S^2- = CdS↓ + CO3^2-
+MnCO3 | S | - | MnS + CO3^2- | MnCO3↓ + S^2- = MnS↓ + CO3^2-
+Cu2(OH)2CO3 | S | - | CuS + CO3^2- | Cu2(OH)2CO3↓ + 2 S^2- = 2 CuS↓ + CO3^2- + 2 OH^-
+Pb3(PO4)2 | S | - | PbS + PO4^3- | Pb3(PO4)2↓ + 3 S^2- = 3 PbS↓ + 2 PO4^3-
+Cu3(PO4)2 | S | - | CuS + PO4^3- | Cu3(PO4)2↓ + 3 S^2- = 3 CuS↓ + 2 PO4^3-
+Co3(PO4)2 | S | - | CoS + PO4^3- | Co3(PO4)2↓ + 3 S^2- = 3 CoS↓ + 2 PO4^3-
+Ni3(PO4)2 | S | - | NiS + PO4^3- | Ni3(PO4)2↓ + 3 S^2- = 3 NiS↓ + 2 PO4^3-
+Zn3(PO4)2 | S | - | ZnS + PO4^3- | Zn3(PO4)2↓ + 3 S^2- = 3 ZnS↓ + 2 PO4^3-
+[Cu(NH3)4]^2+ | S | - | CuS | [Cu(NH3)4]^2+ + S^2- = CuS↓ + 4 NH3
+[Zn(NH3)4]^2+ | S | - | ZnS | [Zn(NH3)4]^2+ + S^2- = ZnS↓ + 4 NH3
+[Cd(NH3)4]^2+ | S | - | CdS | [Cd(NH3)4]^2+ + S^2- = CdS↓ + 4 NH3
+[Ni(NH3)6]^2+ | S | - | NiS | [Ni(NH3)6]^2+ + S^2- = NiS↓ + 6 NH3
+[Co(NH3)6]^2+ | S | - | CoS | [Co(NH3)6]^2+ + S^2- = CoS↓ + 6 NH3
+[Ag(NH3)2]^+ | S | - | Ag2S | 2 [Ag(NH3)2]^+ + S^2- = Ag2S↓ + 4 NH3
+[Pb(OH)4]^2- | S | - | PbS | [Pb(OH)4]^2- + S^2- = PbS↓ + 4 OH^-
+[Zn(OH)4]^2- | S | - | ZnS | [Zn(OH)4]^2- + S^2- = ZnS↓ + 4 OH^-
+AgCl | Br | - | AgBr + Cl^- | AgCl↓ + Br^- = AgBr↓ + Cl^-
+AgCl | I | - | AgI + Cl^- | AgCl↓ + I^- = AgI↓ + Cl^-
+AgBr | I | - | AgI + Br^- | AgBr↓ + I^- = AgI↓ + Br^-
+Ag2O | Cl | - | AgCl | Ag2O↓ + 2 Cl^- + H2O = 2 AgCl↓ + 2 OH^-
+Ag2CO3 | Cl | - | AgCl + CO3^2- | Ag2CO3↓ + 2 Cl^- = 2 AgCl↓ + CO3^2-
+Ag3PO4 | Cl | - | AgCl + PO4^3- | Ag3PO4↓ + 3 Cl^- = 3 AgCl↓ + PO4^3-
+Ag2CrO4 | Cl | - | AgCl + CrO4^2- | Ag2CrO4↓ + 2 Cl^- = 2 AgCl↓ + CrO4^2-
+Ag2O | Br | - | AgBr | Ag2O↓ + 2 Br^- + H2O = 2 AgBr↓ + 2 OH^-
+Ag2CO3 | Br | - | AgBr + CO3^2- | Ag2CO3↓ + 2 Br^- = 2 AgBr↓ + CO3^2-
+Ag3PO4 | Br | - | AgBr + PO4^3- | Ag3PO4↓ + 3 Br^- = 3 AgBr↓ + PO4^3-
+Ag2CrO4 | Br | - | AgBr + CrO4^2- | Ag2CrO4↓ + 2 Br^- = 2 AgBr↓ + CrO4^2-
+[Ag(NH3)2]^+ | Br | - | AgBr | [Ag(NH3)2]^+ + Br^- = AgBr↓ + 2 NH3
+Ag2O | I | - | AgI | Ag2O↓ + 2 I^- + H2O = 2 AgI↓ + 2 OH^-
+Ag2CO3 | I | - | AgI + CO3^2- | Ag2CO3↓ + 2 I^- = 2 AgI↓ + CO3^2-
+Ag3PO4 | I | - | AgI + PO4^3- | Ag3PO4↓ + 3 I^- = 3 AgI↓ + PO4^3-
+Ag2CrO4 | I | - | AgI + CrO4^2- | Ag2CrO4↓ + 2 I^- = 2 AgI↓ + CrO4^2-
+[Ag(NH3)2]^+ | I | - | AgI | [Ag(NH3)2]^+ + I^- = AgI↓ + 2 NH3
+PbCl2 | I | - | PbI2 + Cl^- | PbCl2↓ + 2 I^- = PbI2↓ + 2 Cl^-
+PbCl2 | SO4 | - | PbSO4 + Cl^- | PbCl2↓ + SO4^2- = PbSO4↓ + 2 Cl^-
+BaCO3 | SO4 | - | BaSO4 + CO3^2- | BaCO3↓ + SO4^2- = BaSO4↓ + CO3^2-
+PbCl2 | CO3 | - | PbCO3 + Cl^- | PbCl2↓ + CO3^2- = PbCO3↓ + 2 Cl^-
+PbI2 | CO3 | - | PbCO3 + I^- | PbI2↓ + CO3^2- = PbCO3↓ + 2 I^-
+PbSO4 | CO3 | - | PbCO3 + SO4^2- | PbSO4↓ + CO3^2- = PbCO3↓ + SO4^2-
+CaSO4 | CO3 | - | CaCO3 + SO4^2- | CaSO4↓ + CO3^2- = CaCO3↓ + SO4^2-
+SrSO4 | CO3 | - | SrCO3 + SO4^2- | SrSO4↓ + CO3^2- = SrCO3↓ + SO4^2-
+PbCl2 | PO4 | - | Pb3(PO4)2 + Cl^- | 3 PbCl2↓ + 2 PO4^3- = Pb3(PO4)2↓ + 6 Cl^-
+PbSO4 | PO4 | - | Pb3(PO4)2 + SO4^2- | 3 PbSO4↓ + 2 PO4^3- = Pb3(PO4)2↓ + 3 SO4^2-
+CaSO4 | PO4 | - | Ca3(PO4)2 + SO4^2- | 3 CaSO4↓ + 2 PO4^3- = Ca3(PO4)2↓ + 3 SO4^2-
+Ag2CO3 | PO4 | - | Ag3PO4 + CO3^2- | 3 Ag2CO3↓ + 2 PO4^3- = 2 Ag3PO4↓ + 3 CO3^2-
+AgCl | S2O3 | f | [Ag(S2O3)2]^3- + Cl^- | AgCl↓ + 2 S2O3^2- = [Ag(S2O3)2]^3- + Cl^-
+AgBr | S2O3 | f | [Ag(S2O3)2]^3- + Br^- | AgBr↓ + 2 S2O3^2- = [Ag(S2O3)2]^3- + Br^-
+I2 | S2O3 | - | S4O6^2- + I^- | I2 + 2 S2O3^2- = 2 I^- + S4O6^2-
+[Zn(OH)4]^2- | H | k | Zn(OH)2 | [Zn(OH)4]^2- + 2 H^+ = Zn(OH)2↓ + 2 H2O
+[Zn(OH)4]^2- | H | f | Zn^2+ | [Zn(OH)4]^2- + 4 H^+ = Zn^2+ + 4 H2O
+[Pb(OH)4]^2- | H | k | Pb(OH)2 | [Pb(OH)4]^2- + 2 H^+ = Pb(OH)2↓ + 2 H2O
+[Pb(OH)4]^2- | H | f | Pb^2+ | [Pb(OH)4]^2- + 4 H^+ = Pb^2+ + 4 H2O
+[Sn(OH)4]^2- | H | k | Sn(OH)2 | [Sn(OH)4]^2- + 2 H^+ = Sn(OH)2↓ + 2 H2O
+[Sn(OH)4]^2- | H | f | Sn^2+ | [Sn(OH)4]^2- + 4 H^+ = Sn^2+ + 4 H2O
+[Al(OH)4]^- | H | k | Al(OH)3 | [Al(OH)4]^- + H^+ = Al(OH)3↓ + H2O
+[Al(OH)4]^- | H | f | Al^3+ | [Al(OH)4]^- + 4 H^+ = Al^3+ + 4 H2O
+[Cr(OH)4]^- | H | k | Cr(OH)3 | [Cr(OH)4]^- + H^+ = Cr(OH)3↓ + H2O
+[Cr(OH)4]^- | H | f | Cr^3+ | [Cr(OH)4]^- + 4 H^+ = Cr^3+ + 4 H2O
+[Al(OH)4]^- | NH4 | - | Al(OH)3 + NH3 | [Al(OH)4]^- + NH4^+ = Al(OH)3↓ + NH3↑ + H2O
+[Cu(NH3)4]^2+ | H | k | Cu(OH)2 | [Cu(NH3)4]^2+ + 2 H^+ + 2 H2O = Cu(OH)2↓ + 4 NH4^+
+[Cu(NH3)4]^2+ | H | f | Cu^2+ | [Cu(NH3)4]^2+ + 4 H^+ = Cu^2+ + 4 NH4^+
+[Zn(NH3)4]^2+ | H | k | Zn(OH)2 | [Zn(NH3)4]^2+ + 2 H^+ + 2 H2O = Zn(OH)2↓ + 4 NH4^+
+[Zn(NH3)4]^2+ | H | f | Zn^2+ | [Zn(NH3)4]^2+ + 4 H^+ = Zn^2+ + 4 NH4^+
+[Cd(NH3)4]^2+ | H | k | Cd(OH)2 | [Cd(NH3)4]^2+ + 2 H^+ + 2 H2O = Cd(OH)2↓ + 4 NH4^+
+[Cd(NH3)4]^2+ | H | f | Cd^2+ | [Cd(NH3)4]^2+ + 4 H^+ = Cd^2+ + 4 NH4^+
+[Ni(NH3)6]^2+ | H | k | Ni(OH)2 | [Ni(NH3)6]^2+ + 4 H^+ + 2 H2O = Ni(OH)2↓ + 6 NH4^+
+[Ni(NH3)6]^2+ | H | f | Ni^2+ | [Ni(NH3)6]^2+ + 6 H^+ = Ni^2+ + 6 NH4^+
+[Ag(NH3)2]^+ | H | - | Ag^+ | [Ag(NH3)2]^+ + 2 H^+ = Ag^+ + 2 NH4^+`;
+
+/* A 3. reagens ionja nem változtatja meg ezeket a csapadékokat, komplexeket. ion | anyagok */
+const HARMADIK_NINCS = `
+H | AgCl AgBr AgI AgSCN PbCl2 PbSO4 CaSO4 SrSO4 BaSO4 CoS NiS CuS PbS Ag2S HgS Bi2S3 H2SiO3 S I2 Cr2O7^2-
+OH | Ag2O Cu(OH)2 Bi(OH)3 Cd(OH)2 Co(OH)2 Ni(OH)2 MnO(OH)2 Fe(OH)2 Fe(OH)3 Ca(OH)2 Sr(OH)2 Mg(OH)2 AgCl AgBr AgI CaCO3 SrCO3 BaCO3 MgCO3·Mg(OH)2 Ca3(PO4)2 Ba3(PO4)2 CaSO4 SrSO4 BaSO4 PbS Ag2S CuS HgS Bi2S3 CdS CoS NiS MnS FeS ZnS [Pb(OH)4]^2- [Zn(OH)4]^2- [Sn(OH)4]^2- [Sn(OH)6]^2- [Al(OH)4]^- [Cr(OH)4]^-
+NH3 | Pb(OH)2 Bi(OH)3 Sn(OH)2 Sn(OH)4 MnO(OH)2 Fe(OH)2 Fe(OH)3 Al(OH)3 Mg(OH)2 AgI PbCl2 PbSO4 CaSO4 SrSO4 BaSO4 CaCO3 SrCO3 BaCO3 PbCO3 AlPO4 FePO4 Ca3(PO4)2 Ba3(PO4)2 Pb3(PO4)2 PbS Ag2S CuS HgS CdS CoS NiS MnS FeS ZnS [Pb(OH)4]^2- [Al(OH)4]^- [Ag(NH3)2]^+ [Cu(NH3)4]^2+ [Zn(NH3)4]^2+ [Cd(NH3)4]^2+ [Ni(NH3)6]^2+ [Co(NH3)6]^2+
+S | CaCO3 SrCO3 BaCO3 CaSO4 SrSO4 BaSO4 Ca3(PO4)2 Ba3(PO4)2 Ca(OH)2 Sr(OH)2 Mg(OH)2 PbS Ag2S CuS HgS CdS CoS NiS MnS FeS ZnS [Al(OH)4]^- [Cr(OH)4]^-
+CO3 | AgCl AgBr AgI BaSO4 Al(OH)3 Fe(OH)3 Cr(OH)3 Cu(OH)2 Ni(OH)2 Co(OH)2 Zn(OH)2 Fe(OH)2 PbS Ag2S CuS CdS CoS NiS MnS FeS ZnS CaCO3 SrCO3 BaCO3 PbCO3 Ag2CO3 ZnCO3 NiCO3 CoCO3 CdCO3 MnCO3 Cu2(OH)2CO3 MgCO3·Mg(OH)2 [Al(OH)4]^- [Zn(OH)4]^2- [Pb(OH)4]^2- [Cr(OH)4]^- [Ag(NH3)2]^+ [Cu(NH3)4]^2+ [Zn(NH3)4]^2+ [Ni(NH3)6]^2+
+PO4 | AgCl AgBr AgI BaSO4 Al(OH)3 Fe(OH)3 Cr(OH)3 Cu(OH)2 Ni(OH)2 Co(OH)2 Zn(OH)2 Fe(OH)2 PbS Ag2S CuS CdS CoS NiS MnS FeS ZnS Ag3PO4 AlPO4 FePO4 Ca3(PO4)2 Ba3(PO4)2 Pb3(PO4)2 Cu3(PO4)2 Co3(PO4)2 Ni3(PO4)2 Zn3(PO4)2 [Al(OH)4]^- [Zn(OH)4]^2- [Cr(OH)4]^- [Ag(NH3)2]^+ [Cu(NH3)4]^2+ [Zn(NH3)4]^2+
+Cl | AgCl AgBr AgI AgSCN Ag2S PbCl2 PbS Pb(OH)2 PbCO3 PbSO4 PbCrO4 Pb3(PO4)2 [Ag(NH3)2]^+ [Pb(OH)4]^2- HgS
+Br | AgBr AgI Ag2S PbS
+I | AgI Ag2S PbI2 PbS [Pb(OH)4]^2- Al(OH)3 Zn(OH)2 Ni(OH)2 Co(OH)2 Fe(OH)2 Mg(OH)2 [Al(OH)4]^- [Zn(OH)4]^2- [Zn(NH3)4]^2+ [Ni(NH3)6]^2+ [Cr(OH)4]^-
+SO4 | PbSO4 PbS PbCrO4 CaSO4 SrSO4 BaSO4 CaCO3 Ca3(PO4)2
+S2O3 | CuI Fe^2+`;
+
 /* =============================================================
    2. AZ ADATOK BEOLVASÁSA
    ============================================================= */
@@ -933,7 +1156,7 @@ function reakciok(A, B, mennyi) {
   const ki = [];
   if (B.reagens) {
     for (const i of A.ionok) {
-      const s = SOR[i + '~' + B.id];
+      const s = SOR[i + '~' + B.id] || (B.id === 'ccHCl' && ['CO3', 'HCO3', 'S', 'SO3'].includes(i) ? SOR['H~' + i] : undefined); // a tömény sósav is sav
       if (!s) continue;
       const tobbi = A.ionok.filter(x => x !== i);
       const zavar = kation(i) ? tobbi.some(x => !['Cl', 'NO3', 'SO4'].includes(x))
@@ -1009,6 +1232,206 @@ function probaKep(er, p) { // a próba utáni rajz
   return { ...er, l: marad ? er.l.concat(l.filter(x => x.mi === 'papír')) : l.some(x => x.mi === 'fázis') ? er.l.concat(l) : l, szin: !old && /szín eltűnik/.test(p.t) ? SZIN['színtelen'] : marad || !old ? er.szin : SZIN[old.szin], proba: true };
 }
 
+/* -------------------------------------------------------------
+   A 3. REAGENS
+   Az első két anyag keverékéből kiolvassuk, mi van a kémcsőben:
+     szil = csapadékok, oldott = komplexek és más oldott termékek, ion = az oldatban maradt ionok.
+   Ezután a HARMADIK táblázat (csapadék, komplex) és a REAKCIOK (szabad ionok) alapján
+   számoljuk ki, mit tesz a harmadik. Ahol nincs adat, az eredmény undefined, és azt nem kínáljuk fel.
+   ------------------------------------------------------------- */
+const HARM = {}, HNINCS = new Set(), KEPION = {}, ANYAGSZIN = {}, SZILARD = new Set();
+for (const i of Object.values(ION)) KEPION[i.kep] = i.id;
+for (const [mi, ion, mikor, p, e] of sorok(HARMADIK)) for (const m of mikor === '-' ? 'kf' : mikor) HARM[mi + '~' + ion + '~' + m] = { p, e };
+for (const [ion, l] of sorok(HARMADIK_NINCS, 0)) for (const x of l.split(' ')) HNINCS.add(x + '~' + ion);
+const GAZOK = { CO2: 'színtelen, szagtalan gáz', H2S: 'színtelen, záptojásszagú gáz', SO2: 'színtelen, fullasztó szagú gáz', NH3: 'színtelen, szúrós szagú gáz' };
+// egy vagy több egyenlet végén megmaradó anyagok, nyilakkal együtt
+function vegtermek(e) {
+  const jobb = [], bal = new Set(), tiszta = x => x.trim().replace(/^\d+ /, '');
+  for (const q of e.split(' ; ')) { const [b, j] = q.split(' = '); if (!j) continue; b.split(' + ').forEach(x => bal.add(tiszta(x))); jobb.push(...j.split(' + ').map(tiszta)); }
+  return [...new Set(jobb)].filter(x => !bal.has(x));
+}
+// a csapadékok és az oldott termékek színe a fő táblázatból
+for (const s of SOROK) for (const x of [s.K, s.F]) {
+  const v = vegtermek(x.e), l = latvany(x.t), cs = l.find(y => y.mi === 'csapadék'), o = l.find(y => y.mi === 'oldat');
+  const sz = v.filter(y => y.endsWith('↓')).map(y => y.slice(0, -1));
+  sz.forEach(y => SZILARD.add(y));
+  if (cs && sz.length) ANYAGSZIN[sz.join(' + ')] ??= cs.szin;
+  if (o) v.filter(y => !/[↓↑]/.test(y) && !KEPION[y] && y !== 'H2O' && y !== 'X^-').forEach(y => ANYAGSZIN[y] ??= o.szin);
+}
+ANYAGSZIN.S = 'sárga';
+const anyagSzin = x => ANYAGSZIN[x] || 'színtelen';
+const FOLDFEM = ['Ca', 'Sr', 'Ba'], BAZIS = ['OH', 'NH3', 'CO3', 'HCO3', 'S', 'SO3', 'PO4', 'HPO4', 'S2O3', 'SiO3', 'Sx', 'BO'];
+const HALOGEN = /^Ag(Cl|Br|I)$/, HIDROXID = /\(OH\)|^Ag2O$/, KENES = /^(Pb|Ag2|Cu|Hg|Cd|Co|Ni|Mn|Fe|Zn)S$/;
+// ha egy ionra több partner is vár, a kevés anyag a legrosszabbul oldódót adja
+const SORREND = { Ag: 'S I Br SCN NH3 Cl OH CrO4 PO4 CO3 SO3 SO4', Ba: 'SO4 CrO4 CO3 PO4 SO3', Ca: 'C2O4 PO4 CO3 SO4 OH', Sr: 'SO4 CrO4 CO3 C2O4 OH', Pb: 'S CrO4 PO4 CO3 OH NH3 SO4 I Br Cl' };
+const rang = (k, p) => { const i = (SORREND[k] || 'S FeCN4 FeCN3 OH NH3 PO4 CO3').split(' ').indexOf(p); return i < 0 ? 99 : i; };
+
+function allapot(er) { // mi van a kémcsőben az első összeöntés után?
+  if (er.B.reagens || er.igazi.some(x => x.s.b && ANYAG[x.s.b] && ANYAG[x.s.b].reagens)) return undefined;
+  let ion = [...new Set([...er.A.ionok, ...er.B.ionok])];
+  const szil = [], oldott = [], uj = [];
+  for (const { s, all } of er.igazi) {
+    ion = ion.filter(i => i !== (all === 'K' ? s.b : s.a));
+    const cs = [];
+    for (const x of vegtermek(s[all].e)) {
+      const n = x.replace(/[↓↑]/, '');
+      if (x.endsWith('↓')) cs.push(n);
+      else if (x.endsWith('↑') || ['H2O', 'X^-', 'OH^-', 'H^+'].includes(n)) continue;
+      else if (KEPION[n]) uj.push(KEPION[n]);
+      else oldott.push(n);
+    }
+    if (!!cs.length !== /csapadék/.test(s[all].t.replace(/^a leváló csapadék feloldódik/, ''))) return undefined;
+    if (cs.length) { szil.push(cs.join(' + ')); ANYAGSZIN[cs.join(' + ')] = latvany(s[all].t).find(y => y.mi === 'csapadék').szin; }
+  }
+  return { szil: [...new Set(szil)], oldott: [...new Set(oldott)], ion: [...new Set([...ion, ...uj])], szin: er.szin };
+}
+// egy meglévő anyag és a 3. reagens egyik ionja: táblázatsor, null (nem változik) vagy undefined (nincs adat)
+function valtozas(x, i, m, C) {
+  if (C.id === 'HNO3' && KENES.test(x) && !['ZnS', 'MnS', 'FeS', 'CdS', 'Ag2S'].includes(x) || C.id === 'HNO3' && /^(PbI2|I2)$/.test(x)) return undefined;
+  const h = HARM[x + '~' + i + '~' + (m === 1 ? 'k' : 'f')];
+  if (h) return h;
+  if (HARM[x + '~' + i + '~f']) return null; // csak a feleslege hat rá
+  if (HNINCS.has(x + '~' + i) || ['NO3', 'ClO4', 'Na', 'K', 'Li'].includes(i)) return null;
+  const fem = (x.match(/^\[?([A-Z][a-z]?)/) || [])[1], sajat = kation(i) && ION[i].kep.startsWith(fem + '^') || i === 'Hg2' && fem === 'Hg';
+  const komplex = x[0] === '[', hidr = HIDROXID.test(x) && !komplex;
+  if (i === 'NH4') return HALOGEN.test(x) || KENES.test(x) || /^(Al|Fe|Cr)\(OH\)3$|SO4$|^\[.*NH3|^I2$|PO4|^(Ca|Sr|Ba|Pb)CO3$/.test(x) ? null : undefined;
+  if (kation(i) && i !== 'H') {
+    if (sajat && !komplex) return null;
+    if (HALOGEN.test(x) || /^(BaSO4|S)$/.test(x)) return null;
+    if (FOLDFEM.includes(i) && (hidr || KENES.test(x) || komplex && /OH|NH3/.test(x) || x === 'I2')) return null;
+    if (i === 'Ag' && (hidr && fem !== 'Ag' && x !== 'Fe(OH)2' && x !== 'Sn(OH)2' && !/X/.test(x) || /^\[(Al|Zn|Pb|Cr)\(OH/.test(x) || /NH3/.test(x))) return null;
+    return undefined;
+  }
+  if (i === 'Cl' || i === 'Br') return ['Ag', 'Pb', 'Hg', 'Sn', 'Bi'].includes(fem) && x !== 'S' || x === 'CuI' ? undefined : null;
+  if (i === 'SO4') return ['Ba', 'Sr', 'Ca', 'Pb', 'Hg'].includes(fem) ? undefined : null;
+  return undefined;
+}
+// A teljes 3. lépés. er: az első két anyag kísérlete, C: a harmadik anyag, m: 1 = kevés, 2 = feleslegben
+function harmadik(er, C, m) {
+  const all = allapot(er);
+  if (!all) return undefined;
+  if (C.reagens && C.id !== 'ccHCl') return undefined;
+  const cIon = C.reagens ? ['H', 'Cl'] : C.ionok, sav = cIon.includes('H');
+  const szabad = all.ion;
+  const lug = szabad.filter(i => BAZIS.includes(i)), savas = all.ion.includes('H');
+  const kis = m === 1, valt = [], e = [], p = [], gaz = [], megj = [], ujszil = [], ujold = [], felszab = [];
+  let szil = [...all.szil], oldott = [...all.oldott], oldatszin = null, hat = false;
+  if (C.reagens && (all.szil.length || all.oldott.length)) return undefined;
+
+  // 1. a meglévő csapadékok és komplexek
+  const semleges = kis && (sav && lug.length || savas && cIon.some(i => BAZIS.includes(i)));
+  for (const x of [...szil, ...oldott]) for (const i of cIon) {
+    const v = valtozas(x, i, m, C);
+    if (v === undefined) return undefined;
+    const szilard = szil.includes(x);
+    if (!v || semleges && (szilard || savas)) continue;
+    if (semleges) megj.push('Előbb a feleslegben lévő lúgot vagy ammóniát közömbösíti, a csapadék csak ezután válik le.');
+    hat = true;
+    e.push(v.e);
+    const cs = [], ered = vegtermek(v.e);
+    for (const y of v.p.split(' + ')) {
+      p.push(y);
+      if (ered.includes(y + '↑')) gaz.push(y);
+      else if (SZILARD.has(y)) cs.push(y);
+      else if (KEPION[y]) felszab.push(KEPION[y]);
+      else ujold.push(y);
+    }
+    if (szilard) {
+      const regi = anyagSzin(x), uj = cs.length && anyagSzin(cs[0]);
+      if (cs.length) { szil = szil.filter(y => y !== x); valt.push(regi === uj ? `a csapadék ${uj} marad` : `a ${regi} csapadék helyett ${uj} csapadék`); }
+      else if (kis) valt.push('a csapadék egy része feloldódik');
+      else { szil = szil.filter(y => y !== x); valt.push('a csapadék feloldódik'); }
+    } else {
+      oldott = oldott.filter(y => y !== x);
+      if (cs.length) valt.push(`${anyagSzin(cs[0])} csapadék`);
+      else if (HARM[x + '~' + i + '~k'] && SZILARD.has(HARM[x + '~' + i + '~k'].p)) valt.push('a leváló csapadék feloldódik');
+      if (x === 'I2') valt.push('a barna szín eltűnik');
+    }
+    ujszil.push(...cs);
+    break;
+  }
+
+  // 2. a szabad ionok és a harmadik anyag ionjai
+  const lista = [];
+  const feltesz = (a, b, F) => { // F: b (a harmadik anyag ionja) van feleslegben
+    if (kation(a) === kation(b)) return !TILOS.has(a + '~' + b);
+    if (C.id === 'Ca(OH)2' && (er.A === C || er.B === C) && [a, b].every(i => C.ionok.includes(i))) return true; // a meszes víz magában nem csapódik ki
+    if (HNINCS.has(ION[a].kep + '~' + b)) return true;
+    const s = kation(a) ? par(a, b) : par(b, a);
+    if (!s) return false;
+    if (!s.semmi) lista.push({ s, all: kation(a) === F ? 'F' : 'K', a, b });
+    return true;
+  };
+  for (const a of szabad) for (const b of cIon) if (!feltesz(a, b, !kis)) return undefined;
+  for (const a of all.ion) for (const b of cIon) if (TILOS.has(a + '~' + b)) return undefined;
+  if (C.reagens) for (const a of szabad) if (kation(a)) {
+    const s = SOR[a + '~' + C.id]; if (!s && !ALKALI.includes(a)) return undefined;
+    if (s && !s.semmi && !kis) lista.push({ s, all: 'F', a, b: 'Cl' });
+  }
+  let el = lista;
+  if (kis) { // a kevés anyag a legerősebb partnerrel reagál
+    for (const b of cIon) {
+      const l = el.filter(x => x.b === b); if (l.length < 2) continue;
+      let marad = l;
+      if (kation(b) && b !== 'H') { const min = Math.min(...l.map(x => rang(b, x.a))); marad = l.filter(x => rang(b, x.a) === min); }
+      else if (l.some(x => x.a === 'H') && BAZIS.includes(b)) marad = l.filter(x => x.a === 'H' || b === 'S' && ['Ag', 'Pb', 'Cu', 'Hg', 'Hg2', 'Bi', 'Cd', 'Sn2', 'Sn4'].includes(x.a));
+      else if (b === 'OH') { const f = l.filter(x => x.a !== 'NH4'); if (f.length) marad = f; }
+      el = el.filter(x => x.b !== b || marad.includes(x));
+    }
+  }
+  // 3. a feloldott csapadékból, komplexből felszabaduló fémion az oldat anionjaival
+  const kor = [...new Set([...szabad.filter(i => !(sav && BAZIS.includes(i))), ...cIon])].filter(i => !kation(i));
+  for (const f of new Set(felszab)) if (kation(f) && f !== 'H' && f !== 'NH4') {
+    const l = kor.map(i => [i, par(f, i)]);
+    if (l.some(x => !x[1])) return undefined;
+    const jo = l.filter(x => !x[1].semmi).sort((x, y) => rang(f, x[0]) - rang(f, y[0]))[0];
+    if (jo && !el.some(x => x.s === jo[1])) el.push({ s: jo[1], all: 'K', a: f, b: jo[0] });
+  }
+
+  const fogy = new Set();
+  for (const { s, all: k, a, b } of el) {
+    const r = s[k]; hat = true;
+    if (r.e !== '-') e.push(r.e);
+    p.push(r.p);
+    fogy.add(cIon.includes(b) && !kis ? a : b);
+    if (r.t === SEMMI.t) continue;
+    for (const resz of r.t.split('; ')) {
+      const o = latvany(resz)[0], feloldva = /^a leváló csapadék feloldódik/.test(resz);
+      if (o.mi === 'gáz') { gaz.push(resz); continue; }
+      if (o.mi === 'oldat') { oldatszin = o.szin; if (feloldva && !valt.includes('a csapadék feloldódik')) valt.push('a leváló csapadék feloldódik'); continue; }
+      if (o.mi === 'csapadék') {
+        const nev = vegtermek(r.e).filter(y => y.endsWith('↓')).map(y => y.slice(0, -1)).join(' + ');
+        if (ujszil.includes(nev)) continue;
+        valt.push(szil.includes(nev) ? `további ${resz}` : resz);
+        ujszil.push(nev);
+        ANYAGSZIN[nev] = o.szin;
+      }
+    }
+  }
+  // 4. ami végül a kémcsőben van
+  const regi = all.szil.find(x => !szil.includes(x)), old1 = valt.indexOf('a csapadék feloldódik'), csere = ujszil.find(x => valt.includes(anyagSzin(x) + ' csapadék'));
+  if (old1 >= 0 && csere) { // az egyik csapadék eltűnik, a másik leválik
+    valt.splice(valt.indexOf(anyagSzin(csere) + ' csapadék'), 1);
+    valt[old1] = anyagSzin(regi) === anyagSzin(csere) ? `a csapadék ${anyagSzin(csere)} marad` : `a ${anyagSzin(regi)} csapadék helyett ${anyagSzin(csere)} csapadék`;
+  }
+  const vegSzil = [...new Set([...szil, ...ujszil])];
+  if (oldatszin === null) {
+    const old = [...ujold, ...oldott].map(anyagSzin), i = [...szabad.filter(x => !fogy.has(x)), ...felszab, ...(kis ? [] : cIon)].map(x => ION[x].szin);
+    oldatszin = [...old, ...i].find(x => x !== 'színtelen') || 'színtelen';
+  } else if (oldatszin === 'színtelen') oldatszin = [...oldott, ...ujold].map(anyagSzin).find(x => x !== 'színtelen') || 'színtelen';
+  const elotte = all.oldott.map(anyagSzin).concat(all.ion.map(x => ION[x].szin)).find(x => x !== 'színtelen') || 'színtelen';
+  if (valt.some(x => /feloldódik|eltűnik/.test(x)) && !vegSzil.length || oldatszin !== elotte) valt.push(`${oldatszin} oldat`);
+  if (vegSzil.length && valt.length > 1) { const n = valt.indexOf('a leváló csapadék feloldódik'); if (n >= 0 && ujszil.length) valt.splice(n, 1); }
+  if (valt.includes('a barna szín eltűnik') && szil.length) valt.splice(-1, 1, `${anyagSzin(szil[0])} csapadék`);
+  const gazok = [...new Set(gaz.map(g => GAZOK[g] || g))];
+  const t = valt.length || gazok.length ? [...new Set([...valt, ...gazok])].join('; ') : 'nincs további látható változás';
+  const l = [...vegSzil.map(x => ({ mi: 'csapadék', szin: anyagSzin(x), r: '' })), ...gazok.map(g => latvany(g)[0])];
+  const egyedi = x => [...new Set(x.filter(y => y && y !== '-'))];
+  const fo = egyedi(p.flatMap(x => x.split(/ [+→] /))).filter(x => x !== 'H2O' || p.length === 1), lenyeges = fo.filter(x => !KEPION[x] || p.join().includes('S4O6') || kation(KEPION[x]) && x !== 'NH4^+' && !el.some(y => y.a === KEPION[x] && felszab.includes(y.a)));
+  const sorokbol = el.map(x => x.s.megj).filter(Boolean);
+  return { A: er.A, B: er.B, C, mennyi: m, elozo: er, t, l, szin: SZIN[oldatszin], igazi: hat ? [1] : [], p: lenyeges.length ? lenyeges : fo, e: egyedi(e), megj: egyedi([...megj, ...sorokbol]) };
+}
+
 function indikator(ph) {
   return ph <= 2 ? ['erősen savas', '#d7263d', 'piros'] : ph <= 4 ? ['savas', '#ef7d22', 'narancssárga'] : ph < 7 ? ['gyengén savas', '#e6d32f', 'sárga']
     : ph === 7 ? ['semleges', '#5fae4b', 'zöld'] : ph <= 9 ? ['gyengén lúgos', '#2f9c95', 'kékeszöld'] : ['lúgos', '#27408b', 'sötétkék'];
@@ -1025,12 +1448,13 @@ const kep = f => ment(f).replace(/\^(\d*)([+-])/g, (_, n, j) => '<sup>' + n + (j
 
 /* A kémcső rajza. er: a kísérlet eredménye (vagy csak {A}) ; extra: indikátor, láng */
 function rajz(er, extra = {}) {
-  const A = er.A || { szin: 'színtelen' }, h0 = er.A ? 104 : 0, h = h0 + (er.mennyi === 1 ? 16 : er.mennyi === 2 ? 104 : 0), alj = 392;
+  const A = er.A || { szin: 'színtelen' }, elozo = er.elozo, h0 = elozo ? 104 + (elozo.mennyi === 1 ? 16 : 104) : er.A ? 104 : 0;
+  const h = h0 + (er.mennyi === 1 ? 16 : er.mennyi === 2 ? (elozo ? 74 : 104) : 0), alj = 392;
   const l = er.l || [], csap = l.filter(x => x.mi === 'csapadék'), gaz = l.filter(x => x.mi === 'gáz' && !x.esetleg)[0]; // az "esetleg" fejlődő gázt nem rajzoljuk
   const gyuru = l.find(x => x.mi === 'gyűrű'), fazis = l.find(x => x.mi === 'fázis'), papir = l.some(x => x.mi === 'papír');
   const lang = extra.lang || (l.find(x => x.mi === 'láng') || {}).szin;
   const ujon = er.mennyi && !er.proba && !extra.allo, uj = ujon ? 'uj' : '';
-  const cA = SZIN[A.szin], cB = er.B ? SZIN[er.B.szin] : cA, szin = er.szin || cA;
+  const cA = elozo ? elozo.szin : SZIN[A.szin], ont = er.C || er.B, cB = ont ? SZIN[ont.szin] : cA, szin = er.szin || cA;
   const s = [];
   // alap folyadék, majd az új szín
   s.push(`<rect x="110" y="${alj - h0}" width="80" height="${h0}" fill="${cA}" opacity=".82" class="${ujon ? 'regi' : ''}" ${er.mennyi && !ujon ? 'display="none"' : ''}/>`);
@@ -1039,24 +1463,30 @@ function rajz(er, extra = {}) {
   if (fazis) s.push(`<rect x="110" y="${alj - h - 42}" width="80" height="42" fill="${SZIN[fazis.szin]}" opacity=".8"/>`);
   if (gyuru) s.push(`<rect class="${uj}" x="110" y="${alj - h0 - 10}" width="80" height="16" fill="${SZIN[gyuru.szin]}"/>`);
   // csapadék: lebegő szemcsék és leülepedett réteg
-  csap.forEach((c, n) => {
-    const f = SZIN[c.szin], szegely = kever2(f, '#26323a', .45), mag = 58 / csap.length;
+  const elobb = elozo ? elozo.l.filter(x => x.mi === 'csapadék') : [], retegek = csap.map((c, n) => [c, n, csap.length, ujon ? (elobb.some(x => x.szin === c.szin) ? '' : 'ul') : '']);
+  // a 3. reagenstől eltűnő régi csapadék
+  if (ujon) elobb.forEach((c, n) => { if (!csap.some(x => x.szin === c.szin)) retegek.unshift([c, n, elobb.length, 'regi']); });
+  retegek.forEach(([c, n, db, mozog]) => {
+    const f = SZIN[c.szin], szegely = kever2(f, '#26323a', .45), mag = 58 / db;
     let sz = '';
     for (let i = 0; i < 46; i++) { // rögzített, de szórt helyek
       const vel = q => { const v = Math.sin((i + 1) * q + n * 5) * 43758.5; return v - Math.floor(v); };
-      const x = 115 + vel(12.9) * 70, y = alj - 60 - vel(78.2) * Math.max(20, h - 70), r = 1.6 + vel(37.7) * 3.2;
+      const x = 115 + vel(12.9) * 70, y = alj - 60 - vel(78.2) * Math.max(20, (mozog === 'ul' ? h : h0 || h) - 70), r = 1.6 + vel(37.7) * 3.2;
       sz += `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" stroke="${szegely}" stroke-width=".6"/>`;
     }
-    s.push(`<g class="${ujon ? 'ul' : ''}">${sz}<rect x="110" y="${alj - 58 + n * mag}" width="80" height="${mag + 2}" fill="${f}"/><path d="M110 ${alj - 58 + n * mag}q20 -9 40 0t40 0" fill="${f}" stroke="${szegely}"/></g>`);
+    s.push(`<g class="${mozog}">${sz}<rect x="110" y="${alj - 58 + n * mag}" width="80" height="${mag + 2}" fill="${f}"/><path d="M110 ${alj - 58 + n * mag}q20 -9 40 0t40 0" fill="${f}" stroke="${szegely}"/></g>`);
   });
   if (gaz) for (let i = 0; i < 12; i++)
     s.push(`<circle class="bu" style="animation-delay:${(1 + i * .16).toFixed(2)}s" cx="${118 + (i * 29) % 64}" cy="${alj - 30 - (i * 31) % 60}" r="${3 + i % 3}" fill="#fff" fill-opacity=".55" stroke="#5b7077"/>`);
   const gszin = gaz && gaz.szin !== 'színtelen' ? SZIN[gaz.szin] : '#ffffff';
   const felho = gaz ? [0, 1, 2, 3].map(i => `<ellipse class="go" style="animation-delay:${(1.2 + i * .7).toFixed(1)}s" cx="${136 + i * 10}" cy="74" rx="${20 + i * 3}" ry="13" fill="${gszin}" opacity=".7"/>`).join('') : '';
-  const hs = kever2(cB, '#6d858c', cB === SZIN['színtelen'] ? .35 : 0);
+  const hs = kever2(cB, '#6d858c', cB === SZIN['színtelen'] ? .5 : 0);
   const onto = !ujon ? '' : er.mennyi === 1
     ? [0, 1, 2, 3].map(i => `<circle class="cs" style="animation-delay:${i * .17}s" cx="150" cy="84" r="5" fill="${hs}"/>`).join('') + `<g class="regi"><path d="M144 34h12v34l-4 12h-4l-4-12z" fill="${cB}" stroke="#3c4d53" stroke-width="1.5"/><rect x="141" y="12" width="18" height="24" rx="8" fill="#8f2f1a"/></g>`
-    : `<path class="sg" d="M172 58Q150 62 150 90V${alj - h0}" fill="none" stroke="${hs}" stroke-width="11" stroke-linecap="round"/><g class="regi"><path d="M168 52l64-34 22 40-62 36z" fill="${cB}" opacity=".9" stroke="#3c4d53" stroke-width="2"/></g>`;
+    // feleslegben: a megdöntött kémcső alsó pereme a másik kémcső szájánál van, ott folyik ki az oldat
+    : `<path class="sg" d="M186 82Q174 82 173 98V${alj - h0}" fill="none" stroke="${hs}" stroke-width="8" stroke-linecap="round"/><g class="regi"><defs><clipPath id="onto"><path transform="translate(184 84) rotate(14)" d="M0 0H92a20 20 0 0 0 0 -40H0z"/></clipPath></defs>
+      <path transform="translate(184 84) rotate(14)" d="M0 0H92a20 20 0 0 0 0 -40H0z" fill="#fff" opacity=".4"/><rect x="180" y="79" width="125" height="60" fill="${cB}" opacity=".9" clip-path="url(#onto)"/>
+      <g transform="translate(184 84) rotate(14)" fill="none" stroke="#33464d" stroke-width="2.5"><path d="M0 0H92a20 20 0 0 0 0 -40H0"/><path d="M0 1V-41" stroke-width="5" stroke-linecap="round"/></g></g>`;
   const langrajz = lang ? `<g><path d="M250 372c-34-30-26-62-8-92 2 16 8 20 12 26 4-16 2-30-2-44 30 24 44 78 14 110z" fill="${SZIN[lang]}"/><path d="M252 370c-14-14-10-30 0-44 10 14 14 30 2 44z" fill="#fff" opacity=".55"/><rect x="243" y="372" width="20" height="38" fill="#4d5a5f"/></g>` : '';
   const ps = extra.ph !== undefined ? indikator(extra.ph)[1] : papir ? '#2f5fc4' : '';
   const papirrajz = ps ? `<g transform="rotate(-7 50 330)"><rect x="38" y="262" width="26" height="130" fill="#f7efcf" stroke="#8c8468"/><rect x="38" y="336" width="26" height="56" fill="${ps}"/></g>` : '';
@@ -1069,15 +1499,22 @@ function rajz(er, extra = {}) {
     <path d="M122 110v230" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".6"/>${onto}${langrajz}${papirrajz}</svg>`;
 }
 
-const uvegGomb = (a, valasztott, adat) => `<button class="uveg" data-${adat}="${ment(a.id)}" aria-pressed="${valasztott}" title="${ment(a.nev)}"><i style="background:${SZIN[a.szin]}"></i><span>${kep(a.kep)}</span></button>`;
+const uvegGomb = (a, valasztott, adat, volt) => `<button class="uveg${volt ? ' volt' : ''}" data-${adat}="${ment(a.id)}" aria-pressed="${valasztott}" title="${ment(a.nev)}"><i style="background:${SZIN[a.szin]}"></i><span>${kep(a.kep)}</span></button>`;
 
 // A reagenspolc csoportokra bontva
-function polc(lista, valasztott, adat) {
+const OSZTALY = ['I.', 'II.', 'III.', 'IV.', 'V.'];
+// a fémsók sorrendje: kationosztály, azon belül ábécé (a számok és zárójelek nem számítanak)
+const femsor = a => OSZTALY.indexOf(ION[a.ionok.find(i => kation(i) && !ALKALI.includes(i))].osztaly);
+const betuk = a => a.kep.replace(/[^A-Za-z]/g, '');
+function polc(lista, valasztott, adat, volt) {
   const cs = { 'Savak, bázisok oldata': [], 'Fémsók oldata': [], 'Nátrium-, kálium-, ammóniumsók oldata': [], 'Összetett reagensek': [] };
-  for (const a of lista) cs[a.reagens ? 'Összetett reagensek' : a.ionok.some(i => ['H', 'OH', 'NH3'].includes(i)) ? 'Savak, bázisok oldata'
+  for (const a of lista) cs[a.id === 'ccHCl' ? 'Savak, bázisok oldata' : a.reagens ? 'Összetett reagensek' : a.ionok.some(i => ['H', 'OH', 'NH3'].includes(i)) ? 'Savak, bázisok oldata'
     : a.ionok.some(i => kation(i) && !ALKALI.includes(i)) ? 'Fémsók oldata' : 'Nátrium-, kálium-, ammóniumsók oldata'].push(a);
+  cs['Fémsók oldata'].sort((a, b) => femsor(a) - femsor(b) || betuk(a).localeCompare(betuk(b), 'en') || a.kep.localeCompare(b.kep));
+  const h = cs['Savak, bázisok oldata'], cc = h.findIndex(a => a.id === 'ccHCl'), hcl = h.findIndex(a => a.id === 'HCl');
+  if (cc > 0) h.splice(hcl + 1, 0, h.splice(cc, 1)[0]);
   return `<div class="polc" data-polc="${adat}">` + Object.entries(cs).filter(([, l]) => l.length).map(([n, l]) =>
-    `<h3>${n}</h3><div class="${n[0] === 'Ö' ? 'szeles' : ''}">${l.map(a => uvegGomb(a, a.id === valasztott, adat)).join('')}</div>`).join('') + '</div>';
+    `<h3>${n}</h3><div class="${n[0] === 'Ö' ? 'szeles' : ''}">${l.map(a => uvegGomb(a, a.id === valasztott, adat, a.id === volt)).join('')}</div>`).join('') + '</div>';
 }
 
 /* =============================================================
@@ -1090,49 +1527,84 @@ const szintben = x => x.szint === 'i' || all.szint === 'o';
 const mennyiNev = m => m === 1 ? 'kevés' : 'feleslegben';
 
 /* ---------- 1. MÓD: KÍSÉRLETEZÉS ---------- */
-let K = {};
-function kIndit() { K = { A: null, B: null, mennyi: 0, proba: null, extra: null, uzenet: '' }; kRajzol(); }
-const kLehet = () => [...OLD, ...REAG].filter(b => szintben(b) && (!K.A || reakciok(K.A, b, 1)));
+let K = {}, kKiir = emlek.kiir !== false; // kKiir: a "Keletkezik" jelölőnégyzete
+function kIndit() { K = { A: null, B: null, mennyi: 0, proba: null, extra: null, uzenet: '', harom: false, C: null, m3: 0, beirt: '' }; kRajzol(); }
+const kPolcon = () => [...OLD, ...REAG].filter(b => szintben(b) || b.id === 'ccHCl'); // a tömény sósav az Irinyi szinten is kell
+const kElso = () => K.A && K.B && K.mennyi ? kiserlet(K.A, K.B, K.mennyi) : null;
+const kEredmeny = () => { const e = kElso(); return e && K.harom && K.C && K.m3 ? harmadik(e, K.C, K.m3) : e; };
+const kLehet = () => kPolcon().filter(b => !K.A || reakciok(K.A, b, 1));
 
 function kRajzol(animal = true) {
-  const { A, B, mennyi, proba, extra } = K;
-  const er = A && B && mennyi ? kiserlet(A, B, mennyi) : null;
-  const felirat = !A ? 'Üres kémcső' : `${kep(A.kep)}${er ? ` + ${mennyi === 1 ? 'kevés' : 'sok'} ${kep(B.kep)}` : ''}`;
+  const { A, B, C, mennyi, proba, extra } = K;
+  const elso = kElso(), er = kEredmeny(), lehet3 = !!elso && !!allapot(elso);
+  const adag = (m, x) => ` + ${m === 1 ? 'kevés' : 'sok'} ${kep(x.kep)}`;
+  const felirat = !A ? 'Üres kémcső' : `${kep(A.kep)}${er ? adag(mennyi, B) + (er.C ? adag(K.m3, C) : '') : ''}`;
   rajz(er ? (proba ? probaKep(er, proba) : er) : { A }, { ...(er ? {} : extra), felirat, allo: !animal });
   const tovabb = er && all.szint === 'o' ? probak(er) : [];
   $('eredmeny').innerHTML = !A ? '<p class="latvany">Válaszd ki a két oldatot</p><p>Utána döntsd el, hogy a másodikból keveset vagy felesleget adsz az elsőhöz.</p>'
     : !er ? `<p class="latvany">${ment(A.nev)}: ${A.szin} oldat</p>
       ${extra && extra.ph !== undefined ? `<p>Az univerzális indikátorpapír ${indikator(extra.ph)[2]}: az oldat ${indikator(extra.ph)[0]}.</p>` : ''}
       ${extra && 'lang' in extra ? `<p>${extra.lang ? 'A láng ' + extra.lang + '.' : 'Nincs jellemző lángfestés.'}</p>` : ''}`
-    : proba ? eredmenySzoveg({ t: proba.t, p: [proba.p], e: [proba.e].filter(x => x !== '-'), megj: [proba.megj].filter(Boolean) }, kep(proba.anyag) + ' + ' + kep(proba.muv)) + '<button class="mellek" data-t="vissza">Vissza az előző állapothoz</button>'
-    : eredmenySzoveg(er) + (tovabb.length ? `<h3>Vizsgáld tovább, ami keletkezett</h3><div class="sor">${tovabb.map(p => `<button class="mellek" data-proba="${ment(p.muv)}">${kep(p.muv)}</button>`).join('')}</div>` : '');
-  const osszes = [...OLD, ...REAG].filter(szintben).length, lehet = kLehet(), nincs = A ? osszes - 1 - lehet.length : 0;
+    : proba ? eredmenySzoveg({ t: proba.t, p: [proba.p], e: [proba.e].filter(x => x !== '-'), megj: [proba.megj].filter(Boolean) }, (kKiir ? kep(proba.anyag) : 'A keletkezett anyag') + ' + ' + kep(proba.muv), true) + '<button class="mellek" data-t="vissza">Vissza az előző állapothoz</button>'
+    : eredmenySzoveg(er, '', true) + (tovabb.length ? `<h3>Vizsgáld tovább, ami keletkezett</h3><div class="sor">${tovabb.map(p => `<button class="mellek" data-proba="${ment(p.muv)}">${kep(p.muv)}</button>`).join('')}</div>` : '');
+  const harom = K.harom && lehet3, lehet = harom ? kPolcon().filter(c => harmadik(elso, c, 1) || harmadik(elso, c, 2)) : kLehet();
+  const nincs = A ? kPolcon().length - (harom ? 0 : 1) - lehet.length : 0;
   const gorg = [...document.querySelectorAll('.polc')].map(p => p.scrollTop);
   $('jobb').innerHTML = `<div class="ket">
     <section><div class="cimsor"><h2>1. Mi legyen a kémcsőben?</h2></div>${polc(OLD.filter(szintben), A && A.id, 'a')}
       <div class="sor"><button class="mellek" data-t="ph" ${A ? '' : 'disabled'}>Indikátorpapír</button>${all.szint === 'o' ? `<button class="mellek" data-t="lang" ${A ? '' : 'disabled'}>Lángfestés</button>` : ''}<button class="mellek" data-t="ujra" ${A || B ? '' : 'disabled'}>Üres kémcső</button></div></section>
-    <section><div class="cimsor"><h2>2. Mit öntesz hozzá?</h2>${mennyiGombok(A && B)}</div>${polc(lehet, B && B.id, 'b')}
-      <p class="halvany">${K.uzenet || (nincs > 0 ? `${nincs} anyag most nincs a polcon, mert ehhez az oldathoz nincs róluk megbízható adat.` : 'Ha előbb kevés, majd több reagenst adsz, ugyanabban a kémcsőben folytatod.')}</p></section></div>`;
+    <section><div class="cimsor"><h2>${harom ? '3. Mit öntesz még hozzá?' : '2. Mit öntesz hozzá?'}</h2>${harom ? mennyiGombok(C && harmadik(elso, C, 1), C && harmadik(elso, C, 2)) : mennyiGombok(A && B)}</div>
+      <label class="pipa" title="${lehet3 ? 'Az eddigi keverékhez öntesz még egy anyagot' : 'Előbb öntsd össze az első két anyagot'}"><input type="checkbox" data-p="harom" ${harom ? 'checked' : ''} ${lehet3 ? '' : 'disabled'}>3. reagens</label>
+      ${polc(lehet, harom ? C && C.id : B && B.id, harom ? 'c' : 'b', harom ? B.id : '')}
+      <p class="halvany">${K.uzenet || (elso && !lehet3 ? 'Ehhez a keverékhez nincs megbízható adat 3. reagensről.' : harom && !C ? 'Válaszd ki, mit öntesz az eddigi keverékhez. ' : '') || (nincs > 0 ? `${nincs} anyag most nincs a polcon, mert ehhez ${harom ? 'a keverékhez' : 'az oldathoz'} nincs róluk megbízható adat.` : 'Ha előbb kevés, majd több reagenst adsz, ugyanabban a kémcsőben folytatod.')}</p></section></div>`;
   document.querySelectorAll('.polc').forEach((p, i) => p.scrollTop = gorg[i] || 0);
 }
-const mennyiGombok = lehet => `<div class="mennyi"><button class="fo" data-m="1" ${lehet ? '' : 'disabled'}>Kevés, cseppenként</button><button class="fo" data-m="2" ${lehet ? '' : 'disabled'}>Feleslegben</button></div>`;
-function eredmenySzoveg(er, cim = '') {
+const mennyiGombok = (lehet, sok = lehet) => `<div class="mennyi"><button class="fo" data-m="1" ${lehet ? '' : 'disabled'}>Kevés, cseppenként</button><button class="fo" data-m="2" ${sok ? '' : 'disabled'}>Feleslegben</button></div>`;
+// a keletkező anyagok külön-külön; szöveges leírásnál (pl. diazovegyület) nem kérünk képletet
+const termekek = er => er.p.flatMap(x => x.split(/ \+ | → |, majd /)).filter(x => x !== '-');
+const kerdezheto = l => l.length < 2 && !l.some(x => /[a-záéíóöőúüű]{4}/.test(x));
+function eredmenySzoveg(er, cim = '', valaszt = false) { // valaszt: van-e jelölőnégyzet a "Keletkezik" előtt
+  const l = termekek(er), ki = !valaszt || kKiir;
+  const nev = valaszt ? `<label class="kisnegyzet" title="Pipa: látszik a képlet, az egyenlet és a megjegyzés"><input type="checkbox" data-p="kiir" ${kKiir ? 'checked' : ''}><b>Keletkezik:</b></label>` : '<b>Keletkezik:</b>';
   return `${cim ? `<h3>${cim}</h3>` : ''}<p class="latvany">${ment(er.t)}</p>
-    <p><b>Keletkezik:</b> ${er.p.length ? er.p.map(kep).join(', ') : 'nincs reakció'}</p>
-    ${er.e.flatMap(e => e.split(' ; ')).map(e => `<p class="egyenlet">${kep(e)}</p>`).join('')}
-    ${er.megj.map(m => `<p class="halvany">${kep(m)}</p>`).join('')}`;
+    <div class="keletkezik">${nev} ${ki ? `<span>${er.p.filter(x => x !== '-').length ? er.p.map(kep).join(', ') : 'nincs reakció'}</span>`
+      : kerdezheto(l) ? `<input type="text" data-p="keplet" value="${ment(K.beirt)}" aria-label="Írd be a keletkező anyag képletét" placeholder="képlet" autocomplete="off" autocapitalize="off" spellcheck="false"><span id="beirt" aria-live="polite"></span>` : '<span class="halvany">több anyag</span>'}</div>
+    ${ki ? er.e.flatMap(e => e.split(' ; ')).map(e => `<p class="egyenlet">${kep(e)}</p>`).join('') + er.megj.map(m => `<p class="halvany">${kep(m)}</p>`).join('') : ''}`;
+}
+/* A begépelt képlet ellenőrzése. Mindegy, hogy AgCl2, AgCl₂, [Ag(NH3)2]+ vagy [Ag(NH3)2]^+ formában írja. */
+const egyszeru = s => s.normalize('NFKC').replace(/[−–—]/g, '-').replace(/[\s^{}\[\]↓↑]/g, '').replace(/[*.⋅•]/g, '·');
+function kepletJo(irt) {
+  const er = K.proba ? { p: [K.proba.p] } : kEredmeny(), jo = termekek(er)[0];
+  if (!jo) return /^(-|nincs.*|semmi)$/i.test(egyszeru(irt)) ? 'jo' : '';
+  const anion = [K.A, K.B].flatMap(x => x.ionok || []).filter(i => !kation(i) && /[^\d]\^-$/.test(ION[i].kep) || i === 'NO3').map(i => ION[i].kep.replace('^-', ''));
+  const jok = [jo, ...(/X/.test(jo) ? anion.map(x => jo.replace(/X(\d)/, /\d/.test(x) ? `(${x})$1` : x + '$1').replace('X', x)) : [])].map(egyszeru);
+  const s = egyszeru(irt);
+  return jok.includes(s) ? 'jo' : jok.some(x => x.toLowerCase() === s.toLowerCase()) ? 'betu' : '';
+}
+function kepletMutat(kesz) { // kesz: Enter vagy továbblépés után szól a hibáról is
+  const v = K.beirt.trim(), j = v && kepletJo(v);
+  $('beirt').innerHTML = !v ? '' : j === 'jo' ? `<b class="jol">✓ ${kep(v)}</b>` : kesz ? `<b class="rosszul">${j === 'betu' ? 'Figyelj a kis- és nagybetűkre' : 'Nem ez, próbáld újra'}</b>` : kep(v);
+}
+function kPipa(g) { // a két jelölőnégyzet
+  if (g.dataset.p === 'kiir') { kKiir = g.checked; mentes(); }
+  else { K.harom = g.checked; K.C = null; K.m3 = 0; K.proba = null; K.beirt = ''; K.uzenet = ''; }
+  kRajzol(false);
+  const uj = document.querySelector(`[data-p="${g.dataset.p}"]`); if (uj) uj.focus({ preventScroll: true });
 }
 function kKattint(d) {
-  K.uzenet = '';
+  K.uzenet = ''; K.beirt = '';
   if (d.t === 'ujra') return kIndit();
-  if (d.a) { K.A = ANYAG[d.a]; K.mennyi = 0; K.extra = null; K.proba = null; if (K.B && !reakciok(K.A, K.B, 1)) { K.uzenet = `${kep(K.B.kep)}: ehhez az oldathoz nincs róla megbízható adat, válassz mást.`; K.B = null; } }
-  else if (d.b) { K.B = ANYAG[d.b]; K.mennyi = 0; K.extra = null; K.proba = null; }
+  const elolrol = () => { K.mennyi = 0; K.extra = null; K.proba = null; K.harom = false; K.C = null; K.m3 = 0; };
+  if (d.a) { K.A = ANYAG[d.a]; elolrol(); if (K.B && !reakciok(K.A, K.B, 1)) { K.uzenet = `${kep(K.B.kep)}: ehhez az oldathoz nincs róla megbízható adat, válassz mást.`; K.B = null; } }
+  else if (d.b) { K.B = ANYAG[d.b]; elolrol(); }
+  else if (d.c) { K.C = ANYAG[d.c]; K.m3 = 0; K.proba = null; K.extra = null; }
+  else if (d.m && K.harom) { K.m3 = +d.m; K.proba = null; }
   else if (d.m) { K.mennyi = +d.m; K.proba = null; K.extra = null; }
-  else if (d.proba) K.proba = probak(kiserlet(K.A, K.B, K.mennyi)).find(p => p.muv === d.proba);
+  else if (d.proba) K.proba = probak(kEredmeny()).find(p => p.muv === d.proba);
   else if (d.t === 'vissza') { K.proba = null; return kRajzol(false); }
-  else if (d.t) { K.mennyi = 0; K.proba = null; K.extra = d.t === 'ph' ? { ph: K.A.ph } : d.t === 'lang' ? { lang: langja(K.A) } : null; }
+  else if (d.t) { elolrol(); K.extra = d.t === 'ph' ? { ph: K.A.ph } : d.t === 'lang' ? { lang: langja(K.A) } : null; }
   else return;
-  kRajzol();
+  kRajzol(!d.c);
   if (d.m || d.proba || d.t) mutat('kemcso');
 }
 function mutat(id) { // telefonon odagörget, ha nem látszik
@@ -1425,7 +1897,7 @@ function adattar() {
 /* =============================================================
    6. INDÍTÁS ÉS GOMBOK
    ============================================================= */
-function mentes() { try { localStorage.setItem('kemcsolabor', JSON.stringify({ ...all, verseny: tVerseny })); } catch { } }
+function mentes() { try { localStorage.setItem('kemcsolabor', JSON.stringify({ ...all, verseny: tVerseny, kiir: kKiir })); } catch { } }
 function indit() {
   document.querySelectorAll('[data-szint]').forEach(b => b.setAttribute('aria-pressed', b.dataset.szint === all.szint));
   document.querySelectorAll('[data-mod]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mod === all.mod));
@@ -1467,6 +1939,8 @@ document.addEventListener('pointerdown', e => {
 for (const x of ['pointerup', 'pointercancel']) document.addEventListener(x, () => clearTimeout(nyomas));
 document.addEventListener('keydown', () => { elnyom = false; });
 $('kereso').addEventListener('input', adattar);
+document.addEventListener('change', e => { const p = e.target.dataset.p; if (p === 'keplet') kepletMutat(true); else if (p) kPipa(e.target); });
+document.addEventListener('input', e => { if (e.target.dataset.p === 'keplet') { K.beirt = e.target.value; kepletMutat(false); } });
 indit();
 }
 </script>
