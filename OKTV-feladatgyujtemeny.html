@@ -185,6 +185,53 @@ header .jobb{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
 #nagykep{border:0;padding:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;background:#fff;overflow:auto;cursor:zoom-out}
 #nagykep img{display:block;margin:60px auto 24px;max-width:none;height:auto}
 #nagykep button{position:fixed;top:8px;right:24px;z-index:1}
+/* ===== Feladatsor összeállítása ===== */
+.talsor{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:stretch}
+.talsor .jelol{display:grid;place-items:center;cursor:pointer;border:2px solid var(--vonal);border-right:0;border-radius:10px 0 0 10px;background:var(--vilagos)}
+.talsor .jelol input,.sorbeall input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--mely)}
+.talsor .tal{border-radius:0 10px 10px 0}
+.talsor:has(input:checked)>*{border-color:var(--mely)}
+#sorcim{font-size:19px;min-height:50px;width:100%;border:2px solid var(--vonal);background:#fff;padding:0 10px;font-weight:400}
+#sorlista{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+#sorlista li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 12px;align-items:center;border:2px solid var(--vonal);border-radius:10px;padding:8px 12px}
+#sorlista .hely{font-weight:700;font-size:19px;color:var(--mely);text-align:right}
+#sorlista .eleje{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#sorlista .csendes{font-weight:700;color:var(--mely)}
+#sorlista .mozgat{display:flex;gap:6px}
+#sorlista .mozgat button{min-width:44px;border:2px solid var(--vonal);background:#fff;padding:0 8px}
+#sorlista .mozgat button:not(:disabled):hover{background:var(--vilagos)}
+.sorbeall{display:flex;flex-wrap:wrap;gap:4px 24px}
+.sorbeall label{display:flex;gap:9px;align-items:center;min-height:44px;cursor:pointer}
+@media(max-width:640px){#sorlista li{grid-template-columns:26px minmax(0,1fr)}#sorlista .mozgat{grid-column:2}}
+#nyomtat{display:none}
+#nyomtat.meres{display:block;position:absolute;left:-9999px;top:0;width:180mm}
+#nyomtat{font-size:11pt;line-height:1.45;color:#000;background:#fff}
+#nyomtat h1{font-size:17pt;color:#000;margin:0 0 3mm}
+#nyomtat .fejlec{display:flex;justify-content:space-between;gap:8mm;border-bottom:1px solid #000;padding-bottom:3mm;margin-bottom:5mm}
+#nyomtat .nyf{margin:0 0 7mm}
+#nyomtat .nyf.egyben{break-inside:avoid}
+#nyomtat h2{font-size:12pt;color:#000;margin:0 0 1.5mm;break-after:avoid}
+#nyomtat h2 small{font-weight:400;font-size:9pt;color:#444;margin-left:2mm}
+#nyomtat .szoveg{font-size:11pt}
+#nyomtat .szoveg>*,#nyomtat .szoveg li>*{margin:0 0 1.6mm}
+#nyomtat p,#nyomtat li{orphans:2;widows:2}
+#nyomtat img{max-width:100%;height:auto;break-inside:avoid}
+#nyomtat img.magas{break-inside:auto}
+#nyomtat .tab{overflow:visible;margin-bottom:2mm}
+#nyomtat .tab table{font-size:10pt}
+#nyomtat .tab td,#nyomtat .tab th{border-color:#555;padding:1mm 2mm}
+#nyomtat tr{break-inside:avoid}
+#nyomtat .valasztek{margin:1mm 0 0;padding:0 0 0 6mm;list-style:none}
+#nyomtat .kulcs{break-before:page}
+#nyomtat .kulcs .nyf{margin-bottom:5mm}
+#nyomtat .kulcs ul{margin:0;padding-left:6mm}
+#nyomtat .kulcs p{margin:0 0 1mm;overflow-wrap:anywhere}
+@page{size:A4;margin:15mm 15mm 17mm;@bottom-center{content:counter(page) " / " counter(pages);font:9pt sans-serif}}
+@media print{
+  body{background:#fff}
+  body>*:not(#nyomtat){display:none!important}
+  #nyomtat,#nyomtat.meres{display:block;position:static;width:auto}
+}
 </style>
 </head>
 <body>
@@ -192,7 +239,7 @@ header .jobb{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
   <h1>OKTV kémia feladatgyűjtemény, tanári változat</h1>
   <div class="jobb"><span id="osszes"></span></div>
 </header>
-<nav id="fulek" aria-label="Fülek"><button data-f="valaszt" aria-current="page">Feladatok</button><button data-f="kereses" id="keresnyit">Keresés</button><button data-f="evek">Feldolgozott évek</button></nav>
+<nav id="fulek" aria-label="Fülek"><button data-f="valaszt" aria-current="page">Feladatok</button><button data-f="kereses" id="keresnyit">Keresés</button><button data-f="sor" id="sornyit">Feladatsor</button><button data-f="evek">Feldolgozott évek</button></nav>
 
 <main>
   <!-- 1. képernyő: mit szeretne megoldani a diák -->
@@ -217,7 +264,7 @@ header .jobb{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
 
   <!-- 2. képernyő: a feladat -->
   <section class="lap" id="feladat" hidden>
-    <div class="sor" style="justify-content:space-between"><span><button class="csendes" id="talalathoz" hidden>Vissza a találatokhoz</button> <button class="csendes" id="vissza">Vissza a választáshoz</button></span><span class="halvany" id="allas"></span></div>
+    <div class="sor" style="justify-content:space-between"><span><button class="csendes" id="sorbavissza" hidden>Vissza a feladatsorhoz</button> <button class="csendes" id="talalathoz" hidden>Vissza a találatokhoz</button> <button class="csendes" id="vissza">Vissza a választáshoz</button></span><span><span class="halvany" id="allas"></span> <button class="csendes" id="sorba"></button></span></div>
     <div class="fej"><h2 id="sorszam" tabindex="-1"></h2><span id="adatok"></span><span class="halvany" id="forras"></span></div>
     <div class="szoveg" id="szoveg"></div>
     <div class="valaszresz">
@@ -256,10 +303,31 @@ header .jobb{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
       <label>Feladattípus<select id="kTip"><option value="">mind</option><option value="E">Elmélet</option><option value="S">Számolás</option></select></label>
       <label>Téma<select id="kSec"></select></label>
     </div>
-    <div class="sor"><p id="kDb" role="status" style="font-weight:700"></p><button class="csendes" id="kTorol">Keresés törlése</button></div>
+    <div class="sor"><p id="kDb" role="status" style="font-weight:700"></p><button class="csendes" id="kTorol">Keresés törlése</button><button class="mellek" id="sormind" hidden></button></div>
     <div id="talalatok"></div>
   </section>
+  <!-- Feladatsor képernyő -->
+  <section class="lap" id="sor" hidden>
+    <div class="sor"><button class="csendes" id="sorvissza">Vissza a kereséshez</button></div>
+    <h2>Feladatsor összeállítása</h2>
+    <p id="sorures">Még nincs kiválasztott feladat. A Keresés oldalon a találatok bal szélén lévő négyzettel tudod kijelölni őket. A kijelölés új keresés után is megmarad.</p>
+    <div id="sortartalom" style="display:grid;gap:18px">
+      <label class="nagymezo">A feladatsor címe<input id="sorcim" autocomplete="off"></label>
+      <div class="sorbeall">
+        <label><input type="checkbox" id="sorKulcs">Megoldókulcs a végén, külön oldalon</label>
+        <label><input type="checkbox" id="sorKod">Sorszám és eredeti kód a feladatoknál</label>
+        <label><input type="checkbox" id="sorPont">Pontszámok</label>
+        <label><input type="checkbox" id="sorNev">Hely a névnek</label>
+      </div>
+      <p id="sorossz" role="status" style="font-weight:700"></p>
+      <ol id="sorlista"></ol>
+      <div class="sor"><button class="fo" id="sornyomtat">Nyomtatás vagy mentés PDF-ként</button><button class="csendes" id="sortorol">Feladatsor kiürítése</button>
+        <span id="sorbiztos" hidden>Biztosan kiveszed az összes feladatot? <button class="mellek" id="sorigen">Igen, kiürítem</button> <button class="csendes" id="sornem">Mégsem</button></span></div>
+      <p class="halvany">A megnyíló ablakban a nyomtató (cél) helyén válaszd a „Mentés PDF-ként” lehetőséget. Ha a lap szélén a dátum és a fájl neve is megjelenik, a „További beállítások” alatt kapcsold ki az élőfejet és az élőlábat.</p>
+    </div>
+  </section>
 </main>
+<div id="nyomtat" lang="hu"></div>
 
 <script>
 /* ===== 1. ADATOK =====
@@ -2519,7 +2587,7 @@ function valasztoRajz(){
   haladas.szuro={...szuro};ment();
 }
 function kezdFelirat(){$('kezd').textContent=`Kezdés ettől: ${kezdo.id}`}
-function kepernyo(mi){$('valaszt').hidden=mi!=='valaszt';$('feladat').hidden=mi!=='feladat';$('kereses').hidden=mi!=='kereses';$('evek').hidden=mi!=='evek';[...$('fulek').children].forEach(b=>{const a=b.dataset.f===(mi==='feladat'?'valaszt':mi);a?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});$('talalathoz').hidden=!keresesbol;scrollTo(0,0)}
+function kepernyo(mi){$('valaszt').hidden=mi!=='valaszt';$('feladat').hidden=mi!=='feladat';$('kereses').hidden=mi!=='kereses';$('evek').hidden=mi!=='evek';[...$('fulek').children].forEach(b=>{const a=b.dataset.f===(mi==='feladat'?'valaszt':mi);a?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')});$('talalathoz').hidden=!keresesbol;$('sor').hidden=mi!=='sor';$('sorbavissza').hidden=!sorbol;scrollTo(0,0)}
 
 /* Egy bekért válasz megrajzolása */
 function kerdesRajz(q,i){
@@ -2614,8 +2682,8 @@ function tovabb(){
 }
 
 $('fSec').onchange=e=>{szuro.sec=e.target.value;kezdo=null;valasztoRajz()};
-$('kezd').onclick=()=>{keresesbol=false;nyit(kezdo)};
-$('vissza').onclick=()=>{keresesbol=false;kezdo=haladas.kesz[most.id]?null:most;valasztoRajz();kepernyo('valaszt')};
+$('kezd').onclick=()=>{keresesbol=false;sorbol=false;nyit(kezdo)};
+$('vissza').onclick=()=>{keresesbol=false;sorbol=false;kezdo=haladas.kesz[most.id]?null:most;valasztoRajz();kepernyo('valaszt')};
 $('ellen').onclick=ellenoriz;
 $('mutat').onclick=()=>{if(most.q.length)kesz(most,'latta');lezar(true)};
 $('sikerult').onclick=()=>{kesz(most,'jo');tovabb()};
@@ -2642,9 +2710,10 @@ function evekRajz(){
   $('evjegy').textContent=`A pipa mellett az adott forduló feldolgozott feladatainak száma áll. A mindkét kategóriának kitűzött feladat mindkét oszlopban szerepel. A gondolatjel azt jelenti, hogy abból a fordulóból nincs feladat a programban. Ezeken felül ${FELADATOK.filter(f=>f.ford==='gy').length} gyakorló feladat van a programban, amelyek nem tartoznak évhez.`;
 }
 evekRajz();
-document.querySelectorAll('#fulek button').forEach(b=>{if(b.dataset.f==='evek')b.onclick=()=>kepernyo('evek');if(b.dataset.f==='valaszt')b.onclick=()=>{keresesbol=false;kezdo=null;valasztoRajz();kepernyo('valaszt')}});
+document.querySelectorAll('#fulek button').forEach(b=>{if(b.dataset.f==='evek')b.onclick=()=>kepernyo('evek');if(b.dataset.f==='valaszt')b.onclick=()=>{keresesbol=false;sorbol=false;kezdo=null;valasztoRajz();kepernyo('valaszt')}});
 
 /* ===== 5. KERESŐ ===== */
+let sorbol=false,talalatSor,mindFelirat,sorNyit,lapEpit;       /* a feladatsor-összeállító tölti ki */
 let kMod='kod',keresesbol=false,index=null;
 const KSUGO={kod:'Az eredeti dokumentum kódja: év.feladatszám.pontszám, például 2011.5.15. Elég az eleje is (2011), és egy részt üresen is hagyhatsz: 2011..15. A teljes jelölés is jó (O2_2011.5). A program saját sorszáma is használható, például Oldat-012, vagy a gyakorló sor kódja, például K402.',
   szoveg:'Legalább két betűt írj be. A kis- és nagybetű nem számít. Ha ékezet nélkül írod, az ékezetes szavakat is megtalálom. A képként beillesztett ábrákban, táblázatokban és megoldásokban nem tudok keresni.'};
@@ -2688,7 +2757,7 @@ function reszlet(t,[i,n]){                           /* három szó előtte és 
 function keres(){
   const s=$('kSzo').value.trim(),ev=$('kEv').value,fel=szamresz($('kFel').value),pont=$('kPont').value.trim().replace(',','.'),kat=$('kKat').value,tip=$('kTip').value,sec=$('kSec').value,ford=$('kFord').value;
   const szuk=ev||fel||pont||kat||tip||sec||ford,ki=$('talalatok');let l=[],megj='';
-  if(kMod==='kod'?!s&&!szuk:s.length<2){ki.replaceChildren();$('kDb').textContent='';return}
+  if(kMod==='kod'?!s&&!szuk:s.length<2){ki.replaceChildren();$('kDb').textContent='';mindFelirat();return}
   const alapl=indexel().filter(({f,kodok})=>(!kat||f.kat===kat)&&(!ford||String(f.ford)===ford)&&(!tip||f.tip===tip)&&(!sec||f.sec===sec)&&(!pont||f.pt===+pont)
     &&((!ev&&!fel)||kodok.some(k=>(!ev||k[0].startsWith(ev))&&(!fel||feladatszam(k)===fel))));
   if(kMod==='kod')l=alapl.filter(x=>kodEgyezik(x,s)).map(x=>({x,r:[]}));
@@ -2707,7 +2776,7 @@ function keres(){
     const b=document.createElement('button');b.type='button';b.className='tal';b.dataset.id=f.id;const a=haladas.kesz[f.id];
     b.innerHTML=`<b class="az">${f.id}</b><span class="halvany">${f.kod?'eredeti kód: '+vaz([...new Set(f.kod.split(';'))].join('; ')):'nincs eredeti kód'}, ${f.lv}. szint${a==='jo'?', megoldva':a?', a megoldást megnézted':''}</span><span class="eleje">${h}</span>`
       +r.slice(0,3).map(z=>`<span class="reszlet">${z}</span>`).join('')+(r.length>3?`<span class="reszlet halvany">és még ${r.length-3} helyen</span>`:'');
-    b.onclick=()=>{keresesbol=true;Object.assign(szuro,{kat:f.kat,ford:'',tip:f.tip,sec:f.sec,lv:0});nyit(f)};return b}));
+    b.onclick=()=>{keresesbol=true;sorbol=false;Object.assign(szuro,{kat:f.kat,ford:'',tip:f.tip,sec:f.sec,lv:0});nyit(f)};return talalatSor(b,f)}));mindFelirat();
 }
 function modRajz(){
   gombsor('kMod',[['kod','Az eredeti kód alapján'],['szoveg','A feladat szövege alapján']],kMod,()=>{});
@@ -2722,8 +2791,8 @@ function modRajz(){
   ['kFel','kPont'].forEach(i=>$(i).oninput=keres);['kEv','kKat','kFord','kTip','kSec'].forEach(i=>$(i).onchange=keres);
   $('kTorol').onclick=()=>{['kSzo','kEv','kFel','kPont','kKat','kFord','kTip','kSec'].forEach(i=>$(i).value='');keres();$('kSzo').focus()};
   $('keresnyit').onclick=()=>{modRajz();keres();kepernyo('kereses');$('kSzo').focus()};
-  $('kvissza').onclick=()=>{keresesbol=false;kezdo=null;valasztoRajz();kepernyo('valaszt')};
-  $('talalathoz').onclick=()=>{const id=most.id;keres();kepernyo('kereses');[...$('talalatok').children].find(b=>b.dataset.id===id)?.focus()};
+  $('kvissza').onclick=()=>{keresesbol=false;sorbol=false;kezdo=null;valasztoRajz();kepernyo('valaszt')};
+  $('talalathoz').onclick=()=>{const id=most.id;keres();kepernyo('kereses');[...$('talalatok').querySelectorAll('.tal')].find(b=>b.dataset.id===id)?.focus()};
 }
 /* A rövidebb feladatszöveg görgetéskor a helyén marad, a hosszú az aljáig kigörgethető */
 {const t=$('szoveg'),f=()=>{t.style.top=Math.min(12,innerHeight-t.offsetHeight-12)+'px'};new ResizeObserver(f).observe(t);addEventListener('resize',f)}
@@ -2736,6 +2805,74 @@ function modRajz(){
  $('feladat').addEventListener('click',e=>{if(e.target.tagName==='IMG')nagyit(e.target)});
  $('feladat').addEventListener('keydown',e=>{if(e.target.tagName==='IMG'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();nagyit(e.target)}});
  new MutationObserver(()=>$('feladat').querySelectorAll('img:not([tabindex])').forEach(x=>{x.tabIndex=0;x.setAttribute('role','button');x.title='Kattints a nagyításhoz'})).observe($('feladat'),{childList:true,subtree:true})}
+/* ===== FELADATSOR: kijelölés, sorrend, nyomtatás ===== */
+{
+  haladas.fsor=Object.assign({lista:[],cim:'Kémia feladatsor',kulcs:false,kod:true,pont:true,nev:true},haladas.fsor);
+  const A=haladas.fsor,keresF=id=>FELADATOK.find(f=>f.id===id);
+  A.lista=A.lista.filter(keresF);
+  const kodja=f=>[...new Set(f.kod.split(';'))].filter(Boolean).join('; '),pontja=p=>String(p).replace('.',',');
+  const darab=()=>{$('sornyit').textContent=`Feladatsor (${A.lista.length})`;if(most)$('sorba').textContent=A.lista.includes(most.id)?'Kiveszem a feladatsorból':'Hozzáadom a feladatsorhoz'};
+  const kapcsol=(id,be)=>{const i=A.lista.indexOf(id);if(be&&i<0)A.lista.push(id);if(!be&&i>=0)A.lista.splice(i,1);ment();darab()};
+  /* Jelölőnégyzet egy találat elé */
+  talalatSor=(gomb,f)=>{
+    const d=document.createElement('div'),l=document.createElement('label'),x=document.createElement('input');
+    d.className='talsor';l.className='jelol';l.title='Feladatsorba';x.type='checkbox';x.checked=A.lista.includes(f.id);x.setAttribute('aria-label',f.id+' a feladatsorba');
+    x.onchange=()=>{kapcsol(f.id,x.checked);mindFelirat()};l.append(x);d.append(l,gomb);return d};
+  const negyzetek=()=>[...$('talalatok').querySelectorAll('.jelol input')];
+  mindFelirat=()=>{const n=negyzetek();$('sormind').hidden=!n.length;$('sormind').textContent=n.length&&n.every(x=>x.checked)?'Találatok kijelölésének törlése':'Az összes találat kijelölése'};
+  $('sormind').onclick=()=>{const n=negyzetek(),be=!n.every(x=>x.checked);n.forEach(x=>{if(x.checked!==be){x.checked=be;x.onchange()}})};
+  $('sorba').onclick=()=>{kapcsol(most.id,!A.lista.includes(most.id))};
+
+  function sorRajz(fokusz){
+    const F=A.lista.map(keresF),nincs=F.filter(f=>!f.pt).length,ossz=F.reduce((a,f)=>a+(f.pt||0),0);
+    $('sorures').hidden=!!F.length;$('sortartalom').hidden=!F.length;$('sortartalom').style.display=F.length?'grid':'none';
+    $('sorossz').textContent=`${F.length} feladat, összesen ${pontja(ossz)} pont.`+(nincs?` ${nincs} feladatnak nincs pontszáma az eredeti dokumentumban, ezek az összegben nincsenek benne.`:'');
+    $('sorlista').replaceChildren(...F.map((f,i)=>{
+      const li=document.createElement('li');
+      li.innerHTML=`<span class="hely">${i+1}.</span><div><button class="csendes">${f.id}</button> <span class="halvany">${[kodja(f)&&'eredeti kód: '+vaz(kodja(f)),f.pt?pontja(f.pt)+' pont':'nincs pontszám',f.lv+'. szint'].filter(Boolean).join(', ')}</span><span class="eleje">${sima(f.h)[0]}</span></div><div class="mozgat"></div>`;
+      li.querySelector('.csendes').onclick=()=>{sorbol=true;Object.assign(szuro,{kat:f.kat,tip:f.tip,sec:f.sec,lv:0});if('ford' in szuro)szuro.ford='';nyit(f)};
+      const g=(jel,nev,cel,tilt)=>{const b=document.createElement('button');b.type='button';b.textContent=jel;b.title=nev;b.setAttribute('aria-label',f.id+': '+nev);b.disabled=tilt;b.onclick=cel;li.querySelector('.mozgat').append(b)};
+      const csere=j=>()=>{[A.lista[i],A.lista[j]]=[A.lista[j],A.lista[i]];ment();sorRajz([j,j<i?0:1])};
+      g('↑','feljebb',csere(i-1),i===0);g('↓','lejjebb',csere(i+1),i===F.length-1);
+      g('✕','kiveszem',()=>{kapcsol(f.id,false);sorRajz([Math.min(i,A.lista.length-1),2])},false);
+      return li}));
+    if(fokusz&&A.lista.length){const b=[...$('sorlista').children[fokusz[0]].querySelectorAll('.mozgat button')];(b[fokusz[1]].disabled?b.find(x=>!x.disabled):b[fokusz[1]]).focus()}
+  }
+  sorNyit=()=>{sorbol=false;keresesbol=false;$('sorbiztos').hidden=true;$('sorcim').value=A.cim;for(const [i,k] of [['sorKulcs','kulcs'],['sorKod','kod'],['sorPont','pont'],['sorNev','nev']])$(i).checked=A[k];sorRajz();kepernyo('sor')};
+  for(const [i,k] of [['sorKulcs','kulcs'],['sorKod','kod'],['sorPont','pont'],['sorNev','nev']])$(i).onchange=()=>{A[k]=$(i).checked;ment()};
+  $('sorcim').oninput=()=>{A.cim=$('sorcim').value;ment()};
+  $('sornyit').onclick=sorNyit;$('sorbavissza').onclick=sorNyit;
+  $('sorvissza').onclick=()=>$('keresnyit').click();
+  $('sortorol').onclick=()=>{$('sorbiztos').hidden=false;$('sorigen').focus()};$('sornem').onclick=()=>{$('sorbiztos').hidden=true};
+  $('sorigen').onclick=()=>{A.lista=[];ment();darab();$('sorbiztos').hidden=true;sorRajz()};
+
+  /* A nyomtatható lap összeállítása */
+  const kerdesCim=q=>q.k==='r'?'':(q.l||'').trim().replace(/:$/,'');
+  const valasztek=f=>f.q.filter(q=>q.k==='c'&&q.o.every(o=>/^\s*[A-Z]\)/.test(o))).map(q=>`<ul class="valasztek">${q.o.map(o=>`<li>${o}</li>`).join('')}</ul>`).join('');
+  lapEpit=async()=>{
+    const F=A.lista.map(keresF),n=$('nyomtat'),ossz=F.reduce((a,f)=>a+(f.pt||0),0),cim=vaz(A.cim.trim()||'Feladatsor');
+    const fej=(f,i,p)=>`<h2>${i+1}. feladat${p&&A.pont&&f.pt?` (${pontja(f.pt)} pont)`:''}${A.kod?`<small>${f.id}${kodja(f)?', '+vaz(kodja(f)):''}</small>`:''}</h2>`;
+    n.innerHTML=`<h1>${cim}</h1>`+(A.nev||A.pont&&ossz?`<div class="fejlec"><span>${A.nev?'Név: …………………………………………………………':''}</span><span>${A.pont&&ossz?(F.some(f=>!f.pt)?'Pontszám: ………':`Pontszám: ……… / ${pontja(ossz)}`):''}</span></div>`:'')
+      +F.map((f,i)=>`<section class="nyf">${fej(f,i,true)}<div class="szoveg">${f.h}${valasztek(f)}</div></section>`).join('')
+      +(A.kulcs?`<div class="kulcs"><h1>Megoldókulcs: ${cim}</h1>`+F.map((f,i)=>`<section class="nyf">${fej(f,i,false)}${f.q.length?`<ul>${f.q.map(q=>`<li>${kerdesCim(q)?kerdesCim(q)+': ':''}<b>${helyes(q)}</b></li>`).join('')}</ul>`:''}${f.s.map(x=>`<p>${x}</p>`).join('')||(f.q.length?'':'<p>Ehhez a feladathoz nincs rögzített megoldás.</p>')}</section>`).join('')+'</div>':'');
+    n.classList.add('meres');
+    n.querySelectorAll('img[data-k]').forEach(x=>{const k=KEPEK[x.dataset.k];x.src=k.src;x.style.width=x.dataset.w?Math.round(x.dataset.w*96)+'px':Math.min(k.w,640)+'px'});
+    n.querySelectorAll('.szoveg a').forEach(a=>a.replaceWith(...a.childNodes));
+    await Promise.all([...n.querySelectorAll('img')].map(x=>x.decode().catch(()=>{})));
+    const lap=1000;                                   /* kb. egy A4-es lap hasznos magassága képpontban */
+    n.querySelectorAll('img').forEach(x=>{if(x.offsetHeight>lap*.9){if(x.offsetHeight>lap*1.5)x.classList.add('magas');else{x.style.maxHeight=lap*.9+'px';x.style.width='auto'}}});
+    n.querySelectorAll('.tab').forEach(t=>{const b=t.firstElementChild;if(b.offsetWidth>t.clientWidth)b.style.zoom=Math.max(.5,t.clientWidth/b.offsetWidth*.98)});
+    n.querySelectorAll('.nyf').forEach(x=>x.classList.toggle('egyben',x.offsetHeight<lap*.6));   /* a rövidebb feladat egyben marad, a hosszú törhet */
+    n.classList.remove('meres');
+  };
+  $('sornyomtat').onclick=async()=>{
+    const b=$('sornyomtat'),t=document.title;b.disabled=true;
+    try{await lapEpit();document.title=(A.cim.trim()||'Feladatsor').replace(/[\\/:*?"<>|]/g,'-')+(A.kulcs?' - megoldókulccsal':'');
+      addEventListener('afterprint',()=>{document.title=t},{once:true});window.print()}
+    finally{b.disabled=false}
+  };
+  darab();const elozo=nyit;nyit=f=>{elozo(f);darab()};
+}
 </script>
 </body>
 </html>
