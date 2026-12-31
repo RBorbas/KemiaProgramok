@@ -1055,6 +1055,9 @@ CaSO4 | PO4 | - | Ca3(PO4)2 + SO4^2- | 3 CaSO4↓ + 2 PO4^3- = Ca3(PO4)2↓ + 3 
 Ag2CO3 | PO4 | - | Ag3PO4 + CO3^2- | 3 Ag2CO3↓ + 2 PO4^3- = 2 Ag3PO4↓ + 3 CO3^2-
 AgCl | S2O3 | f | [Ag(S2O3)2]^3- + Cl^- | AgCl↓ + 2 S2O3^2- = [Ag(S2O3)2]^3- + Cl^-
 AgBr | S2O3 | f | [Ag(S2O3)2]^3- + Br^- | AgBr↓ + 2 S2O3^2- = [Ag(S2O3)2]^3- + Br^-
+AgBr | NH3 | f | [Ag(NH3)2]^+ + Br^- | AgBr↓ + 2 NH3 = [Ag(NH3)2]^+ + Br^-
+[Fe(SCN)2]^+ | F | f | [FeF4]^- + SCN^- | [Fe(SCN)2]^+ + 4 F^- = [FeF4]^- + 2 SCN^-
+AgI | S2O3 | f | [Ag(S2O3)2]^3- + I^- | AgI↓ + 2 S2O3^2- = [Ag(S2O3)2]^3- + I^-
 I2 | S2O3 | - | S4O6^2- + I^- | I2 + 2 S2O3^2- = 2 I^- + S4O6^2-
 [Zn(OH)4]^2- | H | k | Zn(OH)2 | [Zn(OH)4]^2- + 2 H^+ = Zn(OH)2↓ + 2 H2O
 [Zn(OH)4]^2- | H | f | Zn^2+ | [Zn(OH)4]^2- + 4 H^+ = Zn^2+ + 4 H2O
@@ -1306,10 +1309,25 @@ function valtozas(x, i, m, C) {
   if (i === 'SO4') return ['Ba', 'Sr', 'Ca', 'Pb', 'Hg'].includes(fem) ? undefined : null;
   return undefined;
 }
+// Oldott (vagy kivált) jód van a kémcsőben? A gőzként távozó jód nem számít.
+const jodos = er => er.p.some(x => x.split(' + ').includes('I2')) && !er.e.some(e => e.includes('I2↑'));
+// Jód mellett a tioszulfát a feleslegben maradt fémiont is redukálja (csak ha belőle is felesleg van)
+const TIOFEM = {
+  Cu: { t: 'színtelen oldat', p: '[Cu(S2O3)2]^3-', e: '2 Cu^2+ + 6 S2O3^2- = 2 [Cu(S2O3)2]^3- + S4O6^2-' },
+  Fe3: { t: 'halványzöld oldat', p: 'Fe^2+', e: '2 Fe^3+ + 2 S2O3^2- = 2 Fe^2+ + S4O6^2-' } };
+function jodTio(er, C, m) { // összetett reagenssel előállított jód és tioszulfát
+  const h = HARM['I2~S2O3~k'];
+  return { A: er.A, B: er.B, C, mennyi: m, elozo: er, t: 'a barna szín eltűnik; színtelen oldat', l: [], szin: SZIN['színtelen'], igazi: [1], p: h.p.split(' + '), e: [h.e],
+    megj: m === 2 && !['Brom', 'Klor'].includes(er.B.id) ? ['Ha a keverék savas, a tioszulfát nagy feleslegéből később kén is kiválhat.'] : [] };
+}
 // A teljes 3. lépés. er: az első két anyag kísérlete, C: a harmadik anyag, m: 1 = kevés, 2 = feleslegben
 function harmadik(er, C, m) {
+  const tio = C.id === 'Na2S2O3', jod = jodos(er);
+  if (tio && jod && er.B.reagens) return jodTio(er, C, m);
   const all = allapot(er);
   if (!all) return undefined;
+  // kevés (cseppenként adott) savtól a tioszulfátból nem válik ki kén
+  const kevesSav = tio && er.mennyi === 1 && !er.A.ionok.includes('H') && er.B.ionok.includes('H');
   if (C.reagens && C.id !== 'ccHCl') return undefined;
   const cIon = C.reagens ? ['H', 'Cl'] : C.ionok, sav = cIon.includes('H');
   const szabad = all.ion;
@@ -1324,6 +1342,9 @@ function harmadik(er, C, m) {
     const v = valtozas(x, i, m, C);
     if (v === undefined) return undefined;
     const szilard = szil.includes(x);
+    if (!v && x === '[Fe(SCN)2]^+' && i === 'F') { // kevés fluorid csak halványítja a vörös színt
+      const h = HARM['[Fe(SCN)2]^+~F~f']; hat = true; valt.push('a vörös szín halványodik'); e.push(h.e); p.push('[FeF4]^-');
+    }
     if (!v || semleges && (szilard || savas)) continue;
     if (semleges) megj.push('Előbb a feleslegben lévő lúgot vagy ammóniát közömbösíti, a csapadék csak ezután válik le.');
     hat = true;
@@ -1339,12 +1360,13 @@ function harmadik(er, C, m) {
     if (szilard) {
       const regi = anyagSzin(x), uj = cs.length && anyagSzin(cs[0]);
       if (cs.length) { szil = szil.filter(y => y !== x); valt.push(regi === uj ? `a csapadék ${uj} marad` : `a ${regi} csapadék helyett ${uj} csapadék`); }
-      else if (kis) valt.push('a csapadék egy része feloldódik');
+      else if (kis || x === 'AgI' || x === 'AgBr' && i === 'NH3') valt.push('a csapadék egy része feloldódik');
       else { szil = szil.filter(y => y !== x); valt.push('a csapadék feloldódik'); }
     } else {
       oldott = oldott.filter(y => y !== x);
       if (cs.length) valt.push(`${anyagSzin(cs[0])} csapadék`);
       else if (HARM[x + '~' + i + '~k'] && SZILARD.has(HARM[x + '~' + i + '~k'].p)) valt.push('a leváló csapadék feloldódik');
+      if (x === '[Fe(SCN)2]^+') valt.push('a vörös szín eltűnik');
       if (x === 'I2') valt.push('a barna szín eltűnik');
     }
     ujszil.push(...cs);
@@ -1355,6 +1377,13 @@ function harmadik(er, C, m) {
   const lista = [];
   const feltesz = (a, b, F) => { // F: b (a harmadik anyag ionja) van feleslegben
     if (kation(a) === kation(b)) return !TILOS.has(a + '~' + b);
+    if (a === 'Fe3' && b === 'F' && all.oldott.includes('[Fe(SCN)2]^+')) { // a szabad vas(III)-iont is megköti
+      if (F) lista.push({ s: { a, b, F: { t: 'színtelen oldat', p: '[FeF4]^-', e: 'Fe^3+ + 4 F^- = [FeF4]^-' }, megj: '' }, all: 'F', a, b });
+      return true;
+    }
+    if (kevesSav && a === 'H' && b === 'S2O3') return true;
+    if (tio && jod && TIOFEM[a] && b === 'S2O3') { if (F) lista.push({ s: { a, b, F: TIOFEM[a], megj: '' }, all: 'F', a, b }); return true; }
+    if (tio && F && a === 'Ag' && b === 'S2O3' && all.szil.length) { lista.push({ s: { a, b, F: { t: 'színtelen oldat', p: '[Ag(S2O3)2]^3-', e: 'Ag^+ + 2 S2O3^2- = [Ag(S2O3)2]^3-' }, megj: '' }, all: 'F', a, b }); return true; }
     if (C.id === 'Ca(OH)2' && (er.A === C || er.B === C) && [a, b].every(i => C.ionok.includes(i))) return true; // a meszes víz magában nem csapódik ki
     if (HNINCS.has(ION[a].kep + '~' + b)) return true;
     const s = kation(a) ? par(a, b) : par(b, a);
@@ -1421,15 +1450,15 @@ function harmadik(er, C, m) {
   } else if (oldatszin === 'színtelen') oldatszin = [...oldott, ...ujold].map(anyagSzin).find(x => x !== 'színtelen') || 'színtelen';
   const elotte = all.oldott.map(anyagSzin).concat(all.ion.map(x => ION[x].szin)).find(x => x !== 'színtelen') || 'színtelen';
   if (valt.some(x => /feloldódik|eltűnik/.test(x)) && !vegSzil.length || oldatszin !== elotte) valt.push(`${oldatszin} oldat`);
-  if (vegSzil.length && valt.length > 1) { const n = valt.indexOf('a leváló csapadék feloldódik'); if (n >= 0 && ujszil.length) valt.splice(n, 1); }
-  if (valt.includes('a barna szín eltűnik') && szil.length) valt.splice(-1, 1, `${anyagSzin(szil[0])} csapadék`);
+  if (vegSzil.length && valt.length > 1) { const n = valt.indexOf('a leváló csapadék feloldódik'); if (n >= 0 && (ujszil.length || valt.includes('a csapadék egy része feloldódik'))) valt.splice(n, 1); }
+  if (valt.includes('a barna szín eltűnik') && szil.length) { if (valt[valt.length - 1] === 'színtelen oldat') valt.pop(); valt.splice(1, 0, `${anyagSzin(szil[0])} csapadék`); }
   const gazok = [...new Set(gaz.map(g => GAZOK[g] || g))];
   const t = valt.length || gazok.length ? [...new Set([...valt, ...gazok])].join('; ') : 'nincs további látható változás';
   const l = [...vegSzil.map(x => ({ mi: 'csapadék', szin: anyagSzin(x), r: '' })), ...gazok.map(g => latvany(g)[0])];
   const egyedi = x => [...new Set(x.filter(y => y && y !== '-'))];
   const fo = egyedi(p.flatMap(x => x.split(/ [+→] /))).filter(x => x !== 'H2O' || p.length === 1), lenyeges = fo.filter(x => !KEPION[x] || p.join().includes('S4O6') || kation(KEPION[x]) && x !== 'NH4^+' && !el.some(y => y.a === KEPION[x] && felszab.includes(y.a)));
   const sorokbol = el.map(x => x.s.megj).filter(Boolean);
-  return { A: er.A, B: er.B, C, mennyi: m, elozo: er, t, l, szin: SZIN[oldatszin], igazi: hat ? [1] : [], p: lenyeges.length ? lenyeges : fo, e: egyedi(e), megj: egyedi([...megj, ...sorokbol]) };
+  return { A: er.A, B: er.B, C, mennyi: m, elozo: er, t, l, szin: valt.includes('a vörös szín halványodik') ? kever2(SZIN[oldatszin], '#ffffff', .45) : SZIN[oldatszin], igazi: hat ? [1] : [], p: lenyeges.length ? lenyeges : fo, e: egyedi(e), megj: egyedi([...megj, ...sorokbol]) };
 }
 
 function indikator(ph) {
@@ -1532,11 +1561,15 @@ function kIndit() { K = { A: null, B: null, mennyi: 0, proba: null, extra: null,
 const kPolcon = () => [...OLD, ...REAG].filter(b => szintben(b) || b.id === 'ccHCl'); // a tömény sósav az Irinyi szinten is kell
 const kElso = () => K.A && K.B && K.mennyi ? kiserlet(K.A, K.B, K.mennyi) : null;
 const kEredmeny = () => { const e = kElso(); return e && K.harom && K.C && K.m3 ? harmadik(e, K.C, K.m3) : e; };
+const kHarmadikok = elso => { // jód és ezüst-halogenid mellé az Irinyi szinten is odakerül a tioszulfát
+  const l = kPolcon(), tio = ANYAG.Na2S2O3;
+  return (jodos(elso) || elso.p.some(x => HALOGEN.test(x))) && !l.includes(tio) ? [...l, tio] : l;
+};
 const kLehet = () => kPolcon().filter(b => !K.A || reakciok(K.A, b, 1));
 
 function kRajzol(animal = true) {
   const { A, B, C, mennyi, proba, extra } = K;
-  const elso = kElso(), er = kEredmeny(), lehet3 = !!elso && !!allapot(elso);
+  const elso = kElso(), er = kEredmeny(), lehet3 = !!elso && (!!allapot(elso) || jodos(elso) && !!harmadik(elso, ANYAG.Na2S2O3, 1));
   const adag = (m, x) => ` + ${m === 1 ? 'kevés' : 'sok'} ${kep(x.kep)}`;
   const felirat = !A ? 'Üres kémcső' : `${kep(A.kep)}${er ? adag(mennyi, B) + (er.C ? adag(K.m3, C) : '') : ''}`;
   rajz(er ? (proba ? probaKep(er, proba) : er) : { A }, { ...(er ? {} : extra), felirat, allo: !animal });
@@ -1547,8 +1580,8 @@ function kRajzol(animal = true) {
       ${extra && 'lang' in extra ? `<p>${extra.lang ? 'A láng ' + extra.lang + '.' : 'Nincs jellemző lángfestés.'}</p>` : ''}`
     : proba ? eredmenySzoveg({ t: proba.t, p: [proba.p], e: [proba.e].filter(x => x !== '-'), megj: [proba.megj].filter(Boolean) }, (kKiir ? kep(proba.anyag) : 'A keletkezett anyag') + ' + ' + kep(proba.muv), true) + '<button class="mellek" data-t="vissza">Vissza az előző állapothoz</button>'
     : eredmenySzoveg(er, '', true) + (tovabb.length ? `<h3>Vizsgáld tovább, ami keletkezett</h3><div class="sor">${tovabb.map(p => `<button class="mellek" data-proba="${ment(p.muv)}">${kep(p.muv)}</button>`).join('')}</div>` : '');
-  const harom = K.harom && lehet3, lehet = harom ? kPolcon().filter(c => harmadik(elso, c, 1) || harmadik(elso, c, 2)) : kLehet();
-  const nincs = A ? kPolcon().length - (harom ? 0 : 1) - lehet.length : 0;
+  const harom = K.harom && lehet3, lehet = harom ? kHarmadikok(elso).filter(c => harmadik(elso, c, 1) || harmadik(elso, c, 2)) : kLehet();
+  const nincs = A ? (harom ? kHarmadikok(elso) : kPolcon()).length - (harom ? 0 : 1) - lehet.length : 0;
   const gorg = [...document.querySelectorAll('.polc')].map(p => p.scrollTop);
   $('jobb').innerHTML = `<div class="ket">
     <section><div class="cimsor"><h2>1. Mi legyen a kémcsőben?</h2></div>${polc(OLD.filter(szintben), A && A.id, 'a')}
