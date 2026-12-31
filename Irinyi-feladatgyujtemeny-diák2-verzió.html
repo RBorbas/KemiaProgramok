@@ -70,7 +70,8 @@ select{width:100%;border:2px solid var(--vonal);background:#fff;padding:0 10px}
 .szamok button{border:2px solid var(--vonal);background:#fff;padding:0 4px;font-variant-numeric:tabular-nums}
 .szamok .jo{background:var(--johatter);border-color:var(--jo)}
 .szamok .latta{background:var(--lattahatter);border-color:var(--latta)}
-.szamok button[aria-pressed=true]{outline:3px solid var(--mely);outline-offset:1px;font-weight:700}
+.szamok button:hover{border-color:var(--zold)}
+.szamok button[aria-current]{outline:3px solid var(--mely);outline-offset:1px;font-weight:700}
 .jelmagy{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:var(--halvany)}
 .jelmagy i{font-style:normal;display:inline-block;padding:0 8px;border-radius:5px;border:2px solid var(--vonal);background:#fff;margin-right:6px;color:var(--tinta)}
 .jelmagy .jo{background:var(--johatter);border-color:var(--jo)}
@@ -130,6 +131,41 @@ a{color:var(--zold)}
   .szoveg{font-size:17px}
   .muvelet button{flex:1 1 100%}
 }
+.szamresz{display:grid;gap:12px}
+.valaszresz{display:contents}
+/* ===== Széles képernyő (számítógép): teljes szélesség, két hasáb. A --bal a feladat hasábjának aránya. ===== */
+@media(min-width:1100px){
+  header,main{max-width:none;padding-inline:24px}
+  header{padding-block:10px 0}
+  h1{font-size:24px}
+  main{padding-block:12px 24px}
+  .lap{padding:20px 24px}
+  #valaszt{zoom:.8;grid-template-columns:330px minmax(0,1fr);grid-template-rows:auto auto 1fr;gap:16px 32px}
+  #valaszt .valaszto{grid-template-columns:minmax(0,1fr);gap:14px;grid-column:1}
+  #valaszt .szamresz{grid-column:2;grid-row:1/4;align-content:start}
+  #valaszt .sor{grid-column:1}
+  #feladat{--bal:62%;grid-template-columns:minmax(0,var(--bal)) minmax(0,1fr);gap:14px 32px;align-items:start}
+  #feladat:has(#kerdesek>:nth-child(5)){--bal:55%}   /* legalább 5 válaszmező: szélesebb jobb hasáb */
+  #feladat>.sor,#feladat>.fej{grid-column:1/-1}
+  #feladat>.szoveg{grid-column:1;font-size:19px;position:sticky;top:12px}
+  .valaszresz{display:grid;grid-column:2;gap:16px;border-left:2px solid var(--vonal);padding-left:28px;align-content:start}
+  .valaszresz .tovabb .gombok{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+  .valaszresz>.tovabb:first-child,.valaszresz>[hidden]:first-child+.tovabb{border-top:0;padding-top:0}
+  #talalatok{grid-template-columns:repeat(auto-fill,minmax(520px,1fr));align-items:start}
+}
+/* Keskenyebb jobb hasábban a hosszú válaszok egymás alá kerülnek */
+@media(min-width:1100px){.valaszresz{container-type:inline-size;min-width:0}}
+@container (max-width:600px){
+  .k{grid-template-columns:minmax(0,1fr)}
+  .k .be button{max-width:100%;overflow-wrap:anywhere}
+  .rel{grid-template-columns:minmax(0,1fr)}
+  .rel>:first-child{text-align:left}
+}
+#feladat img{cursor:zoom-in}
+#feladat img:focus-visible{outline:3px solid var(--zold);outline-offset:2px}
+#nagykep{border:0;padding:0;margin:0;width:100%;height:100dvh;max-width:none;max-height:none;background:#fff;overflow:auto;cursor:zoom-out}
+#nagykep img{display:block;margin:60px auto 24px;max-width:none;height:auto}
+#nagykep button{position:fixed;top:8px;right:24px;z-index:1}
 </style>
 </head>
 <body>
@@ -147,13 +183,12 @@ a{color:var(--zold)}
       <div><label class="cimke" for="fSec" style="display:block">Téma</label><select id="fSec"></select></div>
       <fieldset><legend>Nehézség</legend><div class="csop" id="fLv"></div></fieldset>
     </div>
-    <div style="display:grid;gap:12px">
+    <div class="szamresz">
       <h2 id="kerdes">Melyik sorszámtól szeretnéd megoldani a feladatokat?</h2>
       <p id="talalat" class="halvany"></p>
       <div class="szamok" id="szamok"></div>
       <div class="jelmagy"><span><i>12</i>még nincs kész</span><span><i class="jo">12 ✓</i>megoldva, kész</span><span><i class="latta">12 •</i>a megoldást megnézted</span></div>
     </div>
-    <div class="sor"><button class="fo" id="kezd"></button></div>
     <div class="sor" id="torolsor"><button class="csendes" id="torol">Haladás törlése</button>
       <span id="biztos" hidden>Biztosan törlöd az összes eddigi eredményt? <button class="mellek" id="igen">Igen, törlöm</button> <button class="csendes" id="nem">Mégsem</button></span></div>
   </section>
@@ -163,6 +198,7 @@ a{color:var(--zold)}
     <div class="sor" style="justify-content:space-between"><button class="csendes" id="vissza">Vissza a választáshoz</button><span class="halvany" id="allas"></span></div>
     <div class="fej"><h2 id="sorszam" tabindex="-1"></h2><span id="adatok"></span><span class="halvany" id="forras"></span></div>
     <div class="szoveg" id="szoveg"></div>
+    <div class="valaszresz">
     <div class="kerdesek" id="kerdesek"></div>
     <details id="segit"><summary>Hogyan írjam be a választ?</summary>
       <p>Képlet: a számokat egyszerűen írd a betűk után, például H2SO4 vagy Ca(OH)2. Ion: Ca2+, SO4 2-, NH4+. Kristályvíz: CuSO4*5H2O.</p>
@@ -177,6 +213,7 @@ a{color:var(--zold)}
     <div class="megold" id="megold" hidden></div>
     <div class="sor" id="onert" hidden><b>Neked is ez jött ki?</b><button class="fo" id="sikerult">Igen, sikerült</button><button class="mellek" id="nemsikerult">Nem egészen</button></div>
     <div class="tovabb" id="tovabb" hidden><div><h2 id="folytcim"></h2><p class="halvany" id="folytszov">Továbblépéskor ezt a feladatot késznek jelölöm, és nem ajánlom fel újra.</p></div><div class="gombok" id="gombok"></div></div>
+    </div>
   </section>
 </main>
 
@@ -855,22 +892,20 @@ function valasztoRajz(){
   gombsor('fLv',[[0,'Mind']].concat([1,2,3,4].map(n=>[n,n+'. szint'])),szuro.lv,v=>szuro.lv=v);
   [...$('fLv').children].forEach((b,i)=>{b.disabled=i>0&&!lista({...S,lv:i}).length});
   const l=lista(S),k=l.filter(f=>haladas.kesz[f.id]).length;
-  if(!kezdo||!l.includes(kezdo)) kezdo=kovetkezo(l,null)||l[0];
-  $('talalat').textContent=`${l.length} feladat van ebben a válogatásban, ebből ${k} már kész. A feladatok a megadott sorszámtól sorban következnek.`;
+  if(!kezdo||!l.includes(kezdo)) kezdo=kovetkezo(l,null);
+  $('talalat').textContent=`${l.length} feladat van ebben a válogatásban, ebből ${k} már kész. Kattints egy sorszámra, és megnyílik a feladat.`+(k&&kezdo?' A vastag keretesnél folytathatod.':'');
   const hosszu=szuro.sec==='*';
   $('szamok').className='szamok'+(hosszu?' hosszu':'');
   $('szamok').replaceChildren(...l.map(f=>{
     const b=document.createElement('button'),a=haladas.kesz[f.id];b.type='button';
     b.className=a||'';b.textContent=(hosszu?f.id.split('-').slice(2).join('-'):f.id.split('-').pop())+(a==='jo'?' ✓':a?' •':'');
-    b.setAttribute('aria-pressed',f===kezdo);b.title=`${f.id}, ${f.lv}. szint`+(a==='jo'?', kész':a?', a megoldást megnézted':'');
-    b.onclick=()=>{kezdo=f;[...$('szamok').children].forEach(x=>x.setAttribute('aria-pressed',x===b));kezdFelirat()};return b}));
-  kezdFelirat();
+    if(f===kezdo)b.setAttribute('aria-current','true');b.title=`${f.id}, ${f.lv}. szint`+(a==='jo'?', kész':a?', a megoldást megnézted':'');
+    b.onclick=()=>{nyit(f)};return b}));
   const o=Object.values(haladas.kesz);
   $('osszes').textContent=`${o.filter(x=>x==='jo').length} feladat kész a ${FELADATOK.length} közül`;
   $('torolsor').hidden=!o.length;
   haladas.szuro={...szuro};ment();
 }
-function kezdFelirat(){$('kezd').textContent=`Kezdés ettől: ${kezdo.id}`}
 function kepernyo(mi){$('valaszt').hidden=mi!=='valaszt';$('feladat').hidden=mi!=='feladat';scrollTo(0,0)}
 
 /* Egy bekért válasz megrajzolása */
@@ -972,7 +1007,6 @@ function tovabb(){
 }
 
 $('fSec').onchange=e=>{szuro.sec=e.target.value;kezdo=null;valasztoRajz()};
-$('kezd').onclick=()=>nyit(kezdo);
 $('vissza').onclick=()=>{kezdo=haladas.kesz[most.id]?null:most;valasztoRajz();kepernyo('valaszt')};
 $('ellen').onclick=ellenoriz;
 $('mutat').onclick=()=>{if(most.q.length)kesz(most,'latta');lezar(true)};
@@ -984,6 +1018,18 @@ $('torol').onclick=()=>{$('biztos').hidden=false;$('igen').focus()};
 $('nem').onclick=()=>{$('biztos').hidden=true};
 $('igen').onclick=()=>{haladas.kesz={};$('biztos').hidden=true;kezdo=null;valasztoRajz()};
 valasztoRajz();
+/* ===== Széles nézet és képnagyítás ===== */
+/* A rövidebb feladatszöveg görgetéskor a helyén marad, a hosszú az aljáig kigörgethető */
+{const t=$('szoveg'),f=()=>{t.style.top=Math.min(12,innerHeight-t.offsetHeight-12)+'px'};new ResizeObserver(f).observe(t);addEventListener('resize',f)}
+/* Képek nagyítása: mobilon teljes képernyőszélesség, monitoron legfeljebb a kép eredeti mérete */
+{const d=document.createElement('dialog');d.id='nagykep';d.setAttribute('aria-label','Nagyított kép');
+ d.innerHTML='<button class="fo" type="button">Bezárás</button><img alt="">';document.body.append(d);
+ const k=d.querySelector('img');d.onclick=()=>d.close();
+ const nagyit=x=>{const r=x.clientWidth*1.3,n=x.naturalWidth;k.src=x.src;k.alt=x.alt;d.showModal();
+   const w=d.clientWidth;k.style.width=w<700?'100%':Math.round(Math.min(Math.max(n,r),w*.94))+'px';d.scrollTo(0,0)};
+ $('feladat').addEventListener('click',e=>{if(e.target.tagName==='IMG')nagyit(e.target)});
+ $('feladat').addEventListener('keydown',e=>{if(e.target.tagName==='IMG'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();nagyit(e.target)}});
+ new MutationObserver(()=>$('feladat').querySelectorAll('img:not([tabindex])').forEach(x=>{x.tabIndex=0;x.setAttribute('role','button');x.title='Kattints a nagyításhoz'})).observe($('feladat'),{childList:true,subtree:true})}
 </script>
 </body>
 </html>

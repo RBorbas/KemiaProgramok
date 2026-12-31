@@ -68,7 +68,8 @@ select{width:100%;border:2px solid var(--vonal);background:#fff;padding:0 10px}
 .szamok button{border:2px solid var(--vonal);background:#fff;padding:0 4px;font-variant-numeric:tabular-nums}
 .szamok .jo{background:var(--johatter);border-color:var(--jo)}
 .szamok .latta{background:var(--lattahatter);border-color:var(--latta)}
-.szamok button[aria-pressed=true]{outline:3px solid var(--mely);outline-offset:1px;font-weight:700}
+.szamok button:hover{border-color:var(--zold)}
+.szamok button[aria-current]{outline:3px solid var(--mely);outline-offset:1px;font-weight:700}
 .jelmagy{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:15px;color:var(--halvany)}
 .jelmagy i{font-style:normal;display:inline-block;padding:0 8px;border-radius:5px;border:2px solid var(--vonal);background:#fff;margin-right:6px;color:var(--tinta)}
 .jelmagy .jo{background:var(--johatter);border-color:var(--jo)}
@@ -154,7 +155,6 @@ header .jobb{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
   #valaszt .valaszto{grid-template-columns:minmax(0,1fr);gap:14px;grid-column:1}
   #valaszt .szamresz{grid-column:2;grid-row:1/4;align-content:start}
   #valaszt .sor{grid-column:1}
-  #valaszt #kezd{width:100%}
   #feladat{--bal:62%;grid-template-columns:minmax(0,var(--bal)) minmax(0,1fr);gap:14px 32px;align-items:start}
   #feladat:has(#kerdesek>:nth-child(5)){--bal:55%}   /* legalább 5 válaszmező: szélesebb jobb hasáb */
   #feladat>.sor,#feladat>.fej{grid-column:1/-1}
@@ -247,7 +247,6 @@ header .jobb{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
       <div class="szamok" id="szamok"></div>
       <div class="jelmagy"><span><i>12</i>még nincs kész</span><span><i class="jo">12 ✓</i>megoldva</span><span><i class="latta">12 •</i>a megoldást megnézted</span></div>
     </div>
-    <div class="sor"><button class="fo" id="kezd"></button></div>
     <div class="sor" id="torolsor"><button class="csendes" id="torol">Haladás törlése</button>
       <span id="biztos" hidden>Biztosan törlöd az összes eddigi eredményt? <button class="mellek" id="igen">Igen, törlöm</button> <button class="csendes" id="nem">Mégsem</button></span></div>
   </section>
@@ -987,22 +986,20 @@ function valasztoRajz(){
   gombsor('fLv',[[0,'Mind']].concat([1,2,3,4].map(n=>[n,n+'. szint'])),szuro.lv,v=>szuro.lv=v);
   [...$('fLv').children].forEach((b,i)=>{b.disabled=i>0&&!lista({...S,lv:i}).length});
   const l=lista(S),k=l.filter(f=>haladas.kesz[f.id]).length;
-  if(!kezdo||!l.includes(kezdo)) kezdo=kovetkezo(l,null)||l[0];
-  $('talalat').textContent=`${l.length} feladat van ebben a válogatásban, ebből ${k} már kész. A feladatok a megadott sorszámtól sorban következnek.`;
+  if(!kezdo||!l.includes(kezdo)) kezdo=kovetkezo(l,null);
+  $('talalat').textContent=`${l.length} feladat van ebben a válogatásban, ebből ${k} már kész. Kattints egy sorszámra, és megnyílik a feladat.`+(k&&kezdo?' A vastag keretesnél folytathatod.':'');
   const hosszu=szuro.sec==='*';
   $('szamok').className='szamok'+(hosszu?' hosszu':'');
   $('szamok').replaceChildren(...l.map(f=>{
     const b=document.createElement('button'),a=haladas.kesz[f.id];b.type='button';
     b.className=a||'';b.textContent=(hosszu?f.id.split('-').slice(2).join('-'):f.id.split('-').pop())+(a==='jo'?' ✓':a?' •':'');
-    b.setAttribute('aria-pressed',f===kezdo);b.title=`${f.id}, ${f.lv}. szint`+(a==='jo'?', megoldva':a?', a megoldást megnézted':'');
-    b.onclick=()=>{kezdo=f;[...$('szamok').children].forEach(x=>x.setAttribute('aria-pressed',x===b));kezdFelirat()};return b}));
-  kezdFelirat();
+    if(f===kezdo)b.setAttribute('aria-current','true');b.title=`${f.id}, ${f.lv}. szint`+(a==='jo'?', megoldva':a?', a megoldást megnézted':'');
+    b.onclick=()=>{keresesbol=false;sorbol=false;nyit(f)};return b}));
   const o=Object.values(haladas.kesz);
   $('osszes').textContent=`${o.filter(x=>x==='jo').length} feladat megoldva a ${FELADATOK.length} közül`;
   $('torolsor').hidden=!o.length;
   haladas.szuro={...szuro};ment();
 }
-function kezdFelirat(){$('kezd').textContent=`Kezdés ettől: ${kezdo.id}`}
 function kepernyo(mi){$('valaszt').hidden=mi!=='valaszt';$('feladat').hidden=mi!=='feladat';$('kereses').hidden=mi!=='kereses';$('talalathoz').hidden=!keresesbol;$('sor').hidden=mi!=='sor';$('sorbavissza').hidden=!sorbol;scrollTo(0,0)}
 
 /* Egy bekért válasz megrajzolása */
@@ -1097,7 +1094,6 @@ function tovabb(){
 }
 
 $('fSec').onchange=e=>{szuro.sec=e.target.value;kezdo=null;valasztoRajz()};
-$('kezd').onclick=()=>{keresesbol=false;sorbol=false;nyit(kezdo)};
 $('vissza').onclick=()=>{keresesbol=false;sorbol=false;kezdo=haladas.kesz[most.id]?null:most;valasztoRajz();kepernyo('valaszt')};
 $('ellen').onclick=ellenoriz;
 $('mutat').onclick=()=>{if(most.q.length)kesz(most,'latta');lezar(true)};
